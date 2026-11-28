@@ -13,6 +13,7 @@ import com.devonfw.ide.gui.core.tab.TabView;
 public class ToolConfigTab extends TabComponent<ToolConfigViewModel> {
 
   private final String tabTitleKey = "tab.tool_config";
+  private final String initialTool;
 
   /**
    * Creates the tool configuration tab.
@@ -20,13 +21,26 @@ public class ToolConfigTab extends TabComponent<ToolConfigViewModel> {
    * @param guiStateManager the app-wide selection and context holder.
    */
   public ToolConfigTab(GuiStateManager guiStateManager) {
+    this(guiStateManager, null);
+  }
+
+  /**
+   * @param guiStateManager the app-wide selection and context holder.
+   * @param initialTool the tool to bring into view, or {@code null} to open the full list at the top.
+   */
+  public ToolConfigTab(GuiStateManager guiStateManager, String initialTool) {
     super(guiStateManager);
+    this.initialTool = initialTool;
   }
 
   @Override
   public TabView createTab() {
     this.viewModel = new ToolConfigViewModel(this.guiStateManager);
-    this.view = new ToolConfigView(this.viewModel, this.nlsService);
+    ToolConfigView toolView = new ToolConfigView(this.viewModel, this.nlsService);
+    if (this.initialTool != null) {
+      toolView.selectTool(this.initialTool);
+    }
+    this.view = toolView;
     this.tab = new Tab(this.nlsService.get(tabTitleKey), this.view);
     this.tab.setUserData(tabTitleKey);
     this.tab.setOnClosed(_ -> this.viewModel.dispose());

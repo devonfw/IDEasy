@@ -1,31 +1,63 @@
 package com.devonfw.ide.gui.feature.ide.launcher;
 
+import java.nio.file.Path;
+
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.concurrent.Service;
+import javafx.concurrent.Task;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.devonfw.ide.gui.core.context.GuiContextChangeListener;
 import com.devonfw.ide.gui.core.context.GuiStateManager;
-import com.devonfw.ide.gui.core.service.CommandletService;
 import com.devonfw.ide.gui.core.tab.TabViewModel;
+import com.devonfw.tools.ide.context.IdeContext;
+import com.devonfw.tools.ide.context.IdeContext.SettingsUpdateState;
 
-/**
- * View model of the IDE launcher tab. It exposes the state that drives the launcher buttons, which stay disabled until a project/workspace is selected.
- */
+/** View model of the IDE launcher and its workspace-specific quickstart actions. */
 public class IdeLauncherViewModel extends TabViewModel {
 
-  private final CommandletService commandletService;
+  private static final Logger LOG = LoggerFactory.getLogger(IdeLauncherViewModel.class);
 
   private final BooleanProperty isIdeButtonsDisabledProperty = new SimpleBooleanProperty();
+  private final BooleanProperty updating = new SimpleBooleanProperty();
+  private final SimpleObjectProperty<RecentIde> recentIde = new SimpleObjectProperty<>();
+  private final GuiContextChangeListener contextListener = _ -> refresh();
+  private final Service<Boolean> settingsCheck = new Service<>() {
+    @Override
+    protected Task<Boolean> createTask() {
+      IdeContext context = guiStateManager.getCurrentContext();
+      return new Task<>() {
+        @Override
+        protected Boolean call() {
+          SettingsUpdateState status = context.evaluateSettingsUpdateStatus();
+          if (status == SettingsUpdateState.UP_TO_DATE) {
+            Path settings = context.getSettingsGitRepository();
+            if (context.getGitContext().fetchIfNeeded(settings)) {
+              status = context.evaluateSettingsUpdateStatus();
+            }
+          }
+          return status == SettingsUpdateState.OUTDATED;
+        }
+      };
+    }
+  };
+
+  private boolean selected;
 
   /**
-   * Creates the view model.
-   *
    * @param guiStateManager the app-wide selection and context holder.
    */
   public IdeLauncherViewModel(GuiStateManager guiStateManager) {
     super(guiStateManager);
-    this.commandletService = guiStateManager.getCommandletService();
-
-    this.isIdeButtonsDisabledProperty.bind(this.guiStateManager.workspaceSelectedProperty().not());
+    this.isIdeButtonsDisabledProperty.bind(guiStateManager.workspaceSelectedProperty().not());
+    this.settingsCheck.setOnFailed(_ -> LOG.warn("Could not check for project settings updates", this.settingsCheck.getException()));
   }
 
   @Override
@@ -33,17 +65,62 @@ public class IdeLauncherViewModel extends TabViewModel {
     return "tab.ide_launcher";
   }
 
+  void setSelected(boolean selected) {
+    this.selected = selected;
+    if (selected) {
+      this.guiStateManager.addGuiContextChangeListener(this.contextListener);
+      refresh();
+    } else {
+      this.guiStateManager.removeGuiContextChangeListener(this.contextListener);
+      this.settingsCheck.cancel();
+    }
+  }
+
+  private void refresh() {
+
+    IdeContext context = this.guiStateManager.getCurrentContext();
+    if (this.selected && (context != null)) {
+      this.recentIde.set(RecentIde.find(context));
+      this.settingsCheck.restart();
+    }
+  }
+
+  void updateProject() {
+    this.updating.set(true);
+    this.guiStateManager.getCommandletService().runCommandlet("update", () -> {
+      this.updating.set(false);
+      refresh();
+    });
+  }
+
+  void configureRecentIde() {
+    this.guiStateManager.getTabFactory().openToolConfigTab(this.recentIde.get().name());
+  }
+
   /**
-   * Runs the given IDE commandlet in the currently selected project/workspace context.
-   *
-   * @param commandlet the commandlet (IDE) to start.
+   * @param commandlet the IDE to launch in the selected workspace.
    */
   public void runCommandlet(String commandlet) {
-    this.commandletService.runCommandlet(commandlet);
+    this.guiStateManager.getCommandletService().runCommandlet(commandlet, this::refresh);
+  }
+
+  ReadOnlyObjectProperty<RecentIde> recentIdeProperty() {
+    return this.recentIde;
+  }
+
+  ReadOnlyStringProperty projectNameProperty() {
+    return this.guiStateManager.selectedProjectProperty();
+  }
+
+  BooleanBinding updateAvailable() {
+    return this.settingsCheck.valueProperty().isEqualTo(Boolean.TRUE);
+  }
+
+  BooleanProperty updatingProperty() {
+    return this.updating;
   }
 
   public BooleanProperty isIdeButtonsDisabledProperty() {
-    return isIdeButtonsDisabledProperty;
+    return this.isIdeButtonsDisabledProperty;
   }
-
 }
