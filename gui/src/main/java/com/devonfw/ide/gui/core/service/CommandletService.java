@@ -23,6 +23,7 @@ import com.devonfw.ide.gui.core.context.IdeGuiLogListener;
 import com.devonfw.ide.gui.core.event.GuiEventBus;
 import com.devonfw.ide.gui.core.modal.IdeDialog;
 import com.devonfw.ide.gui.core.progress.ProgressBarTask;
+import com.devonfw.tools.ide.cli.CliAbortException;
 import com.devonfw.tools.ide.context.IdeStartContextImpl;
 import com.devonfw.tools.ide.log.IdeLogLevel;
 
@@ -139,10 +140,12 @@ public class CommandletService {
             context.getCommandletManager().getCommandlet(commandlet).run();
 
             LOG.info("Commandlet {} completed successfully.", commandlet);
+          } catch (CliAbortException e) {
+            guiLogListener.flushAndEndBuffering();
+            LOG.warn("Commandlet {} aborted: {}", commandlet, e.getMessage());
           } catch (Exception e) {
             guiLogListener.flushAndEndBuffering();
             LOG.error("Failed to run commandlet {}: {}", commandlet, e.getMessage(), e);
-
           }
           return null;
         }

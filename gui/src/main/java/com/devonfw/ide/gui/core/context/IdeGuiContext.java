@@ -3,6 +3,8 @@ package com.devonfw.ide.gui.core.context;
 import java.nio.file.Path;
 import java.util.UUID;
 
+import org.slf4j.helpers.MessageFormatter;
+
 import com.devonfw.ide.gui.core.progress.ProgressBarTask;
 import com.devonfw.tools.ide.cli.CliAbortException;
 import com.devonfw.tools.ide.context.AbstractIdeContext;
@@ -44,7 +46,8 @@ public class IdeGuiContext extends AbstractIdeContext {
 
     // The GUI cannot collect a choice as of now; retrying its empty input would never complete. See https://github.com/devonfw/IDEasy/issues/2439 and https://github.com/devonfw/IDEasy/issues/1785
     if ((options.length > 1) && !isBatchMode()) {
-      throw new CliAbortException();
+      String prompt = MessageFormatter.basicArrayFormat(question, args);
+      throw new CliAbortException("You can't choose an option in this window yet. Run the command again in an IDEasy terminal.\n" + prompt);
     }
     return super.question(options, question, args);
   }

@@ -1,7 +1,9 @@
 package com.devonfw.ide.gui.core.service;
 
+import static org.testfx.util.WaitForAsyncUtils.asyncFx;
 import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -9,6 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
+import javafx.application.Platform;
 import javafx.beans.binding.BooleanBinding;
 import javafx.concurrent.Task;
 import javafx.concurrent.Worker.State;
@@ -23,8 +26,13 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import com.devonfw.ide.gui.UIBasedApplicationTest;
 import com.devonfw.ide.gui.core.context.GuiStateManager;
+import com.devonfw.ide.gui.core.context.IdeGuiContext;
+import com.devonfw.ide.gui.core.event.console.LogEvent;
+import com.devonfw.tools.ide.cli.CliAbortException;
 import com.devonfw.tools.ide.context.IdeTestContext;
 import com.devonfw.tools.ide.environment.IdeSystemTestImpl;
+import com.devonfw.tools.ide.log.IdeLogEntry;
+import com.devonfw.tools.ide.log.IdeLogLevel;
 
 /**
  * Tests launch coordination with controlled tasks, without installing or starting real IDEs.
@@ -36,6 +44,8 @@ public class CommandletServiceTest extends UIBasedApplicationTest {
 
   private CommandletService service;
 
+  private IdeTestContext nlsContext;
+
   private List<Task<Void>> tasks;
 
   private CompletableFuture<Void> completion;
@@ -45,10 +55,10 @@ public class CommandletServiceTest extends UIBasedApplicationTest {
 
     this.tasks = new ArrayList<>();
     this.completion = new CompletableFuture<>();
-    IdeTestContext context = new IdeTestContext();
-    context.setSystem(new IdeSystemTestImpl());
-    context.setUserHome(this.ideRoot);
-    GuiStateManager stateManager = new GuiStateManager(this.ideRoot.toString(), context);
+    this.nlsContext = new IdeTestContext();
+    this.nlsContext.setSystem(new IdeSystemTestImpl());
+    this.nlsContext.setUserHome(this.ideRoot);
+    GuiStateManager stateManager = new GuiStateManager(this.ideRoot.toString(), this.nlsContext);
     this.service = new CommandletService(stateManager) {
       @Override
       protected Task<Void> createCommandletTask(String commandlet) {
@@ -70,6 +80,36 @@ public class CommandletServiceTest extends UIBasedApplicationTest {
   void finishTasks() {
 
     interact(() -> this.tasks.forEach(task -> task.cancel(true)));
+  }
+
+  @Test
+  void testAbortedLaunchReportsReasonWithoutStackTrace() throws Exception {
+
+    String reason = "Workspace selection was cancelled.";
+    GuiStateManager state = new GuiStateManager(this.ideRoot.toString(), this.nlsContext) {
+      @Override
+      public IdeGuiContext getCurrentContext() {
+
+        // Abort the background launch before it can start an external IDE.
+        if (!Platform.isFxApplicationThread()) {
+          throw new CliAbortException(reason);
+        }
+        return super.getCurrentContext();
+      }
+    };
+    Files.createDirectories(this.ideRoot.resolve("project/workspaces/main"));
+    state.switchContext("project", "main");
+    List<IdeLogEntry> entries = new ArrayList<>();
+    state.getEventBus().addListener(LogEvent.class, event -> entries.add(event.logEntry()));
+    Task<Void> task = asyncFx(() -> state.getCommandletService().createCommandletTask("intellij")).get(5, TimeUnit.SECONDS);
+    task.run();
+    task.get(5, TimeUnit.SECONDS);
+    waitForFxEvents();
+    Assertions.assertThat(entries).filteredOn(entry -> entry.message().contains(reason)).singleElement().satisfies(entry -> {
+      Assertions.assertThat(entry.message()).isEqualTo("Commandlet intellij aborted: " + reason);
+      Assertions.assertThat(entry.level()).isEqualTo(IdeLogLevel.WARNING);
+      Assertions.assertThat(entry.error()).isNull();
+    });
   }
 
   @Test

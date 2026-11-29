@@ -58,7 +58,8 @@ public class IdeGuiContextTest extends Assertions {
   void testQuestionAbortsWithoutRetryingUnavailableInput() {
 
     assertThatExceptionOfType(CliAbortException.class)
-        .isThrownBy(() -> this.context.question(new String[] { "yes", "no" }, "Continue?"));
+        .isThrownBy(() -> this.context.question(new String[] { "yes", "no" }, "Install {} in {}?", "IntelliJ", "my project"))
+        .withMessage("You can't choose an option in this window yet. Run the command again in an IDEasy terminal.\nInstall IntelliJ in my project?");
   }
 
   @Test
