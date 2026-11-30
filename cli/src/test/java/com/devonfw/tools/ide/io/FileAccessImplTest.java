@@ -1405,4 +1405,79 @@ class FileAccessImplTest extends AbstractIdeContextTest {
     assertThat(count).isEqualTo(Path.of("").toAbsolutePath().getNameCount() + 2);
   }
 
+  /**
+   * Regression test for <a href="https://github.com/devonfw/IDEasy/issues/2850">#2850</a>: when a project to be backed up
+   * is located directly below {@code IDE_ROOT} and {@code IDE_ROOT} is one level below a file system root (e.g.
+   * {@code C:\projects\test-ideasy} on Windows), {@link FileAccessImpl#backup} calls
+   * {@code appendParentPath(backupPath, source.getParent(), 2)}. The recursion reaches the file system root while
+   * {@code max > 0}, and a root path has no file name, so the old implementation threw a {@link NullPointerException}
+   * when resolving {@code parent.getFileName()} ({@code null}).
+   */
+  @Test
+  void testAppendParentPathWhenParentReachesFileSystemRoot() {
+    // arrange - mirror the exact arguments of FileAccessImpl#backup: the source is two levels below the file system root
+    Path root = Path.of("").toAbsolutePath().getRoot();
+    Path source = root.resolve("projects").resolve("test-ideasy");
+    Path parent = source.getParent(); // this is what backup() passes as fileOrFolder.getParent()
+    Path backupBase = root.resolve(IdeContext.FOLDER_BACKUPS).resolve("2026-01-01").resolve("12-00-00_test-ideasy");
+
+    // act - before the fix this threw a NullPointerException as the recursion resolved the (null) file name of the root
+    Path result = FileAccessImpl.appendParentPath(backupBase, parent, 2);
+
+    // assert - it returns a valid path that preserved the source's parent directory name
+    assertThat(result).isNotNull();
+    assertThat(result.endsWith(Path.of("projects"))).isTrue();
+  }
+
+  @Test
+  void testAppendParentPathWithNullParentAndMax() {
+    Path path = Path.of("backups").resolve("test");
+    assertThat(FileAccessImpl.appendParentPath(path, null, 2)).isEqualTo(path);
+    assertThat(FileAccessImpl.appendParentPath(path, Path.of("a").resolve("b"), 0)).isEqualTo(path);
+  }
+
+  /**
+   * End-to-end regression test of {@link FileAccessImpl#backup} for a project that is backed up by the {@code create}
+   * commandlet: the existing (non-empty) project is moved to a valid backup directory, its directory structure and file
+   * content are preserved, and no {@link NullPointerException} is thrown.
+   */
+  @Test
+  void testBackupMovesExistingProjectPreservingStructureAndContent(@TempDir Path tempDir) {
+    // arrange - an existing project with a nested settings file, located where a real project would be
+    IdeTestContext context = new IdeTestContext();
+    context.setIdeHome(tempDir);
+    FileAccess fileAccess = context.getFileAccess();
+    Path project = tempDir.resolve("projects").resolve("test-ideasy");
+    fileAccess.mkdirs(project.resolve("settings"));
+    fileAccess.writeFileContent("some content", project.resolve("settings/ide.properties"));
+
+    // act
+    Path backup = fileAccess.backup(project);
+
+    // assert - the project was moved out of its original location and is available in the backup with structure and content
+    assertThat(project).doesNotExist();
+    assertThat(backup).exists();
+    assertThat(backup.getFileName().toString()).isEqualTo("test-ideasy");
+    assertThat(backup.resolve("settings/ide.properties")).exists();
+    assertThat(backup.resolve("settings/ide.properties")).hasContent("some content");
+    assertThat(context).logAtInfo().hasMessageContaining("Creating backup by moving");
+  }
+
+  /**
+   * A backup of a non-existent path is a no-op that returns the given path unchanged.
+   */
+  @Test
+  void testBackupOfNonExistentPathIsNoOp(@TempDir Path tempDir) {
+    IdeTestContext context = new IdeTestContext();
+    context.setIdeHome(tempDir);
+    Path project = tempDir.resolve("does-not-exist");
+
+    // act
+    Path result = context.getFileAccess().backup(project);
+
+    // assert
+    assertThat(result).isEqualTo(project);
+    assertThat(tempDir.resolve(IdeContext.FOLDER_BACKUPS)).doesNotExist();
+  }
+
 }
