@@ -1437,9 +1437,11 @@ class FileAccessImplTest extends AbstractIdeContextTest {
   }
 
   /**
-   * End-to-end regression test of {@link FileAccessImpl#backup} for a project that is backed up by the {@code create}
-   * commandlet: the existing (non-empty) project is moved to a valid backup directory, its directory structure and file
-   * content are preserved, and no {@link NullPointerException} is thrown.
+   * End-to-end test of {@link FileAccessImpl#backup} as performed by the {@code create} commandlet: the existing (non-empty) project
+   * is moved to a valid backup directory, its directory structure and file content are preserved. Note that the {@code @TempDir}
+   * is located far below the file system root, so the two parent names of {@code appendParentPath} are exhausted before a root
+   * is reached - the NPE path of <a href="https://github.com/devonfw/IDEasy/issues/2850">#2850</a> is specifically covered by
+   * {@link #testAppendParentPathWhenParentReachesFileSystemRoot()}.
    */
   @Test
   void testBackupMovesExistingProjectPreservingStructureAndContent(@TempDir Path tempDir) {
