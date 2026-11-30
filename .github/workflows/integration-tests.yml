@@ -4,16 +4,16 @@ permissions:
   contents: read
 
 on:
+  # This workflow is started by an explicit dispatch from the nightly-build workflow (by file
+  # name) once the nightly build has completed successfully, as well as manually. We do not use a
+  # workflow_run trigger here because it can only reference a workflow by its display name, which
+  # would couple us to a rename-fragile identifier (see #2257).
   workflow_dispatch:
-  workflow_run:
-    workflows: [ "Nightly Build (SNAPSHOT release)" ]
-    types: [ completed ]
 
 jobs:
   # Runs integration tests for each os
   run-integration-tests:
     name: Run integration test
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -21,7 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # This workflow runs on the ref the dispatch was made for (the commit the nightly build
+          # was built from, which nightly-build.yml passes as the dispatch ref) or on the current
+          # head for manual runs, so the default checkout (github.sha) selects the right commit.
           submodules: recursive
       - name: Run integration tests
         shell: bash

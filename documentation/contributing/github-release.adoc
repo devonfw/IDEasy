@@ -111,9 +111,9 @@ The caller's `resolve-version` job still runs in each pipeline (each one resolve
 We created another https://github.com/devonfw/IDEasy/blob/main/.github/workflows/check-for-updates.yml[check-for-updates.yml] workflow that runs every night and checks for such updates.
 Only if recent changes where pushed to git on `main`, the `nightly-build` job is triggered and otherwise the build ends without any further action.
 
-To ensure integration tests validate the latest nightly SNAPSHOT, `integration-tests.yml` is now triggered via `workflow_run` after a successful `nightly-build.yml` execution instead of being started directly from `check-for-updates.yml`.
+To ensure integration tests validate the latest nightly SNAPSHOT, `nightly-build.yml` triggers `integration-tests.yml` by an explicit dispatch (referencing the target workflow by file name) as the final step of its successful `deploy` job, instead of it being started from `check-for-updates.yml`.
 This guarantees that tests run only after the nightly build has completed and published its artifacts, preventing them from testing the previous SNAPSHOT.
-Manual execution via `workflow_dispatch` remains supported.
+Manual execution of `integration-tests.yml` via `workflow_dispatch` remains supported.
 
 Both `release` and `nightly-build` workflow use the `workflow_dispatch` trigger allowing them to be run manually as described above.
 However, the `nightly-build` is typically only triggered from `check-for-updates` workflow automatically.
@@ -121,24 +121,23 @@ But for testing some change with GraalVM specific behaviour during the day, we s
 
 === Workflow dependency graph
 
-The release and nightly pipelines are wired together across *different* workflow files, and the wiring relies on two different identifiers that are easy to break by accident:
+The release and nightly pipelines are wired together across *different* workflow files.
+The wiring is intentionally consistent: every downstream workflow is triggered by an explicit dispatch that references the target workflow **by file name** - never by a workflow's display `name:`.
+A `workflow_run` trigger is not used for this because it can only reference a workflow by its display name, which would couple the pipelines to a rename-fragile identifier.
 
-* `check-for-updates.yml` dispatches `nightly-build.yml` **by file name** (the path of the workflow it triggers).
-* `integration-tests.yml` runs on `workflow_run` keyed to the **name** of the nightly workflow (`Nightly Build (SNAPSHOT release)`), not its file name.
-
-So the nightly chain `check-for-updates → nightly-build → integration-tests` holds together through two distinct identifiers that must both be kept in sync:
+So the nightly chain `check-for-updates → nightly-build → integration-tests` holds together purely through file names:
 
 [cols="2,1,3",options="header"]
 |===
 
 |Link |Identifier used |Must stay the same if...
 |`check-for-updates` → `nightly-build` |the workflow **file name** `nightly-build.yml` |renaming the `nightly-build.yml` file
-|`nightly-build` → `integration-tests` |the workflow **name** `Nightly Build (SNAPSHOT release)` |changing the `name:` of `nightly-build.yml`
+|`nightly-build` → `integration-tests` |the workflow **file name** `integration-tests.yml` |renaming the `integration-tests.yml` file
 
 |===
 
-If either identifier changes, the downstream link silently stops working (the nightly stops being dispatched, or the integration tests stop being triggered) without any error in the workflow that was renamed. Therefore any future rename of the nightly workflow must update **both** callers atomically in the same change.
-This is why the refactoring in #2257 intentionally kept the `nightly-build.yml` file name and the `name: Nightly Build (SNAPSHOT release)` unchanged while extracting the shared `build-natives` job into its own reusable workflow.
+If a workflow file is renamed, the dispatch that references it silently stops working (the nightly stops being dispatched, or the integration tests stop being triggered) without any error in the renamed file.
+Therefore any future rename of a workflow file must update the dispatch call that references it in the same change.
 
 === Release prerequisites and other dependencies
 
