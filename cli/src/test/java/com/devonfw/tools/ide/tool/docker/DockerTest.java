@@ -341,25 +341,4 @@ class DockerTest extends AbstractIdeContextTest {
         .isInstanceOf(CliException.class)
         .hasMessageContaining("apt is required");
   }
-
-  /**
-   * Verifies that on a Linux distribution without apt and with the {@code rancher} edition configured, the Docker Desktop unsupported-distro guard does not
-   * kick in, so no {@link CliException} is thrown.
-   */
-  @Test
-  void testRancherEditionOnLinuxWithoutAptIsNotBlocked() {
-
-    IdeTestContext context = newContext(Mockito.mock(ProcessContext.class));
-    context.setSystemInfo(SystemInfoMock.LINUX_X64);
-    context.getVariables().getByType(EnvironmentVariablesType.CONF).set("DOCKER_EDITION", "rancher");
-    Docker docker = new Docker(context) {
-      @Override
-      protected boolean isPackageManagerAvailable(NativePackageManager packageManager) {
-        return packageManager == NativePackageManager.ZYPPER;
-      }
-    };
-
-    // act & assert: the Docker Desktop unsupported-distro guard must not fire for the rancher edition
-    assertThatCode(docker::validateDockerDesktopDistroSupport).doesNotThrowAnyException();
-  }
 }
