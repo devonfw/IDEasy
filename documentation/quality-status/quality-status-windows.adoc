@@ -9,13 +9,13 @@ Automatically generated open issue overview for Windows.
 
 link:quality-status.adoc[Back to overview]
 
-*Total Issues:* 221
+*Total Issues:* 218
 
-* OS-specific: 12
+* OS-specific: 13
 
 * Multi-OS: 1
 
-* Cross-platform: 208
+* Cross-platform: 204
 
 == Windows Specific Issues
 
@@ -24,10 +24,15 @@ link:quality-status.adoc[Back to overview]
 | Issue | Summary
 2+^| *0-10 days*
 
+| link:https://github.com/devonfw/IDEasy/issues/2944[#2944]
+| MSI Version of every IDEasy release is 1.0.0
+
+2+^| *11-30 days*
+
 | link:https://github.com/devonfw/IDEasy/issues/2892[#2892]
 | Git Bash window title intermittently fails to update on directory changes
 
-2+^| *11-30 days*
+2+^| *31-60 days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2753[#2753]
 | Install script blocked by MS Defender on windows when installing via git bash s…
