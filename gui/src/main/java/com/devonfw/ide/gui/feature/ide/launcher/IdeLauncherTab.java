@@ -3,6 +3,7 @@ package com.devonfw.ide.gui.feature.ide.launcher;
 import javafx.scene.control.Tab;
 
 import com.devonfw.ide.gui.core.context.GuiStateManager;
+import com.devonfw.ide.gui.core.event.TabChangeEvent;
 import com.devonfw.ide.gui.core.tab.TabComponent;
 import com.devonfw.ide.gui.core.tab.TabView;
 
@@ -23,10 +24,19 @@ public class IdeLauncherTab extends TabComponent<IdeLauncherViewModel> {
   }
 
   @Override
-  public Tab createTab() {
+  public TabView createTab() {
     this.viewModel = new IdeLauncherViewModel(this.guiStateManager);
     this.view = new IdeLauncherView(this.viewModel, this.nlsService);
-    return new Tab(this.nlsService.get(tabTitleKey), this.view);
+    this.tab = new Tab(this.nlsService.get(tabTitleKey), this.view);
+    this.tab.setUserData(tabTitleKey);
+
+    return this.view;
+  }
+
+  @Override
+  public TabChangeEvent createTabChangeEvent() {
+    createTab();
+    return new TabChangeEvent(this.tab);
   }
 
   @Override

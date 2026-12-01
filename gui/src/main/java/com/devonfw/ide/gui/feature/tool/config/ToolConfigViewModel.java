@@ -51,7 +51,6 @@ public class ToolConfigViewModel extends TabViewModel {
     this.toolConfigurationService = guiStateManager.getToolConfigurationService();
     this.saveDisabled.bind(Bindings.isNotEmpty(this.invalidTools).or(this.saved));
     load();
-    this.guiStateManager.addGuiContextChangeListener(this.contextChangeListener);
   }
 
   @Override
@@ -196,8 +195,13 @@ public class ToolConfigViewModel extends TabViewModel {
     this.saved.set(true);
   }
 
+  /** Starts reacting to context changes when the tab enters a pane. */
+  void startListening() {
+    this.guiStateManager.addGuiContextChangeListener(this.contextChangeListener);
+  }
+
   /**
-   * Stops reacting to context changes. Called when the tab is closed.
+   * Stops reacting to context changes. Called when the tab leaves its pane.
    */
   public void dispose() {
 

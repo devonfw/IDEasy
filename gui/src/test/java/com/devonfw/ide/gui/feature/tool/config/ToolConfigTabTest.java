@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javafx.scene.Group;
 import javafx.scene.Parent;
@@ -12,6 +13,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.stage.Stage;
 
 import org.junit.jupiter.api.Test;
@@ -19,7 +21,11 @@ import org.junit.jupiter.api.io.TempDir;
 import org.testfx.util.WaitForAsyncUtils;
 
 import com.devonfw.ide.gui.UIBasedApplicationTest;
+import com.devonfw.ide.gui.core.context.GuiContextChangeListener;
 import com.devonfw.ide.gui.core.context.GuiStateManager;
+import com.devonfw.ide.gui.core.helper.FxHelper;
+import com.devonfw.ide.gui.core.mainwindow.MainWindowView;
+import com.devonfw.ide.gui.core.mainwindow.MainWindowViewModel;
 import com.devonfw.ide.gui.core.model.ToolConfiguration;
 
 /**
@@ -47,7 +53,7 @@ class ToolConfigTabTest extends UIBasedApplicationTest {
     List<ToolConfigViewModel> viewModels = new ArrayList<>();
     interact(() -> {
       ToolConfigTab toolConfigTab = new ToolConfigTab(new GuiStateManager(this.ideRoot.toString()));
-      Tab tab = toolConfigTab.createTab();
+      Tab tab = toolConfigTab.createTabChangeEvent().tab();
       this.stage.setScene(new Scene((Parent) tab.getContent(), 800, 600));
       viewModels.add(toolConfigTab.getViewModel());
     });
@@ -61,6 +67,45 @@ class ToolConfigTabTest extends UIBasedApplicationTest {
     tool.setConfiguredVersion("1.0.0");
     tool.setAvailableVersions(List.of("1.0.0", "2.0.0"));
     return tool;
+  }
+
+  /**
+   * Refocusing Tool Configuration must keep only the original tab listening for workspace changes.
+   */
+  @Test
+  void testRefocusingToolConfigKeepsOnlyTheOpenTabListening() {
+
+    interact(() -> {
+      AtomicInteger activeListeners = new AtomicInteger();
+      GuiStateManager guiStateManager = new GuiStateManager(this.ideRoot.toString()) {
+        @Override
+        public void addGuiContextChangeListener(GuiContextChangeListener listener) {
+          super.addGuiContextChangeListener(listener);
+          activeListeners.incrementAndGet();
+        }
+
+        @Override
+        public void removeGuiContextChangeListener(GuiContextChangeListener listener) {
+          super.removeGuiContextChangeListener(listener);
+          activeListeners.decrementAndGet();
+        }
+      };
+      MainWindowViewModel mainWindowViewModel = new MainWindowViewModel(guiStateManager);
+      MainWindowView window = new MainWindowView(mainWindowViewModel, guiStateManager);
+      this.stage.getScene().setRoot(window);
+      window.applyCss();
+      TabPane tabPane = FxHelper.lookup(window, "#tabPane");
+      mainWindowViewModel.openToolConfigTab();
+      Tab original = tabPane.getSelectionModel().getSelectedItem();
+      mainWindowViewModel.openLauncherTab();
+      mainWindowViewModel.openToolConfigTab();
+
+      assertThat(tabPane.getSelectionModel().getSelectedItem()).isSameAs(original);
+      assertThat(tabPane.getTabs()).hasSize(2);
+      assertThat(activeListeners.get()).isOne();
+      tabPane.getTabs().remove(original);
+      assertThat(activeListeners.get()).isZero();
+    });
   }
 
   /**

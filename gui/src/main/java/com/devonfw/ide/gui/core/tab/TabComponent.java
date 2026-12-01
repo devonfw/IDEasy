@@ -3,6 +3,7 @@ package com.devonfw.ide.gui.core.tab;
 import javafx.scene.control.Tab;
 
 import com.devonfw.ide.gui.core.context.GuiStateManager;
+import com.devonfw.ide.gui.core.event.TabChangeEvent;
 import com.devonfw.ide.gui.core.service.CommandletService;
 import com.devonfw.ide.gui.core.service.NlsService;
 
@@ -15,6 +16,7 @@ public abstract class TabComponent<T extends TabViewModel> {
   protected final CommandletService commandletService;
   protected final NlsService nlsService;
 
+  protected Tab tab;
   protected TabView view;
   protected T viewModel;
 
@@ -32,9 +34,11 @@ public abstract class TabComponent<T extends TabViewModel> {
   /**
    * Creates the tab's view and its view model.
    *
-   * @return the tab containing the new view.
+   * @return the created view.
    */
-  public abstract Tab createTab();
+  public abstract TabView createTab();
+
+  public abstract TabChangeEvent createTabChangeEvent();
 
   /**
    * @return the localization key used as the title (and identity) of this tab.
