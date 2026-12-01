@@ -91,16 +91,3 @@ jobs:
           RELEASE_VERSION: ${{ needs.resolve-version.outputs.snapshot_version }}
         # The JUnits are skipped on purpose, see the "Build native image" step above.
         run: mvn --settings .mvn/settings.xml -DskipTests=true -Darchetype.test.skip=true -Dgpg.skip=true -Dstyle.color=always -B -ntp -pl -:ide-macos-installer -Passembly,msi,pkg,deploy deploy
-      # Starts the integration-tests workflow once this nightly build has succeeded. It references
-      # the target workflow by file name (the same dispatch pattern check-for-updates.yml uses to
-      # start the nightly build) instead of a workflow_run trigger, which can only key on a
-      # workflow's display name. The ref is the commit this build was based on, so the tests
-      # validate exactly this nightly snapshot. (see #2257)
-      - name: Trigger integration tests workflow
-        if: success()
-        run: |
-          curl -X POST \
-            -H "Accept: application/vnd.github.v3+json" \
-            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-            https://api.github.com/repos/${{ github.repository }}/actions/workflows/integration-tests.yml/dispatches \
-            -d '{"ref":"${{ github.sha }}"}'
