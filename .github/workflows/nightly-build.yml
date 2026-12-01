@@ -59,7 +59,8 @@ jobs:
     needs: resolve-version
     uses: ./.github/workflows/build-natives.yml
     with:
-      build_version: ${{ needs.resolve-version.outputs.snapshot_version }}
+      native_image_version: ${{ needs.resolve-version.outputs.build_version }}
+      pkg_version: ${{ needs.resolve-version.outputs.snapshot_version }}
       signing_policy: ${{ inputs.signing_policy }}
     secrets: inherit
 
