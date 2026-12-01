@@ -334,9 +334,24 @@ public class FileAccessImpl extends HttpDownloader implements FileAccess {
     return fileOrFolder;
   }
 
-  private static Path appendParentPath(Path path, Path parent, int max) {
+  /**
+   * Appends up to <code>max</code> parent directory names of the given <code>parent</code> path to the given
+   * <code>path</code> (innermost first), so the resulting path mirrors the directory structure of the source.
+   *
+   * @param path the path to append to
+   * @param parent the parent path whose directory names shall be appended
+   * @param max the maximum number of directory names to append
+   * @return the given <code>path</code> extended by up to <code>max</code> parent directory names
+   */
+  // package-private so it can be tested directly
+  static Path appendParentPath(Path path, Path parent, int max) {
 
     if ((parent == null) || (max <= 0)) {
+      return path;
+    }
+    // a root path (e.g. 'C:\' on Windows or '/' on POSIX) has no file name - stop there instead of resolving a
+    // null name which would throw a NullPointerException
+    if (parent.getFileName() == null) {
       return path;
     }
     return appendParentPath(path, parent.getParent(), max - 1).resolve(parent.getFileName());
