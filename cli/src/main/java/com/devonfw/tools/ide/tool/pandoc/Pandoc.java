@@ -9,7 +9,6 @@ import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.process.ProcessContext;
 import com.devonfw.tools.ide.process.ProcessMode;
 import com.devonfw.tools.ide.tool.AbstractLocalToolCommandlet;
-import com.devonfw.tools.ide.tool.AbstractToolCommandlet;
 
 /**
  * {@link AbstractLocalToolCommandlet} for <a href="https://pandoc.org/">Pandoc</a>, a universal document converter.
