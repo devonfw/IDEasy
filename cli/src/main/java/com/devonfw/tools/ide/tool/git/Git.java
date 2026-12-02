@@ -13,6 +13,8 @@ import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.io.FileAccess;
 import com.devonfw.tools.ide.io.ini.IniFile;
 import com.devonfw.tools.ide.io.ini.IniSection;
+import com.devonfw.tools.ide.os.WindowsAppInstallation;
+import com.devonfw.tools.ide.os.WindowsHelper;
 import com.devonfw.tools.ide.tool.GlobalToolCommandlet;
 import com.devonfw.tools.ide.tool.NativePackage;
 import com.devonfw.tools.ide.tool.NativePackageAction;
@@ -91,7 +93,7 @@ public class Git extends GlobalToolCommandlet {
     } else if (getInstalledVersion() != null) {
       options = " --silent";
     } else {
-      options = " --interactive";
+      options = " --interactive"; // if no interactive replace with --silent --accept-source-agreements --accept-package-agreements
     }
     return new PackageManagerCommand(command.packageManager(), command.commands().stream().map(commandLine -> commandLine + options).toList());
   }
@@ -114,6 +116,10 @@ public class Git extends GlobalToolCommandlet {
     if ((rootDir != null) && !upgradeRequested && !this.context.isForceMode()) {
       logToolAlreadyInstalled(request);
       return createToolInstallation(rootDir, previousVersion, false, request.getProcessContext(), request.isAdditionalInstallation());
+    }
+    if ((rootDir != null) && (previousVersion != null) && isGitInUse()) {
+      throw new CliException("Git cannot be upgraded while it is in use (e.g. by a Git Bash. \n"
+          + "Please close all Git Bash windows and programs using Git and run 'ide install git' from Powershell or cmd.");
     }
     VersionIdentifier resolvedVersion = request.getRequested().getResolvedVersion();
     boolean success = runWithPackageManager(request.isSilent(), getInstallPackageManagerCommands(resolvedVersion), NativePackageAction.INSTALL);
@@ -151,5 +157,15 @@ public class Git extends GlobalToolCommandlet {
       coreSection.setProperty("longpaths", "true");
       fileAccess.writeIniFile(iniFile, configPath);
     }
+  }
+
+  protected boolean isGitInUse() {
+    WindowsAppInstallation installation = WindowsHelper.get(this.context).getAppInstallationFromRegistry(getWindowsRegistryAppName());
+    if ((installation == null) || (installation.installLocation() == null) || installation.installLocation().isBlank()) {
+      return false;
+    }
+    Path gitDir = Path.of(installation.installLocation()).toAbsolutePath().normalize();
+    return ProcessHandle.allProcesses().anyMatch(process -> process.info().command().map(command -> Path.of(command).startsWith(gitDir))
+        .orElse(false));
   }
 }
