@@ -26,7 +26,8 @@ On all other platforms this comes out of the box.
 ** Alternatively you can let IDEasy install Git for you via `ide install git`.
 IDEasy uses the package manager of your operating system for this, which is https://github.com/microsoft/winget-cli[WinGet] on Windows.
 Afterwards the https://github.com/devonfw/ide-urls[`ide-urls`] repository is cloned as soon as it is needed.
-Like on Linux and macOS, Git is then kept up to date via the package manager whenever it is used via `ide git`.
+An installed Git is only upgraded if you run `ide install git` again, but not on every call of `ide git`.
+On Windows Git cannot be upgraded while it is in use, so please close all Git Bash windows and run `ide install git` from PowerShell or cmd to upgrade Git.
 A Git that is only found on your PATH (e.g. PortableGit) is used as is.
 ** On Windows you only need to download and install https://git-scm.com/download/win[git for windows].
 ** On Linux you might need to install the git in case it is not present (e.g. `sudo apt-get install git` or `sudo yum install git-core`)

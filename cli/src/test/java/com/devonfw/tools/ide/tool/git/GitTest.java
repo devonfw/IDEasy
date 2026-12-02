@@ -66,20 +66,43 @@ class GitTest extends AbstractIdeContextTest {
   }
 
   /**
+   * A {@link Git} with winget available that is in use (e.g. by the Git Bash running IDEasy), so that the installer of Git for Windows would abort an upgrade.
+   *
+   * @param context the {@link IdeTestContext}.
+   * @return the {@link Git}.
+   */
+  private static Git gitInUse(IdeTestContext context) {
+
+    return new Git(context) {
+      @Override
+      protected boolean isPackageManagerAvailable(NativePackageManager packageManager) {
+        return packageManager == NativePackageManager.WINGET;
+      }
+
+      @Override
+      protected boolean isGitInUse() {
+        return true;
+      }
+    };
+  }
+
+  /**
    * Sets a mocked {@link ProcessContext} (as returned by {@code newProcess()}) whose version query yields the given single-line output, so that the package
    * manager based version detection can be simulated without running the real package manager.
    *
    * @param context the {@link IdeTestContext}.
    * @param command the command whose output should be simulated.
    * @param output the single output line the version query should yield, or {@code null} to simulate that nothing is installed.
+   * @return the mocked {@link ProcessContext}.
    */
-  private void processContextWithVersionOutput(IdeTestContext context, String command, String output) {
+  private static ProcessContext processContextWithVersionOutput(IdeTestContext context, String command, String output) {
 
     ProcessContext processContext = Mockito.mock(ProcessContext.class, Mockito.RETURNS_SELF);
     List<OutputMessage> outputMessages = (output == null) ? List.of() : List.of(new OutputMessage(false, output));
     ProcessResult result = new ProcessResultImpl("bash", command, ProcessResult.SUCCESS, true, outputMessages);
     Mockito.when(processContext.run(ProcessMode.DEFAULT_CAPTURE)).thenReturn(result);
     context.setProcessContext(processContext);
+    return processContext;
   }
 
   /**
@@ -114,6 +137,7 @@ class GitTest extends AbstractIdeContextTest {
     Path binPath = context.getUserHome().resolve("portable-git/bin");
     context.getFileAccess().mkdirs(binPath);
     context.getFileAccess().writeFileContent("", binPath.resolve("git.exe"));
+    context.getFileAccess().writeFileContent("", binPath.resolve("git"));
     context.getPath().setPath("git", binPath);
   }
 
@@ -224,6 +248,72 @@ class GitTest extends AbstractIdeContextTest {
     assertThat(editionAndVersion).isNotNull();
     assertThat(editionAndVersion.edition()).isEqualTo("git");
     assertThat(editionAndVersion.version()).isEqualTo(VersionIdentifier.ofRequired(TOOL_VERSION));
+  }
+
+  /**
+   * Verifies that on Linux an installed Git is not upgraded via the package manager if it is only used (e.g. via "ide git"), so that "ide git" does not run
+   * "sudo apt install" on every call. An upgrade is only done if explicitly requested via "ide install git".
+   */
+  @Test
+  void testInstallOnLinuxDoesNotRunPackageManagerIfNotRequestedDirectly() {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_BASIC);
+    context.setSystemInfo(SystemInfoMock.LINUX_X64);
+    setGitOnPath(context);
+    ProcessContext processContext = processContextWithVersionOutput(context, APT_VERSION_QUERY, "installed|" + TOOL_VERSION);
+    Git git = git(context, NativePackageManager.APT);
+
+    // act
+    ToolInstallation installation = git.install(new ToolInstallRequest(true));
+
+    // assert
+    assertThat(installation.resolvedVersion()).isEqualTo(VersionIdentifier.ofRequired(TOOL_VERSION));
+    assertThat(installation.newInstallation()).isFalse();
+    Mockito.verify(processContext, Mockito.never()).run();
+  }
+
+  /**
+   * Verifies that on macOS an installed Git is not upgraded via Homebrew if it is only used (e.g. via "ide git"), so that "ide git" does not run
+   * "brew install" on every call.
+   */
+  @Test
+  void testInstallOnMacDoesNotRunPackageManagerIfNotRequestedDirectly() {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_BASIC);
+    context.setSystemInfo(SystemInfoMock.MAC_X64);
+    setGitOnPath(context);
+    ProcessContext processContext = processContextWithVersionOutput(context, BREW_VERSION_QUERY, "git " + TOOL_VERSION);
+    Git git = git(context, NativePackageManager.BREW);
+
+    // act
+    ToolInstallation installation = git.install(new ToolInstallRequest(true));
+
+    // assert
+    assertThat(installation.resolvedVersion()).isEqualTo(VersionIdentifier.ofRequired(TOOL_VERSION));
+    assertThat(installation.newInstallation()).isFalse();
+    Mockito.verify(processContext, Mockito.never()).run();
+  }
+
+  /**
+   * Verifies that on Linux the package manager is still run if Git is explicitly requested via "ide install git", so that Git gets installed or upgraded.
+   */
+  @Test
+  void testInstallOnLinuxRunsPackageManagerIfRequestedDirectly() {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_BASIC);
+    context.setSystemInfo(SystemInfoMock.LINUX_X64);
+    setGitOnPath(context);
+    ProcessContext processContext = processContextWithVersionOutput(context, APT_VERSION_QUERY, "installed|" + TOOL_VERSION);
+    Git git = git(context, NativePackageManager.APT);
+
+    // act
+    git.install(installRequest(VersionIdentifier.LATEST));
+
+    // assert
+    Mockito.verify(processContext, Mockito.atLeastOnce()).run();
   }
 
   /**
@@ -365,6 +455,50 @@ class GitTest extends AbstractIdeContextTest {
     assertThat(installation.resolvedVersion()).isEqualTo(VersionIdentifier.ofRequired(LATEST_WINGET_VERSION));
     assertThat(installation.installedAsynchronously()).isFalse();
     Mockito.verify(processContext).addArgs("/c", wingetCommand("--silent"));
+  }
+
+  /**
+   * Verifies that an installed Git is not upgraded via winget if it is only used (e.g. via "ide git") as the installer of Git for Windows cannot replace Git
+   * while it is in use (e.g. by the Git Bash running IDEasy). An upgrade is only done if explicitly requested via "ide install git".
+   */
+  @Test
+  void testInstallOnWindowsDoesNotUpgradeInstalledGitIfNotRequestedDirectly() {
+
+    // arrange
+    IdeTestContext context = newWindowsContextWithoutGitAndBash();
+    setGitInRegistry(context, TOOL_VERSION);
+    setGitOnPath(context);
+    ProcessContext processContext = wingetProcess(context, ProcessResult.SUCCESS, LATEST_WINGET_VERSION);
+    Git git = git(context, NativePackageManager.WINGET);
+
+    // act
+    ToolInstallation installation = git.install(new ToolInstallRequest(true));
+
+    // assert
+    assertThat(installation.resolvedVersion()).isEqualTo(VersionIdentifier.ofRequired(TOOL_VERSION));
+    assertThat(installation.newInstallation()).isFalse();
+    Mockito.verify(processContext, Mockito.never()).run();
+  }
+
+  /**
+   * Verifies that the upgrade of Git is aborted while Git is in use (e.g. by the Git Bash running IDEasy) as the installer of Git for Windows would abort, and
+   * the user is told how to upgrade Git instead.
+   */
+  @Test
+  void testInstallOnWindowsFailsIfGitIsInUse() {
+
+    // arrange
+    IdeTestContext context = newWindowsContextWithoutGitAndBash();
+    setGitInRegistry(context, TOOL_VERSION);
+    setGitOnPath(context);
+    ProcessContext processContext = wingetProcess(context, ProcessResult.SUCCESS, LATEST_WINGET_VERSION);
+    Git git = gitInUse(context);
+    ToolInstallRequest request = installRequest(VersionIdentifier.LATEST);
+
+    // act + assert
+    assertThatThrownBy(() -> git.install(request)).isInstanceOf(CliException.class).hasMessageContaining("in use")
+        .hasMessageContaining("PowerShell");
+    Mockito.verify(processContext, Mockito.never()).run();
   }
 
   /**
