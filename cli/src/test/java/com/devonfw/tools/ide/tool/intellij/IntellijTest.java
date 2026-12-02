@@ -65,6 +65,7 @@ class IntellijTest extends AbstractIdeContextTest {
 
     //if tool already installed
     commandlet.install();
+    assertThat(commandlet.getLastLaunchFile()).doesNotExist();
     assertThat(this.context).logAtDebug().hasMessageContaining("Version 2023.3.3 of tool intellij is already installed");
   }
 
@@ -211,6 +212,7 @@ class IntellijTest extends AbstractIdeContextTest {
     checkInstallation(this.context);
     assertThat(commandlet.getToolBinPath().resolve("intellijtest")).hasContent(
         "intellij " + this.context.getSystemInfo().getOs() + " nosplash " + this.context.getWorkspacePath());
+    assertThat(commandlet.getLastLaunchFile()).isRegularFile();
   }
 
   /**

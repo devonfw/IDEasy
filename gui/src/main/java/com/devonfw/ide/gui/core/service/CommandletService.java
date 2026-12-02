@@ -1,9 +1,9 @@
 package com.devonfw.ide.gui.core.service;
 
 import java.nio.file.Path;
+import java.text.MessageFormat;
 import java.util.Objects;
 
-import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.scene.control.Alert.AlertType;
 
@@ -16,8 +16,8 @@ import com.devonfw.ide.gui.core.context.IdeGuiContext;
 import com.devonfw.ide.gui.core.context.IdeGuiLogListener;
 import com.devonfw.ide.gui.core.event.GuiEventBus;
 import com.devonfw.ide.gui.core.modal.IdeDialog;
-import com.devonfw.ide.gui.core.progress.ProgressBarTask;
 import com.devonfw.tools.ide.context.IdeStartContextImpl;
+import com.devonfw.tools.ide.io.IdeProgressBar;
 import com.devonfw.tools.ide.log.IdeLogLevel;
 
 /**
@@ -28,10 +28,6 @@ public class CommandletService {
   private static final Logger LOG = LoggerFactory.getLogger(CommandletService.class);
 
   private final GuiStateManager guiStateManager;
-
-  private IdeGuiLogListener guiLogListener;
-  private GuiOutputListener guiOutputListener;
-  private GuiEventBus eventBus;
 
   /**
    * Optional action invoked before a commandlet is launched, e.g. to make the console pane visible. Defaults to a no-op. Part of the hack to make the Console
@@ -47,9 +43,6 @@ public class CommandletService {
    */
   public CommandletService(GuiStateManager guiStateManager) {
     this.guiStateManager = Objects.requireNonNull(guiStateManager);
-    this.eventBus = guiStateManager.getEventBus();
-    this.guiLogListener = new IdeGuiLogListener(eventBus);
-    this.guiOutputListener = new GuiOutputListener(eventBus);
   }
 
   /**
@@ -69,54 +62,49 @@ public class CommandletService {
    */
   public void runCommandlet(String commandlet) {
 
+    runCommandlet(commandlet, () -> { });
+  }
+
+  /**
+   * Runs a commandlet in the workspace selected at the time of the request.
+   *
+   * @param commandlet the commandlet to run.
+   * @param onFinished action to run on the JavaFX thread after the commandlet finishes, including on failure.
+   */
+  public void runCommandlet(String commandlet, Runnable onFinished) {
+
+    IdeGuiContext selectedContext = this.guiStateManager.getCurrentContext();
+    Path workspace = selectedContext.getWorkspacePath();
     this.preLaunchAction.run();
+    GuiEventBus eventBus = this.guiStateManager.getEventBus();
+    IdeGuiLogListener logListener = new IdeGuiLogListener(eventBus);
+    Task<Void> task = new Task<>() {
+      @Override
+      protected Void call() {
 
-    Task<Void> commandletTask = runCommandletTask(commandlet);
-
-    this.guiLogListener = new IdeGuiLogListener(guiStateManager.getEventBus());
-    this.guiOutputListener = new GuiOutputListener(guiStateManager.getEventBus());
-
-    Thread commandletThread = new Thread(commandletTask);
-    commandletThread.setDaemon(true);
-    commandletThread.start();
-  }
-
-  private Task<Void> runCommandletTask(String commandlet) {
-
-    try (ProgressBarTask task = (ProgressBarTask) this.guiStateManager.getCurrentContext()
-        .newProgressBarIndeterminate("Starting " + commandlet)) {
-      Task<Void> commandletTask = new Task<>() {
-        @Override
-        protected Void call() {
-
-          try {
-            IdeStartContextImpl startContext = new IdeStartContextImpl(IdeLogLevel.INFO, guiLogListener);
-            Path workspacePath = guiStateManager.getCurrentContext().getWorkspacePath();
-            IdeGuiContext context = new IdeGuiContext(startContext, workspacePath, CommandletService.this.guiStateManager.getTaskManager());
-
-            context.setOutputListener(guiOutputListener);
-
-            LOG.info("Running commandlet {}", commandlet);
-
-            context.getCommandletManager().getCommandlet(commandlet).run();
-
-            LOG.info("Commandlet {} completed successfully.", commandlet);
-          } catch (Exception e) {
-            guiLogListener.flushAndEndBuffering();
-            LOG.error("Failed to run commandlet {}: {}", commandlet, e.getMessage(), e);
-
-          }
-          return null;
+        try (IdeProgressBar progress = selectedContext.newProgressBarIndeterminate("Starting " + commandlet)) {
+          IdeStartContextImpl startContext = new IdeStartContextImpl(IdeLogLevel.INFO, logListener);
+          IdeGuiContext context = new IdeGuiContext(startContext, workspace, guiStateManager.getTaskManager());
+          context.setOutputListener(new GuiOutputListener(eventBus));
+          LOG.info("Running commandlet {}", commandlet);
+          context.runCommandlet(commandlet);
+          LOG.info("Commandlet {} completed successfully.", commandlet);
         }
-      };
-
-      commandletTask.setOnFailed(_ -> Platform.runLater(() -> {
-        task.close();
-        new IdeDialog(AlertType.ERROR, "Error occurred while launching " + commandlet).showAndWait();
-      }));
-      commandletTask.setOnSucceeded(_ -> Platform.runLater(task::close));
-      return commandletTask;
-    }
+        return null;
+      }
+    };
+    task.setOnSucceeded(_ -> onFinished.run());
+    task.setOnFailed(_ -> {
+      logListener.flushAndEndBuffering();
+      LOG.error("Failed to run commandlet {}", commandlet, task.getException());
+      onFinished.run();
+      String message = MessageFormat.format(this.guiStateManager.getNlsService().get("launcher.command_failed"), commandlet);
+      IdeDialog dialog = new IdeDialog(AlertType.ERROR, task.getException().getLocalizedMessage());
+      dialog.setHeaderText(message);
+      dialog.showAndWait();
+    });
+    Thread thread = new Thread(task);
+    thread.setDaemon(true);
+    thread.start();
   }
-
 }
