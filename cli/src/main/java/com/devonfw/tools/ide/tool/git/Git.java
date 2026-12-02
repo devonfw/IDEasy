@@ -93,7 +93,7 @@ public class Git extends GlobalToolCommandlet {
     } else if (getInstalledVersion() != null) {
       options = " --silent";
     } else {
-      options = " --interactive"; // if no interactive replace with --silent --accept-source-agreements --accept-package-agreements
+      options = " --interactive";
     }
     return new PackageManagerCommand(command.packageManager(), command.commands().stream().map(commandLine -> commandLine + options).toList());
   }
@@ -119,7 +119,7 @@ public class Git extends GlobalToolCommandlet {
       return super.doInstall(request);
     }
     if ((rootDir != null) && (previousVersion != null) && isGitInUse()) {
-      throw new CliException("Git cannot be upgraded while it is in use (e.g. by a Git Bash. \n"
+      throw new CliException("Git cannot be upgraded while it is in use (e.g. by a Git Bash.\n"
           + "Please close all Git Bash windows and programs using Git and run 'ide install git' from PowerShell or cmd.");
     }
     VersionIdentifier resolvedVersion = request.getRequested().getResolvedVersion();
@@ -160,6 +160,9 @@ public class Git extends GlobalToolCommandlet {
     }
   }
 
+  /**
+   * @return {@code true} if git is currently in use (e.g. by a Git Bash) so that it cannot be upgraded, {@code false} otherwise.
+   */
   protected boolean isGitInUse() {
     WindowsAppInstallation installation = WindowsHelper.get(this.context).getAppInstallationFromRegistry(getWindowsRegistryAppName());
     if ((installation == null) || (installation.installLocation() == null) || installation.installLocation().isBlank()) {
