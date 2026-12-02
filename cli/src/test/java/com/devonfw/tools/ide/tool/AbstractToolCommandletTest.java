@@ -29,18 +29,6 @@ class AbstractToolCommandletTest extends AbstractIdeContextTest {
 
       super(context, TOOL_NAME, Set.of(Tag.DOCKER));
     }
-
-    @Override
-    protected void completeRequest(ToolInstallRequest request) {
-
-      // Not required for these unit tests.
-    }
-
-    @Override
-    protected ToolInstallation doInstall(ToolInstallRequest request) {
-
-      throw new UnsupportedOperationException("Installation is not required for these unit tests.");
-    }
   }
 
   @Test
