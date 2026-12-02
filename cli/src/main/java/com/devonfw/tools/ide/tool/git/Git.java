@@ -97,9 +97,10 @@ public class Git extends GlobalToolCommandlet {
   }
 
   /**
-   * Like on Linux and macOS the package manager is run on every call so that Git gets upgraded if a newer version is available. Only a Git that is found on
-   * the PATH without being known to the registry (e.g. PortableGit or Scoop) is used as is, since winget cannot manage it and would install a second Git. An
-   * installed Git is only available in a new terminal, as the installer cannot change the PATH of the current one.
+   * On Windows git is installed via winget if it is not available yet. An installed Git is only upgraded if explicitly requested via {@code ide install git}
+   * (or forced via {@code -f}), since the installer of Git for Windows cannot replace Git while it is in use (e.g. by the Git Bash running IDEasy). A Git that
+   * is found on the PATH without being known to the registry (e.g. PortableGit or Scoop) is always used as is, since winget cannot manage it and would install
+   * a second Git. An installed Git is only available in a new terminal, as the installer cannot change the PATH of the current one.
    */
   @Override
   protected ToolInstallation doInstall(ToolInstallRequest request) {
@@ -109,9 +110,10 @@ public class Git extends GlobalToolCommandlet {
     }
     VersionIdentifier previousVersion = getInstalledVersion();
     Path rootDir = getInstallationPath(getConfiguredEdition(), previousVersion);
-    if ((previousVersion == null) && (rootDir != null) && !this.context.isForceMode()) {
+    boolean upgradeRequested = request.isDirect() && (previousVersion != null);
+    if ((rootDir != null) && !upgradeRequested && !this.context.isForceMode()) {
       logToolAlreadyInstalled(request);
-      return createToolInstallation(rootDir, null, false, request.getProcessContext(), request.isAdditionalInstallation());
+      return createToolInstallation(rootDir, previousVersion, false, request.getProcessContext(), request.isAdditionalInstallation());
     }
     VersionIdentifier resolvedVersion = request.getRequested().getResolvedVersion();
     boolean success = runWithPackageManager(request.isSilent(), getInstallPackageManagerCommands(resolvedVersion), NativePackageAction.INSTALL);
