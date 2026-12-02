@@ -47,7 +47,7 @@ public class IdeLauncherView extends TabView {
   @FXML
   private Label lastUsed;
   @FXML
-  private VBox updateCard;
+  private Label updateHint;
   @FXML
   private Button updateButton;
 
@@ -80,13 +80,12 @@ public class IdeLauncherView extends TabView {
 
     this.quickstartTitle.textProperty().bind(this.viewModel.projectNameProperty().map(name -> format("launcher.quickstart", name)));
     this.recentCard.visibleProperty().bind(this.viewModel.recentIdeProperty().isNotNull());
-    this.updateCard.visibleProperty().bind(this.viewModel.updateAvailable());
+    this.updateHint.visibleProperty().bind(this.viewModel.updateAvailable());
     this.updateButton.disableProperty().bind(this.viewModel.updatingProperty());
-    this.quickstart.visibleProperty().bind(this.viewModel.isIdeButtonsDisabledProperty().not()
-        .and(this.recentCard.visibleProperty().or(this.updateCard.visibleProperty())));
+    this.quickstart.visibleProperty().bind(this.viewModel.isIdeButtonsDisabledProperty().not());
     this.quickstart.managedProperty().bind(this.quickstart.visibleProperty());
     this.recentCard.managedProperty().bind(this.recentCard.visibleProperty());
-    this.updateCard.managedProperty().bind(this.updateCard.visibleProperty());
+    this.updateHint.managedProperty().bind(this.updateHint.visibleProperty());
 
     this.viewModel.recentIdeProperty().addListener((_, _, ide) -> {
       if (ide != null) {

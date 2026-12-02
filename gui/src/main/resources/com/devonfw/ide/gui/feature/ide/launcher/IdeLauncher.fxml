@@ -11,6 +11,7 @@
     <fx:define>
       <Double fx:id="buttonContainerHeight" fx:value="80.0"/>
       <Double fx:id="buttonContainerWidth" fx:value="150.0"/>
+      <Insets fx:id="cardPadding" top="12" right="12" bottom="12" left="12"/>
     </fx:define>
 
     <VBox maxHeight="1.7976931348623157E308"
@@ -24,29 +25,29 @@
       <VBox fx:id="quickstart" spacing="8" stylesheets="@../../../style/center.css">
         <Label fx:id="quickstartTitle" styleClass="ideTitle"/>
         <Separator/>
-        <FlowPane hgap="12" vgap="8">
-          <VBox fx:id="recentCard" styleClass="quickstartCard">
+        <TilePane prefColumns="2" prefTileWidth="280" hgap="12" vgap="8">
+          <VBox fx:id="recentCard" styleClass="ideElement" padding="$cardPadding" spacing="8">
             <Label text="%launcher.continue"/>
             <HBox alignment="CENTER_LEFT" spacing="8" VBox.vgrow="ALWAYS">
               <ImageView fx:id="recentIcon" fitWidth="44" fitHeight="44" preserveRatio="true"/>
               <Label fx:id="recentName" styleClass="ideTitle"/>
             </HBox>
-            <HBox alignment="CENTER_LEFT" spacing="8">
-              <Label fx:id="lastUsed" maxWidth="Infinity" HBox.hgrow="ALWAYS" wrapText="true"/>
-              <Button fx:id="recentSettings" text="⚙" accessibleText="%launcher.settings" onAction="#configureRecent">
+            <HBox alignment="CENTER_LEFT" spacing="8" minHeight="-Infinity">
+              <Label fx:id="lastUsed" minWidth="0" minHeight="-Infinity" maxWidth="Infinity" HBox.hgrow="ALWAYS" wrapText="true"/>
+              <Button fx:id="recentSettings" minWidth="-Infinity" text="⚙" styleClass="launchButton" accessibleText="%launcher.settings" onAction="#configureRecent">
                 <tooltip><Tooltip text="%launcher.settings"/></tooltip>
               </Button>
-              <Button fx:id="recentRun" text="%launcher.run" styleClass="welcomeButton" onAction="#runRecent"/>
+              <Button fx:id="recentRun" minWidth="-Infinity" text="%launcher.run" styleClass="launchButton" onAction="#runRecent"/>
             </HBox>
           </VBox>
-          <VBox fx:id="updateCard" styleClass="quickstartCard">
-            <Label text="%launcher.update.title" styleClass="ideTitle" VBox.vgrow="ALWAYS"/>
-            <Label text="%launcher.update.available" wrapText="true"/>
-            <HBox alignment="CENTER_RIGHT">
-              <Button fx:id="updateButton" text="%launcher.update.action" styleClass="welcomeButton" onAction="#updateProject"/>
+          <VBox fx:id="updateCard" styleClass="ideElement" padding="$cardPadding" spacing="8">
+            <Label text="%launcher.update.title" styleClass="ideTitle"/>
+            <Label fx:id="updateHint" text="%launcher.update.available" wrapText="true"/>
+            <HBox alignment="BOTTOM_RIGHT" VBox.vgrow="ALWAYS">
+              <Button fx:id="updateButton" text="%launcher.update.action" styleClass="launchButton" onAction="#updateProject"/>
             </HBox>
           </VBox>
-        </FlowPane>
+        </TilePane>
       </VBox>
 
       <!-- Android Studio -->

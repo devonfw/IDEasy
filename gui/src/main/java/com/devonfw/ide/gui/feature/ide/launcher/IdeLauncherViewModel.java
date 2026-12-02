@@ -2,6 +2,7 @@ package com.devonfw.ide.gui.feature.ide.launcher;
 
 import java.nio.file.Path;
 
+import javafx.application.Platform;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
@@ -28,7 +29,10 @@ public class IdeLauncherViewModel extends TabViewModel {
   private final BooleanProperty isIdeButtonsDisabledProperty = new SimpleBooleanProperty();
   private final BooleanProperty updating = new SimpleBooleanProperty();
   private final SimpleObjectProperty<RecentIde> recentIde = new SimpleObjectProperty<>();
-  private final GuiContextChangeListener contextListener = _ -> refresh();
+  private final GuiContextChangeListener contextListener = _ -> {
+    this.recentIde.set(null);
+    refresh();
+  };
   private final Service<Boolean> settingsCheck = new Service<>() {
     @Override
     protected Task<Boolean> createTask() {
@@ -36,6 +40,12 @@ public class IdeLauncherViewModel extends TabViewModel {
       return new Task<>() {
         @Override
         protected Boolean call() {
+          RecentIde recent = RecentIde.find(context);
+          Platform.runLater(() -> {
+            if (!isCancelled() && (guiStateManager.getCurrentContext() == context)) {
+              recentIde.set(recent);
+            }
+          });
           SettingsUpdateState status = context.evaluateSettingsUpdateStatus();
           if (status == SettingsUpdateState.UP_TO_DATE) {
             Path settings = context.getSettingsGitRepository();
@@ -73,14 +83,13 @@ public class IdeLauncherViewModel extends TabViewModel {
     } else {
       this.guiStateManager.removeGuiContextChangeListener(this.contextListener);
       this.settingsCheck.cancel();
+      this.recentIde.set(null);
     }
   }
 
   private void refresh() {
 
-    IdeContext context = this.guiStateManager.getCurrentContext();
-    if (this.selected && (context != null)) {
-      this.recentIde.set(RecentIde.find(context));
+    if (this.selected && this.guiStateManager.isWorkspaceSelected()) {
       this.settingsCheck.restart();
     }
   }

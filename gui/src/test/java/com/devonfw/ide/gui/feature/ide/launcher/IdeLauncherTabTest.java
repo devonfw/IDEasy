@@ -67,6 +67,7 @@ class IdeLauncherTabTest extends UIBasedApplicationTest {
 
     interact(() -> this.state.getTabFactory().openLauncherTab());
     Label name = lookup("#recentName").queryAs(Label.class);
+    WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> lookup("#recentCard").query().isVisible());
     Assertions.assertThat(name.getText()).isEqualTo("Eclipse");
     Assertions.assertThat(lookup("#lastUsed").queryAs(Label.class).getText()).contains("1");
     interact(() -> lookup("#recentRun").queryAs(Button.class).fire());
@@ -75,7 +76,7 @@ class IdeLauncherTabTest extends UIBasedApplicationTest {
     interact(() -> this.state.switchContext("project-0", "foo-test-0"));
     Assertions.assertThat(lookup("#recentCard").query().isVisible()).isFalse();
     interact(() -> this.state.switchContext("project-0", "main"));
-    Assertions.assertThat(lookup("#recentCard").query().isVisible()).isTrue();
+    WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> lookup("#recentCard").query().isVisible());
 
     interact(() -> lookup("#recentSettings").queryAs(Button.class).fire());
     ListView<ToolConfiguration> tools = lookup("#toolsList").queryListView();
@@ -91,17 +92,22 @@ class IdeLauncherTabTest extends UIBasedApplicationTest {
   }
 
   @Test
-  void testUpdateOfferedOnlyForOutdatedProject() throws Exception {
+  void testUpdateAvailableForWorkspaceWithHintForOutdatedSettings() throws Exception {
     // The copied project has a settings repository and no recorded settings commit.
     this.state.switchContext("project-0", "main");
     interact(() -> this.state.getTabFactory().openLauncherTab());
     Button update = lookup("#updateButton").queryAs(Button.class);
-    WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, () -> lookup("#updateCard").query().isVisible());
+    Label hint = lookup("#updateHint").queryAs(Label.class);
+    WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, hint::isVisible);
     interact(update::fire);
     Assertions.assertThat(this.commands).containsExactly("update");
 
     interact(() -> this.state.switchContext("project-1", "main"));
-    Assertions.assertThat(lookup("#quickstart").query().isVisible()).isFalse();
+    Assertions.assertThat(lookup("#quickstart").query().isVisible()).isTrue();
+    Assertions.assertThat(lookup("#updateCard").query().isVisible()).isTrue();
+    Assertions.assertThat(hint.isVisible()).isFalse();
+    interact(update::fire);
+    Assertions.assertThat(this.commands).containsExactly("update", "update");
   }
 
   @Test

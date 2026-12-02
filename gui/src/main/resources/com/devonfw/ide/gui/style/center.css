@@ -102,14 +102,3 @@
   -fx-max-width: 18;
   -fx-max-height: 15;
 }
-
-.quickstartCard {
-  -fx-pref-width: 280;
-  -fx-min-height: 130;
-  -fx-background-color: -fx-control-inner-background;
-  -fx-background-radius: 8;
-  -fx-border-color: -fx-box-border;
-  -fx-border-radius: 8;
-  -fx-padding: 12;
-  -fx-spacing: 8;
-}
