@@ -12,7 +12,7 @@ import com.devonfw.tools.ide.tool.AbstractLocalToolCommandlet;
 import com.devonfw.tools.ide.tool.AbstractToolCommandlet;
 
 /**
- * {@link AbstractToolCommandlet} for <a href="https://pandoc.org/">Pandoc</a>, a universal document converter.
+ * {@link AbstractLocalToolCommandlet} for <a href="https://pandoc.org/">Pandoc</a>, a universal document converter.
  */
 public class Pandoc extends AbstractLocalToolCommandlet {
 
