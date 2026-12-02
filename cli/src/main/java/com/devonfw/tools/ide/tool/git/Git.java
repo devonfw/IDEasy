@@ -107,19 +107,20 @@ public class Git extends GlobalToolCommandlet {
   @Override
   protected ToolInstallation doInstall(ToolInstallRequest request) {
 
-    if (!this.context.getSystemInfo().isWindows()) {
-      return super.doInstall(request);
-    }
+    boolean windows = this.context.getSystemInfo().isWindows();
     VersionIdentifier previousVersion = getInstalledVersion();
     Path rootDir = getInstallationPath(getConfiguredEdition(), previousVersion);
-    boolean upgradeRequested = request.isDirect() && (previousVersion != null);
+    boolean upgradeRequested = request.isDirect() && (!windows || (previousVersion != null));
     if ((rootDir != null) && !upgradeRequested && !this.context.isForceMode()) {
       logToolAlreadyInstalled(request);
       return createToolInstallation(rootDir, previousVersion, false, request.getProcessContext(), request.isAdditionalInstallation());
     }
+    if (!windows) {
+      return super.doInstall(request);
+    }
     if ((rootDir != null) && (previousVersion != null) && isGitInUse()) {
       throw new CliException("Git cannot be upgraded while it is in use (e.g. by a Git Bash. \n"
-          + "Please close all Git Bash windows and programs using Git and run 'ide install git' from Powershell or cmd.");
+          + "Please close all Git Bash windows and programs using Git and run 'ide install git' from PowerShell or cmd.");
     }
     VersionIdentifier resolvedVersion = request.getRequested().getResolvedVersion();
     boolean success = runWithPackageManager(request.isSilent(), getInstallPackageManagerCommands(resolvedVersion), NativePackageAction.INSTALL);
