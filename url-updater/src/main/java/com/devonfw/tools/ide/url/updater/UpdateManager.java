@@ -107,7 +107,7 @@ public class UpdateManager extends AbstractProcessorWithTimeout {
       new JenkinsUrlUpdater(), new JmcUrlUpdater(), new KotlincUrlUpdater(), new KubeLinterUrlUpdater(), new KotlincNativeUrlUpdater(),
       new LazyDockerUrlUpdater(), new MicronautUrlUpdater(),
       new MvnUrlUpdater(), new MvndUrlUpdater(), new NgUrlUpdater(), new NodeUrlUpdater(), new NpmUrlUpdater(),
-      new ObsidianUrlUpdater(), new OcUrlUpdater(), new OllamaUrlUpdater(), new PandocUrlUpdater(), new PgAdminUrlUpdater(), 
+      new ObsidianUrlUpdater(), new OcUrlUpdater(), new OllamaUrlUpdater(), new PandocUrlUpdater(), new PgAdminUrlUpdater(),
       new PipUrlUpdater(), new PnpmUrlUpdater(),
       new PycharmUrlUpdater(), new QuarkusUrlUpdater(), new RubyUrlUpdater(), new RubyJdxUrlUpdater(), new RustUrlUpdater(),
       new SnykUrlUpdater(), new DockerRancherDesktopUrlUpdater(), new ScalaCliUrlUpdater(), new SonarUrlUpdater(),
