@@ -1,0 +1,81 @@
+/*
+ * Color system of the IDEasy design system, taken from the "IDEasy color palette" of our Figma board.
+ *
+ * All colors are defined as looked-up colors on .root, so every stylesheet of the GUI can reference them by name instead of using hex values,
+ * e.g. "-fx-background-color: -ideasy-workspace-surface;". The names follow the token names of the Figma palette (e.g. brand/logo-blue becomes
+ * -ideasy-brand-logo-blue). The color roles follow https://m3.material.io/styles/color/roles: a primary color (Logo Blue) with its "on" color
+ * (Button Ink), a secondary color (Logo Grey), surfaces, outlines and status colors.
+ */
+.root {
+
+  /* Brand and accent: taken from the logo. Logo Blue is a fill; Deep Blue carries blue text, lines and focus on light areas. */
+  -ideasy-brand-logo-blue: #49BEEB;
+  -ideasy-brand-logo-blue-hover: #3AAEDB;
+  -ideasy-brand-logo-blue-pressed: #2C9FCC;
+  -ideasy-brand-button-ink: #0A2A3A;
+  -ideasy-brand-deep-blue: #0B6E99;
+  -ideasy-brand-blue-tint: #E6F6FD;
+  -ideasy-brand-blue-tint-border: #9FDCF5;
+  -ideasy-brand-logo-grey: #CCCBCB;
+
+  /* Primary and secondary color roles (IDEasy/Primary Color and IDEasy/Secondary Color in Figma) */
+  -ideasy-primary-color: -ideasy-brand-logo-blue;
+  -ideasy-primary-color-hover: -ideasy-brand-logo-blue-hover;
+  -ideasy-primary-color-pressed: -ideasy-brand-logo-blue-pressed;
+  -ideasy-on-primary-color: -ideasy-brand-button-ink;
+  -ideasy-secondary-color: -ideasy-brand-logo-grey;
+
+  /* Sidebar (dark): the navigation sidebar, matching the dark background of the logo */
+  -ideasy-sidebar-background: #15222C;
+  -ideasy-sidebar-field: #1F303C;
+  -ideasy-sidebar-field-border: #34495A;
+  -ideasy-sidebar-field-text: #EAF1F5;
+  -ideasy-sidebar-field-disabled-background: #19272F;
+  -ideasy-sidebar-field-disabled-border: #2A3C48;
+  -ideasy-sidebar-field-disabled-text: #6F8290;
+
+  /* Workspace (light): everything right of the sidebar, e.g. welcome screen, tabs, tool configuration and console */
+  -ideasy-workspace-canvas: #F3F6F8;
+  -ideasy-workspace-surface: #FFFFFF;
+  -ideasy-workspace-chrome: #E9EEF1;
+  -ideasy-workspace-border: #D8E0E6;
+  -ideasy-workspace-control-border: #C9D4DB;
+  -ideasy-workspace-text: #1B2730;
+  -ideasy-workspace-text-muted: #5A6A75;
+  -ideasy-workspace-disabled-background: #E6ECF0;
+  -ideasy-workspace-disabled-text: #9AA8B2;
+
+  /* Status: only for status. Always pair the color with an icon or text, never use color alone. */
+  -ideasy-status-success: #2E7D4F;
+  -ideasy-status-success-background: #E8F5EC;
+  -ideasy-status-warning: #A15C00;
+  -ideasy-status-warning-background: #FFF4E0;
+  -ideasy-status-error: #C62828;
+  -ideasy-status-error-background: #FDECEC;
+  -ideasy-status-info: -ideasy-brand-deep-blue;
+  -ideasy-status-info-background: -ideasy-brand-blue-tint;
+
+  /* Text colors on the dark sidebar and its fields */
+  -ideasy-text-on-dark-primary: -ideasy-sidebar-field-text;
+  -ideasy-text-on-dark-secondary: -ideasy-brand-logo-grey;
+  -ideasy-text-on-dark-disabled: -ideasy-sidebar-field-disabled-text;
+  -ideasy-text-on-dark-link: -ideasy-brand-logo-blue;
+
+  /* Text colors on the light workspace and white surfaces */
+  -ideasy-text-on-light-primary: -ideasy-workspace-text;
+  -ideasy-text-on-light-secondary: -ideasy-workspace-text-muted;
+  -ideasy-text-on-light-disabled: -ideasy-workspace-disabled-text;
+  -ideasy-text-on-light-link: -ideasy-brand-deep-blue;
+
+  /* Map the colors of the default JavaFX theme (Modena) onto the palette, so standard controls fit in without extra styling */
+  -fx-background: -ideasy-workspace-canvas;
+  -fx-dark-text-color: -ideasy-text-on-light-primary;
+  -fx-mid-text-color: -ideasy-text-on-light-primary;
+  -fx-accent: -ideasy-brand-deep-blue;
+  -fx-focus-color: -ideasy-brand-deep-blue;
+  -fx-faint-focus-color: #0B6E9922;
+  -fx-selection-bar: -ideasy-brand-blue-tint;
+  -fx-selection-bar-non-focused: -ideasy-brand-blue-tint;
+  -fx-cell-hover-color: -ideasy-brand-blue-tint;
+  -fx-cell-focus-inner-border: -ideasy-brand-blue-tint-border;
+}

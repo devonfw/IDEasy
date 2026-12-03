@@ -7,7 +7,10 @@
 <?import javafx.scene.layout.*?>
 <?import java.net.URL?>
 <fx:root prefHeight="-Infinity" prefWidth="-Infinity" type="BorderPane" xmlns="http://javafx.com/javafx/25.0.0" xmlns:fx="http://javafx.com/fxml/1">
-  <stylesheets><URL value="@../../style/mainWindowView.css"/></stylesheets>
+  <stylesheets>
+    <URL value="@../../style/mainWindowView.css"/>
+    <URL value="@../../style/design-system/design-system.css"/>
+  </stylesheets>
   <center>
     <BorderPane>
       <center>
@@ -64,6 +67,7 @@
       <bottom>
         <HBox xmlns:fx="http://javafx.com/fxml/1"
           fx:id="bottomPanelContainer"
+          styleClass="status-bar"
           alignment="CENTER_RIGHT"
           prefHeight="40.0"
           prefWidth="200.0"

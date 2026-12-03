@@ -16,7 +16,10 @@ import javafx.scene.control.SplitPane.Divider;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
 import javafx.stage.Stage;
 
 import org.assertj.core.data.Offset;
@@ -416,5 +419,23 @@ public class AppBaseTest extends UIBasedApplicationTest {
     assertThat(tabPane.getTabs().getFirst().getUserData()).as("The opened tab should be the IDE launcher").isEqualTo("tab.ide_launcher");
     assertThat(welcomePane.isVisible()).as("The welcome pane should be hidden again once a tab is open").isFalse();
 
+  }
+
+  /**
+   * The color tokens of the design system are looked-up colors that JavaFX silently ignores when they cannot be resolved. This test guards that they are
+   * resolved in the main window, i.e. that the design system stylesheet is loaded and the feature stylesheets reference existing tokens.
+   */
+  @Test
+  void testDesignSystemColorsAreApplied() {
+
+    assertThat(backgroundColorOf(welcomePane)).as("welcome pane uses workspace/canvas").isEqualTo(Color.web("#F3F6F8"));
+    assertThat(backgroundColorOf(FxHelper.lookup(mainWindow, ".navigationPanel"))).as("sidebar uses sidebar/background")
+        .isEqualTo(Color.web("#15222C"));
+    assertThat(statusText.getTextFill()).as("status text uses text-color:on-light/secondary").isEqualTo(Color.web("#5A6A75"));
+  }
+
+  private static Paint backgroundColorOf(Region region) {
+
+    return region.getBackground().getFills().getLast().getFill();
   }
 }
