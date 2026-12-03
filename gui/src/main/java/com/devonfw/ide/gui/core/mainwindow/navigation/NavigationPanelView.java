@@ -61,6 +61,7 @@ public class NavigationPanelView extends VBox {
     this.languages.setItems(viewModel.getLanguagesViewModel().getItems());
     this.languages.valueProperty().bindBidirectional(viewModel.getLanguagesViewModel().selectedItemProperty());
 
+    viewModel.checkForUpgrade();
     this.upgradeTile.visibleProperty().bind(viewModel.upgradeAvailableProperty());
     this.upgradeTile.managedProperty().bind(viewModel.upgradeAvailableProperty());
   }
