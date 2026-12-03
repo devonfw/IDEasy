@@ -63,6 +63,5 @@ public class NavigationPanelView extends VBox {
 
     this.upgradeTile.visibleProperty().bind(viewModel.upgradeAvailableProperty());
     this.upgradeTile.managedProperty().bind(viewModel.upgradeAvailableProperty());
-    this.upgradeTile.setOnAction(_ -> viewModel.openUpgradePopup());
   }
 }
