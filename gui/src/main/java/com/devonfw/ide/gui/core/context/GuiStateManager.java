@@ -20,6 +20,7 @@ import com.devonfw.ide.gui.core.progress.TaskListViewModel;
 import com.devonfw.ide.gui.core.service.CommandletService;
 import com.devonfw.ide.gui.core.service.NlsService;
 import com.devonfw.ide.gui.core.service.ToolConfigurationService;
+import com.devonfw.ide.gui.core.service.UpgradeService;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.context.IdeContextConsole;
 import com.devonfw.tools.ide.context.IdeStartContextImpl;
@@ -64,6 +65,8 @@ public class GuiStateManager {
   private final CommandletService commandletService;
 
   private final ToolConfigurationService toolConfigurationService;
+
+  private final UpgradeService upgradeService;
 
   private final TabFactory tabFactory;
 
@@ -114,6 +117,7 @@ public class GuiStateManager {
     this.nlsService = new NlsService(resolvedNlsContext, null);
     this.commandletService = new CommandletService(this);
     this.toolConfigurationService = new ToolConfigurationService();
+    this.upgradeService = new UpgradeService(resolvedNlsContext);
     this.tabFactory = new TabFactory(this);
   }
 
@@ -284,6 +288,10 @@ public class GuiStateManager {
 
   public ToolConfigurationService getToolConfigurationService() {
     return toolConfigurationService;
+  }
+
+  public UpgradeService getUpgradeService() {
+    return upgradeService;
   }
 
   public TabFactory getTabFactory() {
