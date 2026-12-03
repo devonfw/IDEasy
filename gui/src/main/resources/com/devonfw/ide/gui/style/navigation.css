@@ -1,24 +1,59 @@
 .navigationPanel {
 
-  -fx-background-color: #18151e;
+  -fx-background-color: -ideasy-sidebar-background;
 }
 
 .sideNavigationElement {
 
-    -fx-border-radius: 0;
-    -fx-background-color: #CCCCCC;
-    -fx-padding: 10;
-    -fx-font-size: 16px;
-    -fx-text-fill: #000;
-    -fx-border-radius: 10px;
-    -fx-background-radius: 10px;
-  }
+  -fx-padding: 10;
+  -fx-font-size: 16px;
+}
+
+.sideNavigationElement > .label {
+
+  -fx-text-fill: -ideasy-text-on-dark-secondary;
+}
 
 .chooseProject {
 
-  -fx-background-color: #FFF;
+  -fx-background-color: -ideasy-sidebar-field-border, -ideasy-sidebar-field;
+  -fx-background-insets: 0, 1;
+  -fx-background-radius: 8px, 7px;
   -fx-font-size: 14px;
   -fx-font-family: Arial;
-  -fx-border-radius: 10px;
-  -fx-background-radius: 10px;
+}
+
+.chooseProject:hover,
+.chooseProject:focused,
+.chooseProject:showing {
+
+  -fx-background-color: -ideasy-brand-logo-blue, -ideasy-sidebar-field;
+  -fx-background-insets: 0, 1;
+  -fx-background-radius: 8px, 7px;
+}
+
+.chooseProject > .list-cell {
+
+  -fx-text-fill: -ideasy-text-on-dark-primary;
+}
+
+.chooseProject > .arrow-button > .arrow {
+
+  -fx-background-color: -ideasy-text-on-dark-secondary;
+}
+
+.chooseProject:disabled {
+
+  -fx-opacity: 1;
+  -fx-background-color: -ideasy-sidebar-field-disabled-border, -ideasy-sidebar-field-disabled-background;
+}
+
+.chooseProject:disabled > .list-cell {
+
+  -fx-text-fill: -ideasy-text-on-dark-disabled;
+}
+
+.chooseProject:disabled > .arrow-button > .arrow {
+
+  -fx-background-color: -ideasy-text-on-dark-disabled;
 }

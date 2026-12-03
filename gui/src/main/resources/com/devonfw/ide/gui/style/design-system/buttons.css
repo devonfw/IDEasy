@@ -1,9 +1,9 @@
 .toggle-button {
 
-  -fx-background-color: #FFFFFF;
+  -fx-background-color: -ideasy-workspace-surface;
   -fx-background-radius: 5px;
   -fx-background-insets: 0;
-  -fx-border-color: #C9D4DB;
+  -fx-border-color: -ideasy-workspace-control-border;
   -fx-border-radius: 5px;
   -fx-border-width: 2px;
   -fx-padding: 6 10 6 10;

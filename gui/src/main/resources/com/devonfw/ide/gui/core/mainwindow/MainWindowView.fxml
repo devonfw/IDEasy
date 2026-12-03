@@ -67,6 +67,7 @@
       <bottom>
         <HBox xmlns:fx="http://javafx.com/fxml/1"
           fx:id="bottomPanelContainer"
+          styleClass="status-bar"
           alignment="CENTER_RIGHT"
           prefHeight="40.0"
           prefWidth="200.0"

@@ -2,8 +2,14 @@
 
   -fx-font-weight: bold;
   -fx-font-size: 12;
-  -fx-border-color: #e0e0e0;
+  -fx-background-color: -ideasy-workspace-chrome;
+  -fx-border-color: -ideasy-workspace-border;
   -fx-border-width: 0 0 1 0;
+}
+
+.toolConfigHeader > .label {
+
+  -fx-text-fill: -ideasy-text-on-light-secondary;
 }
 
 .toolConfigList {
@@ -29,13 +35,13 @@
 
 .toolConfigCombo:invalid {
 
-  -fx-border-color: red;
+  -fx-border-color: -ideasy-status-error;
   -fx-border-width: 2;
 }
 
 .toolConfigErrorIcon {
 
-  -fx-text-fill: red;
+  -fx-text-fill: -ideasy-status-error;
   -fx-font-size: 14;
   -fx-font-weight: bold;
   -fx-cursor: hand;
@@ -43,5 +49,5 @@
 
 .toolConfigSavedLabel {
 
-  -fx-text-fill: grey;
+  -fx-text-fill: -ideasy-status-success;
 }
