@@ -5,15 +5,25 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.control.Alert.AlertType;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.devonfw.ide.gui.core.context.GuiStateManager;
+import com.devonfw.ide.gui.core.event.CommandletFinishedEvent;
+import com.devonfw.ide.gui.core.helper.FxHelper;
 import com.devonfw.ide.gui.core.helper.combobox.ComboBoxViewModel;
 import com.devonfw.ide.gui.core.modal.IdeDialog;
 import com.devonfw.ide.gui.core.service.NlsService;
+import com.devonfw.ide.gui.core.service.UpgradeService;
 
 public class NavigationPanelViewModel {
+
+  private static final Logger LOG = LoggerFactory.getLogger(NavigationPanelViewModel.class);
 
   private final ComboBoxViewModel<String> projectsViewModel = new ComboBoxViewModel<>();
 
@@ -27,12 +37,75 @@ public class NavigationPanelViewModel {
 
   private final NlsService nlsService;
 
+  private final UpgradeService upgradeService;
+
+  private final BooleanProperty upgradeAvailable = new SimpleBooleanProperty(false);
+
+  private static final String UPGRADE = "upgrade";
+
   public NavigationPanelViewModel(GuiStateManager guiStateManager) {
+    this(guiStateManager, guiStateManager.getUpgradeService());
+  }
+
+  /**
+   * @param guiStateManager the {@link GuiStateManager}.
+   * @param upgradeService the {@link UpgradeService} to use.
+   */
+  public NavigationPanelViewModel(GuiStateManager guiStateManager, UpgradeService upgradeService) {
     this.guiStateManager = guiStateManager;
     this.nlsService = guiStateManager.getNlsService();
+    this.upgradeService = upgradeService;
+    // once IDEasy has been upgraded there is nothing left to offer
+    hideOnSuccessfulCommandlet(UPGRADE, this.upgradeAvailable);
 
     initProjectsComboBox();
     initLanguageComboBox();
+  }
+
+  /**
+   * Checks for an upgrade of IDEasy in the background and updates {@link #upgradeAvailableProperty()} when done.
+   */
+  public void checkForUpgrade() {
+
+    Thread thread = new Thread(this::doCheckForUpgrade, "ide-gui-upgrade-check");
+    thread.setDaemon(true);
+    thread.start();
+  }
+
+  /**
+   * Blocking part of {@link #checkForUpgrade()}. A failure is only logged: not being able to offer an upgrade (e.g. network trouble) is no reason to bother the
+   * user.
+   */
+  void doCheckForUpgrade() {
+
+    try {
+      boolean available = this.upgradeService.checkForUpgrade();
+      FxHelper.runFxSafe(() -> this.upgradeAvailable.set(available));
+    } catch (RuntimeException e) {
+      LOG.warn("Failed to check for an upgrade of IDEasy.", e);
+    }
+  }
+
+  /**
+   * @return the property telling if an upgrade of IDEasy is available.
+   */
+  public ReadOnlyBooleanProperty upgradeAvailableProperty() {
+    return this.upgradeAvailable;
+  }
+
+  /**
+   * Hides the given indicator as soon as the given commandlet has finished successfully.
+   *
+   * @param commandlet the name of the commandlet to watch (e.g. {@code upgrade}).
+   * @param indicator the property that hides the indicator.
+   */
+  private void hideOnSuccessfulCommandlet(String commandlet, BooleanProperty indicator) {
+
+    this.guiStateManager.getEventBus().addListener(CommandletFinishedEvent.class, event -> {
+      if (commandlet.equals(event.commandlet()) && event.success()) {
+        FxHelper.runFxSafe(() -> indicator.set(false));
+      }
+    });
   }
 
   private void initProjectsComboBox() {
