@@ -32,7 +32,8 @@ public class ScalaCliUrlUpdater extends GithubUrlReleaseUpdater {
 
   @Override
   public String getTool() {
-    return "scala-cli";
+    // the tool is exposed as "scala" (ide install scala / ide scala <args>), so the ide-urls data directory is scala/scala/<version>/
+    return "scala";
   }
 
   @Override

@@ -20,6 +20,9 @@ import com.devonfw.tools.ide.util.FilenameUtil;
  * {@link AbstractLocalToolCommandlet} for <a href="https://scala-cli.virtuslab.org/">Scala CLI</a>, the command-line tool for running and building Scala code.
  * <p>
  * Scala CLI is a self-contained native binary that bootstraps its own JVM via Coursier, so IDEasy does not install or manage a Java dependency for it.
+ * <p>
+ * The tool is exposed as {@code scala} (run via {@code ide scala <args>}, install via {@code ide install scala}), while the underlying binary keeps its
+ * upstream name {@code scala-cli} (see {@link #getBinaryName()}) so it does not collide with the plain Scala {@code scala} REPL launcher.
  */
 public class ScalaCli extends AbstractLocalToolCommandlet {
 
@@ -30,7 +33,14 @@ public class ScalaCli extends AbstractLocalToolCommandlet {
    */
   public ScalaCli(IdeContext context) {
 
-    super(context, "scala-cli", Set.of(Tag.SCALA));
+    super(context, "scala", Set.of(Tag.SCALA));
+  }
+
+  @Override
+  public String getBinaryName() {
+
+    // the upstream binary is named "scala-cli" (VirtusLab/scala-cli releases); keep it so it does not shadow the Scala "scala" REPL
+    return "scala-cli";
   }
 
   @Override
@@ -51,7 +61,7 @@ public class ScalaCli extends AbstractLocalToolCommandlet {
   protected void installDownloadedToolPayload(ToolInstallRequest request, Path installationPath, Path downloadedToolFile) {
 
     // The payload is a single binary, compressed as raw gzip (scala-cli-<platform>.gz) on Linux/macOS and as a zip (scala-cli-<platform>.zip) on Windows.
-    // Both must be normalized to the binary name the launcher resolves (scala-cli / scala-cli.exe) and made executable.
+    // Both must be normalized to the upstream binary name the launcher resolves (scala-cli / scala-cli.exe, see {@link #getBinaryName()}) and made executable.
     String binaryName = this.context.getSystemInfo().isWindows() ? "scala-cli.exe" : "scala-cli";
     Path target = installationPath.resolve(binaryName);
     // the base class only creates the parent of installationPath, so the tool version directory itself must be created before writing into it

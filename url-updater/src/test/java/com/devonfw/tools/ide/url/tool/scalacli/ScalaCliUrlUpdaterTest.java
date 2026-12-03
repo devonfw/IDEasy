@@ -52,9 +52,10 @@ public class ScalaCliUrlUpdaterTest extends AbstractUrlUpdaterTest {
     update(updater, urlRepository);
 
     // assert
-    // scala-cli publishes a linux x64, linux arm64, mac x64, mac arm64 and windows x64 asset (no windows arm64)
+    // scala-cli publishes a linux x64, linux arm64, mac x64, mac arm64 and windows x64 asset (no windows arm64);
+    // the tool is exposed as "scala", so the ide-urls data directory is scala/scala/<version>/
     List<String> expectedPlatforms = List.of("linux_x64", "linux_arm64", "mac_x64", "mac_arm64", "windows_x64");
-    Path scalaCliDir = tempDir.resolve("scala-cli").resolve("scala-cli");
+    Path scalaCliDir = tempDir.resolve("scala").resolve("scala");
     assertUrlVersion(scalaCliDir.resolve("1.17.1"), expectedPlatforms);
     assertUrlVersion(scalaCliDir.resolve("1.17.0"), expectedPlatforms);
     assertUrlVersion(scalaCliDir.resolve("1.16.0"), expectedPlatforms);
