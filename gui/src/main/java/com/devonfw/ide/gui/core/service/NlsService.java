@@ -23,7 +23,6 @@ import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.environment.EnvironmentVariables;
 import com.devonfw.tools.ide.environment.EnvironmentVariablesType;
 import com.devonfw.tools.ide.variable.IdeVariables;
-import com.devonfw.tools.ide.variable.VariableDefinitionString;
 
 /**
  * Service for managing nls (i18n) in the JavaFX GUI.
@@ -44,12 +43,6 @@ public class NlsService {
   private static final String BUNDLE_NAME = BUNDLE_PACKAGE + "." + BUNDLE_BASE_NAME;
 
   public static final String EXTENSION_PROPERTIES = ".properties";
-
-  /**
-   * The user variable the GUI writes the selected language to and the CLI ({@code ide gui}) reads to launch the GUI with the corresponding locale. Declared
-   * once in {@link IdeVariables} and reused by the CLI ({@code Gui}).
-   */
-  public static final VariableDefinitionString GUI_LANGUAGE = IdeVariables.GUI_LANGUAGE;
 
   private Locale locale;
 
@@ -267,7 +260,7 @@ public class NlsService {
 
     EnvironmentVariables environmentVariables = getUserEnvironmentVariables();
     try {
-      environmentVariables.set(GUI_LANGUAGE.getName(), languageTag);
+      environmentVariables.set(IdeVariables.GUI_LANGUAGE.getName(), languageTag);
       environmentVariables.save();
       LOG.info("Persisted GUI language: {}", languageTag);
       return true;

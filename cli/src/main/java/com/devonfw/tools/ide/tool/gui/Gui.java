@@ -23,7 +23,6 @@ import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.java.Java;
 import com.devonfw.tools.ide.tool.mvn.Mvn;
 import com.devonfw.tools.ide.variable.IdeVariables;
-import com.devonfw.tools.ide.variable.VariableDefinitionString;
 import com.devonfw.tools.ide.version.IdeVersion;
 import com.devonfw.tools.ide.version.VersionIdentifier;
 
@@ -33,12 +32,6 @@ import com.devonfw.tools.ide.version.VersionIdentifier;
 public class Gui extends AbstractCommandlet {
 
   private static final Logger LOG = LoggerFactory.getLogger(Gui.class);
-
-  /**
-   * The user variable holding the language tag selected in the GUI (e.g. {@code de}), written by the GUI and applied by {@code ide gui} to the launched JVM via
-   * {@code -Duser.language=...}. Declared once in {@link IdeVariables} and reused by the GUI ({@code NlsService}).
-   */
-  static final VariableDefinitionString GUI_LANGUAGE = IdeVariables.GUI_LANGUAGE;
 
   /**
    * @param context the {@link IdeContext}.
@@ -130,8 +123,8 @@ public class Gui extends AbstractCommandlet {
    * @param installationPath the {@link IdeContext#getIdeInstallationPath() IDEasy installation} directory containing {@code gui/pom.xml}.
    * @param pomPath the launcher POM ({@code gui/pom.xml}) to launch the GUI from. Must be verified to exist before this is called.
    * @param execExecutable the executable to pass as {@code -Dexec.executable} (see {@link #getGuiExecutable(ToolInstallation)}).
-   * @param guiLanguage the locale selected in the GUI (from the {@link #GUI_LANGUAGE} user variable) or an empty {@link Optional} if none was persisted. A
-   *        present locale is applied to the launched JVM via {@code -Duser.language}/{@code -Duser.country}.
+   * @param guiLanguage the locale selected in the GUI (from the {@link IdeVariables#GUI_LANGUAGE} user variable) or an empty {@link Optional} if none was
+   *        persisted. A present locale is applied to the launched JVM via {@code -Duser.language}/{@code -Duser.country}.
    * @return the {@code mvn} arguments to launch the GUI.
    */
   static List<String> buildMvnArgs(Path installationPath, Path pomPath, String execExecutable, Optional<Locale> guiLanguage) {
@@ -158,8 +151,8 @@ public class Gui extends AbstractCommandlet {
   }
 
   /**
-   * Reads the {@link #GUI_LANGUAGE} user variable selected in the GUI. The value is a BCP 47 language tag (e.g. {@code de}, {@code en-GB}); invalid or
-   * unpersisted values are ignored so the GUI starts in the JVM's default locale.
+   * Reads the {@link IdeVariables#GUI_LANGUAGE} user variable selected in the GUI. The value is a BCP 47 language tag (e.g. {@code de}, {@code en-GB});
+   * invalid or unpersisted values are ignored so the GUI starts in the JVM's default locale.
    *
    * @return the locale the GUI was persisted with, or an empty {@link Optional} if none is set or the value is invalid.
    */
@@ -169,13 +162,13 @@ public class Gui extends AbstractCommandlet {
     if (userVariables == null) {
       return Optional.empty();
     }
-    String value = userVariables.getFlat(GUI_LANGUAGE.getName());
+    String value = userVariables.getFlat(IdeVariables.GUI_LANGUAGE.getName());
     if (value == null || value.isBlank()) {
       return Optional.empty();
     }
     Locale locale = Locale.forLanguageTag(value.trim());
     if (locale.getLanguage().isEmpty()) {
-      LOG.warn("Ignoring invalid {} value: {}", GUI_LANGUAGE.getName(), value);
+      LOG.warn("Ignoring invalid {} value: {}", IdeVariables.GUI_LANGUAGE.getName(), value);
       return Optional.empty();
     }
     return Optional.of(locale);

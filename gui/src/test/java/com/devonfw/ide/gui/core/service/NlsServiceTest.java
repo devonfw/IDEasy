@@ -28,6 +28,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.IdeTestContext;
 import com.devonfw.tools.ide.environment.IdeSystemTestImpl;
+import com.devonfw.tools.ide.variable.IdeVariables;
 
 /**
  * Tests for {@link NlsService} - verifies locale resolution, bundle loading, and persistence of the language selection.
@@ -166,7 +167,7 @@ public class NlsServiceTest extends AbstractIdeContextTest {
     assertThat(Files.exists(propertiesFile)).isTrue();
 
     Properties properties = loadUserIdeProperties(propertiesFile);
-    assertThat(properties.getProperty(NlsService.GUI_LANGUAGE.getName())).isEqualTo("de");
+    assertThat(properties.getProperty(IdeVariables.GUI_LANGUAGE.getName())).isEqualTo("de");
   }
 
   /**
@@ -201,7 +202,7 @@ public class NlsServiceTest extends AbstractIdeContextTest {
     boolean persisted = service.setPersistedLocale(Locale.ENGLISH.toLanguageTag());
 
     assertThat(persisted).isTrue();
-    assertThat(loadUserIdeProperties(propertiesFile).getProperty(NlsService.GUI_LANGUAGE.getName())).isEqualTo("en");
+    assertThat(loadUserIdeProperties(propertiesFile).getProperty(IdeVariables.GUI_LANGUAGE.getName())).isEqualTo("en");
   }
 
   /**
@@ -219,7 +220,7 @@ public class NlsServiceTest extends AbstractIdeContextTest {
 
     assertThat(persisted).isTrue();
     Properties properties = loadUserIdeProperties(propertiesFile);
-    assertThat(properties.getProperty(NlsService.GUI_LANGUAGE.getName())).isEqualTo("en");
+    assertThat(properties.getProperty(IdeVariables.GUI_LANGUAGE.getName())).isEqualTo("en");
     assertThat(properties.getProperty("IDE_OPTIONS")).isEqualTo("-Dfoo=bar");
   }
 

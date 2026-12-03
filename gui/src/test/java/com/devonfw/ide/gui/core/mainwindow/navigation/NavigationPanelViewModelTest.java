@@ -19,6 +19,7 @@ import com.devonfw.ide.gui.core.context.GuiStateManager;
 import com.devonfw.ide.gui.core.service.NlsService;
 import com.devonfw.tools.ide.context.IdeTestContext;
 import com.devonfw.tools.ide.environment.IdeSystemTestImpl;
+import com.devonfw.tools.ide.variable.IdeVariables;
 
 /**
  * Tests for {@link NavigationPanelViewModel}.
@@ -102,7 +103,7 @@ public class NavigationPanelViewModelTest extends UIBasedApplicationTest {
     this.viewModel.getLanguagesViewModel().select(germanLabel);
     this.viewModel.selectLanguage(germanLabel);
 
-    assertThat(loadUserProperties().getProperty(NlsService.GUI_LANGUAGE.getName())).isEqualTo("de");
+    assertThat(loadUserProperties().getProperty(IdeVariables.GUI_LANGUAGE.getName())).isEqualTo("de");
     assertThat(this.viewModel.isRestartRequired()).isTrue();
     assertThat(this.viewModel.getLanguagesViewModel().getSelectedItem()).contains(germanLabel);
   }
