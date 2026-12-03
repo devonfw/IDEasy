@@ -23,3 +23,24 @@
   -fx-border-radius: 10px;
   -fx-background-radius: 10px;
 }
+
+.upgradeTile {
+
+  -fx-background-color: #DCEAF8;
+  -fx-background-radius: 10px;
+  -fx-padding: 10 12;
+  -fx-font-size: 13px;
+  -fx-text-fill: #1A1A1A;
+  -fx-graphic-text-gap: 12;
+  -fx-cursor: hand;
+}
+
+.upgradeTile:hover {
+
+  -fx-background-color: #CADFF4;
+}
+
+.upgradeTile .iconUpload {
+
+  -fx-background-color: #1A1A1A;
+}
