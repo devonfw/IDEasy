@@ -2,6 +2,7 @@ package com.devonfw.ide.gui.core.mainwindow.navigation;
 
 
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.layout.VBox;
 
@@ -18,6 +19,9 @@ public class NavigationPanelView extends VBox {
 
   @FXML
   private ComboBox<String> languages;
+
+  @FXML
+  private Button upgradeTile;
 
   private final NlsService nlsService;
 
@@ -56,5 +60,9 @@ public class NavigationPanelView extends VBox {
 
     this.languages.setItems(viewModel.getLanguagesViewModel().getItems());
     this.languages.valueProperty().bindBidirectional(viewModel.getLanguagesViewModel().selectedItemProperty());
+
+    this.upgradeTile.visibleProperty().bind(viewModel.upgradeAvailableProperty());
+    this.upgradeTile.managedProperty().bind(viewModel.upgradeAvailableProperty());
+    this.upgradeTile.setOnAction(_ -> viewModel.openUpgradePopup());
   }
 }
