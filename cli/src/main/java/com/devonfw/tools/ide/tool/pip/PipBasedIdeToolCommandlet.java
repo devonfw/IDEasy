@@ -2,14 +2,17 @@ package com.devonfw.tools.ide.tool.pip;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.devonfw.tools.ide.cli.CliException;
 import com.devonfw.tools.ide.common.Tag;
 import com.devonfw.tools.ide.context.IdeContext;
+import com.devonfw.tools.ide.io.FileAccess;
 import com.devonfw.tools.ide.log.IdeLogLevel;
 import com.devonfw.tools.ide.process.ProcessContext;
 import com.devonfw.tools.ide.process.ProcessErrorHandling;
@@ -137,23 +140,47 @@ public abstract class PipBasedIdeToolCommandlet extends PipBasedCommandlet imple
   @Override
   public void uninstallPlugin(ToolPluginDescriptor plugin) {
 
+    doUninstallPlugin(plugin);
+  }
+
+  /**
+   * @param plugin the {@link ToolPluginDescriptor} to uninstall.
+   * @return {@code true} if the plugin was uninstalled successfully, {@code false} otherwise (the failure has already been logged).
+   */
+  protected boolean doUninstallPlugin(ToolPluginDescriptor plugin) {
+
     ProcessResult result = runPluginPackageManager(PackageManagerRequest.TYPE_UNINSTALL, plugin, null);
     if (result.isSuccessful()) {
       IdeLogLevel.SUCCESS.log(LOG, "Successfully uninstalled plugin {}", plugin.name());
-    } else {
-      result.log(IdeLogLevel.DEBUG, IdeLogLevel.ERROR);
-      LOG.error("Could not uninstall plugin {} ({}): exit code was {}", plugin.name(), plugin.id(), result.getExitCode());
+      return true;
     }
+    result.log(IdeLogLevel.DEBUG, IdeLogLevel.ERROR);
+    LOG.error("Could not uninstall plugin {} ({}): exit code was {}", plugin.name(), plugin.id(), result.getExitCode());
+    return false;
   }
 
+  /**
+   * Uninstalls all plugins that have a plugin marker file. The marker files are the only record of the plugins installed into the shared python environment,
+   * so the marker of a plugin is deleted right after the plugin was uninstalled. If a plugin cannot be uninstalled, its marker is kept and the failure is
+   * reported, so a later purge still finds it.
+   */
   @Override
   public void deleteAllPlugins() {
 
+    FileAccess fileAccess = this.context.getFileAccess();
+    List<String> failedPlugins = new ArrayList<>();
     for (ToolPluginDescriptor plugin : getPlugins().getPlugins()) {
       Path markerFile = retrievePluginMarkerFilePath(plugin);
       if ((markerFile != null) && Files.exists(markerFile)) {
-        uninstallPlugin(plugin);
+        if (doUninstallPlugin(plugin)) {
+          fileAccess.delete(markerFile);
+        } else {
+          failedPlugins.add(plugin.name());
+        }
       }
+    }
+    if (!failedPlugins.isEmpty()) {
+      throw new CliException("Could not uninstall the plugins " + failedPlugins + " of " + getName() + ".");
     }
   }
 

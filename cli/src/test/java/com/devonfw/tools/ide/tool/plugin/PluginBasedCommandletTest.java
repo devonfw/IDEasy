@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.devonfw.tools.ide.common.Tag;
@@ -368,28 +370,44 @@ class PluginBasedCommandletTest extends AbstractIdeContextTest {
     assertThat(commandlet.isPluginPurgeRequired(majorChange)).isTrue();
   }
 
+  /**
+   * Tests that {@link PluginManager#resetPlugins(ToolInstallRequest)} still deletes the plugin markers if the plugins folder can only be deleted
+   * partially (e.g. files locked by a running IDE on Windows) so that the plugins get installed again on the next run.
+   */
   @Test
-  void testResetPluginsDeletesMarkerFilesEvenIfDeletingPluginsFails() {
+  @DisabledOnOs(OS.WINDOWS)
+  void testResetPluginsReinstallsPluginsOnNextRunAfterPartialDeletion() throws IOException {
 
+    // arrange
     IdeTestContext context = newContext(PROJECT_BASIC);
-    ExamplePluginBasedCommandlet commandlet = new ExamplePluginBasedCommandlet(context, TOOL, tags) {
-      @Override
-      public void deleteAllPlugins() {
-
-        throw new IllegalStateException("Failed to delete plugins");
-      }
-    };
-    ToolPluginDescriptor plugin = new ToolPluginDescriptor("anyedit", "anyedit", null, null, true, Set.of(), Set.of());
-    commandlet.createPluginMarkerFile(plugin);
-    Path markerFile = commandlet.retrievePluginMarkerFilePath(plugin);
+    ExamplePluginBasedCommandlet commandlet = new ExamplePluginBasedCommandlet(context, TOOL, tags);
+    commandlet.installPlugins(commandlet.getPlugins().getPlugins(), new ProcessContextTestImpl(context));
+    ToolPluginDescriptor checkstyle = commandlet.getPlugin("checkstyle");
+    Path markerFile = commandlet.retrievePluginMarkerFilePath(checkstyle);
     assertThat(markerFile).exists();
-    ToolEditionAndVersion editionAndVersion = newEditionAndVersion(new ToolEdition(TOOL, TOOL), VersionIdentifier.ofRequired("1.90.0"));
-    ToolInstallRequest request = newPurgeRequest(editionAndVersion, editionAndVersion);
+    Path pluginsPath = commandlet.getPluginsInstallationPath();
+    Path locked = Files.createDirectories(pluginsPath.resolve("locked"));
+    Files.writeString(locked.resolve("plugin.jar"), "in use");
+    assertThat(locked.toFile().setWritable(false)).isTrue();
+    ToolInstallRequest request = newPurgeRequest(null, newEditionAndVersion(new ToolEdition(TOOL, TOOL), VersionIdentifier.ofRequired("1.90.0")));
 
-    assertThatThrownBy(() -> commandlet.getPluginManager().resetPlugins(request)).isInstanceOf(IllegalStateException.class)
-        .hasMessage("Failed to delete plugins");
+    try {
+      // act
+      commandlet.getPluginManager().resetPlugins(request);
 
-    assertThat(markerFile).doesNotExist();
+      // assert
+      assertThat(locked.resolve("plugin.jar")).exists();
+      assertThat(context).logAtWarning().hasMessageContaining("Could not delete all plugins at " + pluginsPath);
+      assertThat(markerFile).doesNotExist();
+    } finally {
+      locked.toFile().setWritable(true);
+    }
+
+    // act - next run
+    commandlet.installPlugins(commandlet.getPlugins().getPlugins(), new ProcessContextTestImpl(context));
+
+    // assert
+    assertThat(markerFile).exists();
   }
 
   private ExamplePluginBasedCommandlet newThresholdCommandlet(IdeTestContext context, int incompatibleSegmentIndex) {

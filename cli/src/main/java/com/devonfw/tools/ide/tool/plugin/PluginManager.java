@@ -173,19 +173,19 @@ public class PluginManager {
   /**
    * Resets all installed plugins by deleting the {@link PluginBasedCommandlet#getPluginsInstallationPath() plugins installation folder} and all plugin marker
    * files, logging the reason for the purge (forced via {@code --force-plugin-reinstall}, first-time installation, edition or incompatible version change).
+   * <p>
+   * The order matters: the plugin marker files are deleted only after {@link PluginBasedCommandlet#deleteAllPlugins()} returned, because a tool may need them
+   * to find its installed plugins (pip-based tools uninstall exactly the plugins that have a marker). If {@code deleteAllPlugins()} fails, the remaining
+   * markers are kept for the plugins that are still installed. Tools that delete a whole plugins folder handle a partial failure themselves, so their markers
+   * are deleted here and the plugins get installed again on the next run.
    *
    * @param request the {@link ToolInstallRequest} carrying the {@link ToolInstallRequest#getInstalled() installed} and
    *     {@link ToolInstallRequest#getRequested() requested} edition and version.
    */
   public void resetPlugins(ToolInstallRequest request) {
     LOG.info("Resetting all installed plugins of {} ({}).", this.tool.getName(), describePurgeReason(request));
-    try {
-      this.tool.deleteAllPlugins();
-    } finally {
-      // also if deleting the plugins fails half way (e.g. files locked by a running instance on Windows), the markers have to be gone so that the plugins
-      // get reinstalled on the next run
-      deleteAllPluginMarkerFiles();
-    }
+    this.tool.deleteAllPlugins();
+    deleteAllPluginMarkerFiles();
   }
 
   private String describePurgeReason(ToolInstallRequest request) {
