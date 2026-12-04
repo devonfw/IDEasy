@@ -633,23 +633,21 @@ public abstract class AbstractToolCommandlet extends AbstractCommandlet implemen
       }
     }
 
-    return createExistingToolInstallation(edition, resolvedVersion, request.getProcessContext(),
-        request.isAdditionalInstallation());
+    // Route through the request-based createToolInstallation so that the tool's request-based setEnvironment applies (e.g. Npm re-sets
+    // npm_config_prefix for an already-installed `ide npm`) instead of the blanket boolean setEnvironment that would remove it.
+    return createToolInstallation(getInstallationPath(edition, resolvedVersion), resolvedVersion, false, request);
   }
 
-  /**
-   * @param edition the {@link #getConfiguredEdition() edition}.
-   * @param installedVersion the {@link #getConfiguredVersion() version}.
-   * @param environmentContext the {@link EnvironmentContext}.
-   * @param extraInstallation {@code true} if the {@link ToolInstallation} is an additional installation to the
-   *     {@link #getConfiguredVersion() configured version} due to a conflicting version of a {@link ToolDependency}, {@code false} otherwise.
-   * @return the {@link ToolInstallation}.
-   */
-  protected ToolInstallation createExistingToolInstallation(String edition, VersionIdentifier installedVersion, EnvironmentContext environmentContext,
-      boolean extraInstallation) {
+  protected ToolInstallation createToolInstallation(Path rootDir, VersionIdentifier version, boolean newInstallation,
+      ToolInstallRequest request) {
 
-    Path installationPath = getInstallationPath(edition, installedVersion);
-    return createToolInstallation(installationPath, installedVersion, false, environmentContext, extraInstallation);
+    Path linkDir = rootDir;
+    Path binDir = rootDir;
+    if (rootDir != null) {
+      linkDir = getMacOsHelper().findLinkDir(rootDir, getBinaryName());
+      binDir = this.context.getFileAccess().getBinPath(linkDir);
+    }
+    return createToolInstallation(rootDir, linkDir, binDir, version, newInstallation, request);
   }
 
   /**
@@ -672,6 +670,15 @@ public abstract class AbstractToolCommandlet extends AbstractCommandlet implemen
       binDir = this.context.getFileAccess().getBinPath(linkDir);
     }
     return createToolInstallation(rootDir, linkDir, binDir, version, newInstallation, environmentContext, additionalInstallation);
+  }
+
+  protected ToolInstallation createToolInstallation(Path rootDir, Path linkDir, Path binDir, VersionIdentifier version,
+      boolean newInstallation, ToolInstallRequest request) {
+
+    invalidateInstalledEditionAndVersion();
+    ToolInstallation toolInstallation = new ToolInstallation(rootDir, linkDir, binDir, version, newInstallation);
+    setEnvironment(request.getProcessContext(), toolInstallation, request);
+    return toolInstallation;
   }
 
   /**
@@ -735,6 +742,12 @@ public abstract class AbstractToolCommandlet extends AbstractCommandlet implemen
    */
   protected Path getToolHomePath(ToolInstallation toolInstallation) {
     return toolInstallation.linkDir();
+  }
+
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation,
+      ToolInstallRequest request) {
+
+    setEnvironment(environmentContext, toolInstallation, request.isAdditionalInstallation());
   }
 
   /**

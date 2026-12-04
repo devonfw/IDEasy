@@ -1,16 +1,32 @@
 package com.devonfw.tools.ide.tool.npm;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.platform.commons.util.ReflectionUtils;
 
 import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.context.IdeTestContext;
 import com.devonfw.tools.ide.io.FileAccess;
 import com.devonfw.tools.ide.process.EnvironmentContext;
+import com.devonfw.tools.ide.process.ProcessContext;
+import com.devonfw.tools.ide.process.ProcessContextImpl;
+import com.devonfw.tools.ide.process.ProcessMode;
+import com.devonfw.tools.ide.process.VariableScope;
+import com.devonfw.tools.ide.tool.ToolEdition;
+import com.devonfw.tools.ide.tool.ToolEditionAndVersion;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.claude.RecordingEnvironmentContext;
 import com.devonfw.tools.ide.version.VersionIdentifier;
@@ -114,6 +130,59 @@ class NpmTest extends AbstractIdeContextTest {
     // assert
     Path npmGlobalPath = context.getSoftwarePath().resolve(Npm.NPM_GLOBAL_FOLDER);
     assertThat(environmentContext.set).containsEntry("npm_config_prefix", npmGlobalPath.toString());
+    // npm_config_prefix is exported to the shell (ide env) but must not be inherited by unrelated tool processes (#2544)
+    assertThat(environmentContext.scopes)
+        .containsEntry("npm_config_prefix", VariableScope.EXPORT_ENV_ONLY);
+  }
+
+  /**
+   * Verifies that the request-based {@link Npm#setEnvironment} re-sets {@code npm_config_prefix} when the flat check of the install request identifies
+   * npm itself as the requested tool, so that {@code ide npm ...} works despite the blanket removal from
+   * {@code setEnvironmentOfInstalledTools}.
+   */
+  @Test
+  void testSetEnvironmentRestoresGlobalPrefixForNpmRequest() {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_NPM, null, true);
+    Npm commandlet = new Npm(context);
+    context.getFileAccess().mkdirs(context.getSoftwarePath().resolve("npm"));
+    ToolInstallation installation = new ToolInstallation(context.getSoftwarePath(), context.getSoftwarePath(),
+        context.getSoftwarePath(), VersionIdentifier.ofRequired("9.9.2"), false);
+    ProcessContext processContext = mock(ProcessContext.class);
+    ToolInstallRequest request = new ToolInstallRequest(false);
+    request.setRequested(new ToolEditionAndVersion(new ToolEdition("npm", "npm")));
+
+    // act
+    commandlet.setEnvironment(processContext, installation, request);
+
+    // assert
+    Path npmGlobalPath = context.getSoftwarePath().resolve(Npm.NPM_GLOBAL_FOLDER);
+    verify(processContext).withEnvVar(Npm.NPM_CONFIG_PREFIX, npmGlobalPath.toString(), VariableScope.EXPORT);
+  }
+
+  /**
+   * Verifies the flat check of the install request: when a tool other than npm (e.g. a dependency installation) is the requested tool,
+   * {@code npm_config_prefix} is not re-set, so it stays removed from the process context (see #2544).
+   */
+  @Test
+  void testSetEnvironmentDoesNotRestoreGlobalPrefixForForeignRequest() {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_NPM, null, true);
+    Npm commandlet = new Npm(context);
+    context.getFileAccess().mkdirs(context.getSoftwarePath().resolve("npm"));
+    ToolInstallation installation = new ToolInstallation(context.getSoftwarePath(), context.getSoftwarePath(),
+        context.getSoftwarePath(), VersionIdentifier.ofRequired("9.9.2"), false);
+    ProcessContext processContext = mock(ProcessContext.class);
+    ToolInstallRequest request = new ToolInstallRequest(false);
+    request.setRequested(new ToolEditionAndVersion(new ToolEdition("node", "node")));
+
+    // act
+    commandlet.setEnvironment(processContext, installation, request);
+
+    // assert
+    verify(processContext, never()).withEnvVar(eq(Npm.NPM_CONFIG_PREFIX), anyString(), eq(VariableScope.EXPORT));
   }
 
   /**
@@ -140,6 +209,32 @@ class NpmTest extends AbstractIdeContextTest {
     Path npmGlobalPath = context.getSoftwarePath().resolve(Npm.NPM_GLOBAL_FOLDER);
     Path expectedBin = context.getSystemInfo().isWindows() ? npmGlobalPath : npmGlobalPath.resolve(IdeContext.FOLDER_BIN);
     assertThat(environmentContext.pathEntries).contains(expectedBin);
+  }
+
+  /**
+   * Verifies that {@link Npm#configureToolBinary(ProcessContext, ProcessMode)} re-sets {@code npm_config_prefix} for the process that runs npm. This is
+   * load-bearing: npm-based tools (e.g. {@code ng}) detect their version via {@code npm list -g} through a process context that bypasses the install
+   * (request-based) environment setup, and the uninstall path runs npm directly, so the prefix must be present here (see #2544).
+   */
+  @Test
+  void testConfigureToolBinaryRestoresGlobalPrefixInProcessContext() throws Exception {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_NPM, null, true);
+    Npm commandlet = new Npm(context);
+    context.getFileAccess().mkdirs(context.getSoftwarePath().resolve("npm"));
+    ProcessContext processContext = context.newProcess();
+    Field field = ReflectionUtils.findFields(ProcessContextImpl.class, f -> f.getName().equals("processBuilder"),
+        ReflectionUtils.HierarchyTraversalMode.TOP_DOWN).get(0);
+    field.setAccessible(true);
+    Map<String, String> env = ((ProcessBuilder) field.get(processContext)).environment();
+
+    // act
+    commandlet.configureToolBinary(processContext, ProcessMode.DEFAULT);
+
+    // assert
+    Path npmGlobalPath = context.getSoftwarePath().resolve(Npm.NPM_GLOBAL_FOLDER);
+    assertThat(env).containsEntry(Npm.NPM_CONFIG_PREFIX, npmGlobalPath.toString());
   }
 
   /**

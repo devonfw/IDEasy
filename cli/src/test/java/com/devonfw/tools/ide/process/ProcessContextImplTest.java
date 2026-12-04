@@ -246,6 +246,54 @@ class ProcessContextImplTest extends AbstractIdeContextTest {
   }
 
   @Test
+  void exportEnvVarShouldBeAddedToProcessEnvironment() {
+
+    // arrange
+    java.util.Map<String, String> env = new java.util.HashMap<>();
+    when(this.mockProcessBuilder.environment()).thenReturn(env);
+
+    // act
+    this.processContextUnderTest.withEnvVar("TEST_VAR", "test-value", VariableScope.EXPORT);
+
+    // assert
+    assertThat(env).containsEntry("TEST_VAR", "test-value");
+  }
+
+  @Test
+  void localEnvVarShouldNotBeAddedToProcessEnvironment() {
+
+    // arrange
+    java.util.Map<String, String> env = new java.util.HashMap<>();
+    when(this.mockProcessBuilder.environment()).thenReturn(env);
+
+    // act
+    this.processContextUnderTest.withEnvVar("TEST_VAR", "test-value", VariableScope.LOCAL);
+
+    // assert
+    assertThat(env).doesNotContainKey("TEST_VAR");
+  }
+
+  /**
+   * Verifies the {@link VariableScope#EXPORT_ENV_ONLY} semantics that underpin the fix for #2544: such a variable is exported to the shell (and thus
+   * inherited into this process environment) but must be <b>removed</b> from the {@link ProcessContext} so that it does not leak into a tool that does
+   * not use it (e.g. the docker installation process inheriting {@code npm_config_prefix}).
+   */
+  @Test
+  void environmentOnlyExportedEnvVarShouldBeRemovedFromProcessEnvironment() {
+
+    // arrange
+    java.util.Map<String, String> env = new java.util.HashMap<>();
+    env.put("TEST_VAR", "inherited-from-shell");
+    when(this.mockProcessBuilder.environment()).thenReturn(env);
+
+    // act
+    this.processContextUnderTest.withEnvVar("TEST_VAR", "inherited-from-shell", VariableScope.EXPORT_ENV_ONLY);
+
+    // assert - the inherited value is dropped so it does not leak into the process
+    assertThat(env).doesNotContainKey("TEST_VAR");
+  }
+
+  @Test
   void removeEnvVarShouldRemoveVariableFromProcessEnvironment() {
 
     // arrange
