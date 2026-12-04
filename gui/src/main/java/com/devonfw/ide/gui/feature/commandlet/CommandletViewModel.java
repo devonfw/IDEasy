@@ -3,6 +3,7 @@ package com.devonfw.ide.gui.feature.commandlet;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -13,11 +14,15 @@ import javafx.collections.ObservableList;
 import com.devonfw.ide.gui.core.context.GuiContextChangeListener;
 import com.devonfw.ide.gui.core.context.GuiStateManager;
 import com.devonfw.ide.gui.core.context.IdeGuiContext;
+import com.devonfw.ide.gui.core.helper.FxHelper;
 import com.devonfw.ide.gui.core.service.CommandletService;
+import com.devonfw.ide.gui.core.service.ToolConfigurationService;
 import com.devonfw.ide.gui.core.tab.TabViewModel;
 import com.devonfw.tools.ide.commandlet.AbstractCommandlet;
 import com.devonfw.tools.ide.property.KeywordProperty;
 import com.devonfw.tools.ide.property.Property;
+import com.devonfw.tools.ide.property.ToolProperty;
+import com.devonfw.tools.ide.tool.AbstractToolCommandlet;
 
 /**
  * View model of the commandlet tab. It exposes the available commandlets, the selected commandlet, the entered parameters and the execute button state.
@@ -27,6 +32,8 @@ public class CommandletViewModel extends TabViewModel {
   private static final String TAB_TITLE_KEY = "tab.commandlet";
 
   private final CommandletService commandletService;
+
+  private final ToolConfigurationService toolConfigurationService;
 
   private final List<String> allCommandlets = new ArrayList<>();
 
@@ -50,6 +57,7 @@ public class CommandletViewModel extends TabViewModel {
   public CommandletViewModel(GuiStateManager guiStateManager) {
     super(guiStateManager);
     this.commandletService = guiStateManager.getCommandletService();
+    this.toolConfigurationService = this.guiStateManager.getToolConfigurationService();
 
     // The execute button stays disabled until a project/workspace is selected, mirroring the IDE launcher.
     this.isExecuteButtonDisabled.bind(this.guiStateManager.workspaceSelectedProperty().not());
@@ -87,6 +95,9 @@ public class CommandletViewModel extends TabViewModel {
     if (commandletObj == null) {
       return;
     }
+
+    ParameterFieldModel toolField = null;
+    ParameterFieldModel versionField = null;
     for (Property<?> property : commandletObj.getProperties()) {
       if (property instanceof KeywordProperty) {
         continue;
@@ -97,8 +108,15 @@ public class CommandletViewModel extends TabViewModel {
       } else if (property.getValueAsString() != null) {
         field.valueProperty().set(property.getValueAsString());
       }
+      if (property instanceof ToolProperty) {
+        toolField = field;
+      } else if (field.getType() == ParameterFieldModel.FieldType.VERSION) {
+        versionField = field;
+      }
+
       this.parameters.add(field);
     }
+    wireVersionField(toolField, versionField);
   }
 
   void updateSuggestions(String text) {
@@ -162,10 +180,6 @@ public class CommandletViewModel extends TabViewModel {
     this.commandletService.runCommandlet(buildArguments(commandlet));
   }
 
-  private static boolean isBlank(String text) {
-    return (text == null) || text.isBlank();
-  }
-
   public ObservableList<String> getSuggestions() {
     return this.suggestions;
   }
@@ -186,5 +200,49 @@ public class CommandletViewModel extends TabViewModel {
   public Path getWorkingDirectory() {
     IdeGuiContext context = this.guiStateManager.getCurrentContext();
     return (context != null) ? context.getCwd() : null;
+  }
+
+  private void wireVersionField(ParameterFieldModel toolField, ParameterFieldModel versionField) {
+    if (versionField == null) {
+      return;
+    }
+    if (toolField != null) {
+      toolField.valueProperty().addListener((_, _, toolName) -> loadVersionCandidates(toolName, toolField, versionField));
+    }
+    loadVersionCandidates(toolField != null ? toolField.valueProperty().get() : null, toolField, versionField);
+  }
+
+  private void loadVersionCandidates(String toolName, ParameterFieldModel toolField, ParameterFieldModel versionField) {
+    if (toolName == null || toolName.isBlank()) {
+      return;
+    }
+    final String requestedTool = toolName.trim();
+    final List<String> loadedVersions = new ArrayList<>();
+    FxHelper.runInBackground(
+        () -> loadedVersions.addAll(fetchVersions(requestedTool)),
+        () -> {
+          String currentTool = (toolField != null) ? toolField.valueProperty().get() : requestedTool;
+          if (this.parameters.contains(versionField) && Objects.equals(currentTool, requestedTool)) {
+            versionField.setVersionCandidates(loadedVersions);
+          }
+        });
+  }
+
+  private List<String> fetchVersions(String toolName) {
+    IdeGuiContext context = this.guiStateManager.getCurrentContext();
+    if (context == null) {
+      return List.of();
+    }
+    List<String> editions = this.toolConfigurationService.loadEditionsForTool(toolName, context);
+    if (editions.isEmpty()) {
+      return List.of();
+    }
+    String edition = editions.getFirst();
+    AbstractToolCommandlet tool = context.getCommandletManager().getToolCommandlet(toolName);
+    String configuredEdition = (tool != null) ? tool.getConfiguredEdition() : null;
+    if (configuredEdition != null && editions.contains(configuredEdition)) {
+      edition = configuredEdition;
+    }
+    return this.toolConfigurationService.loadVersionsForSelectedEdition(toolName, edition, context);
   }
 }

@@ -4,12 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 
 import com.devonfw.tools.ide.property.BooleanProperty;
 import com.devonfw.tools.ide.property.FileProperty;
 import com.devonfw.tools.ide.property.FolderProperty;
 import com.devonfw.tools.ide.property.PathProperty;
 import com.devonfw.tools.ide.property.Property;
+import com.devonfw.tools.ide.property.ToolProperty;
+import com.devonfw.tools.ide.property.VersionProperty;
 
 public class ParameterFieldModel {
 
@@ -17,7 +21,9 @@ public class ParameterFieldModel {
     TEXT,
     FILE,
     FOLDER,
-    CHECKBOX
+    CHECKBOX,
+    VERSION,
+    TOOL
   }
 
   private final Property<?> property;
@@ -29,6 +35,8 @@ public class ParameterFieldModel {
   private final FieldType fieldType;
 
   private final StringProperty value = new SimpleStringProperty();
+
+  private final ObservableList<String> versionCandidates = FXCollections.observableArrayList();
 
   public ParameterFieldModel(Property<?> property) {
     this.property = property;
@@ -64,9 +72,14 @@ public class ParameterFieldModel {
     if (property instanceof FileProperty) {
       return FieldType.FILE;
     }
-
     if (property instanceof PathProperty) {
       return FieldType.FOLDER;
+    }
+    if (property instanceof ToolProperty) {
+      return FieldType.TOOL;
+    }
+    if (property instanceof VersionProperty) {
+      return FieldType.VERSION;
     }
     return FieldType.TEXT;
   }
@@ -102,5 +115,13 @@ public class ParameterFieldModel {
       result.add(value);
     }
     return result;
+  }
+
+  public ObservableList<String> getVersionCandidates() {
+    return this.versionCandidates;
+  }
+
+  public void setVersionCandidates(List<String> version) {
+    this.versionCandidates.setAll(version);
   }
 }

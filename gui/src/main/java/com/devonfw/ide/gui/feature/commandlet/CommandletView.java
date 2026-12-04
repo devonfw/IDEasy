@@ -6,6 +6,7 @@ import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
@@ -115,6 +116,14 @@ public class CommandletView extends TabView {
       checkBox.selectedProperty().addListener((_, _, selected) -> field.valueProperty().set(String.valueOf(selected)));
       return new HBox(5, label, checkBox);
     }
+    if (field.getType() == ParameterFieldModel.FieldType.VERSION) {
+      ComboBox<String> comboBox = new ComboBox<>();
+      comboBox.setEditable(true);
+      comboBox.setMaxWidth(Double.MAX_VALUE);
+      comboBox.setItems(field.getVersionCandidates());
+      comboBox.getEditor().textProperty().bindBidirectional(field.valueProperty());
+      return new HBox(5, label, comboBox);
+    }
     TextField textField = new TextField();
     textField.setMaxWidth(Double.MAX_VALUE);
     textField.textProperty().bindBidirectional(field.valueProperty());
@@ -182,4 +191,3 @@ public class CommandletView extends TabView {
     return null;
   }
 }
-
