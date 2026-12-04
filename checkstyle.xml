@@ -107,6 +107,12 @@
       <property name="ignoreComments" value="true"/>
     </module>
 
+    <!-- We use SLF4J logger for logging. Other loggers are forbidden except for very few excuses. -->
+    <module name="IllegalImport">
+      <property name="id" value="Slf4jLogging"/>
+      <property name="illegalClasses" value="java.util.logging.Logger,org.jline.utils.Log"/>
+    </module>
+
     <!-- No hardcoded inline CSS in Java code (ui-structure: "Styling with CSS Files"), e.g.
          node.setStyle("-fx-padding: 5;") or a constant holding such a style.
          Matches a JavaFX CSS declaration ("-fx-«property»:") in string literals and text blocks rather
@@ -125,8 +131,18 @@
 
   </module>
 
+  <module name="SuppressionSingleFilter">
+    <property name="id" value="Slf4jLogging"/>
+    <property name="files" value="[\\/]ide[\\/]log[\\/][^\\/]+\.java$"/>
+  </module>
+
+  <module name="SuppressionSingleFilter">
+    <property name="id" value="Slf4jLogging"/>
+    <property name="files" value="AutocompletionReaderTestSupport\.java$"/>
+  </module>
+
   <!-- The logging implementation in the "log" package IS the console output, so it must write to
-       System.out/System.err directly. Suppress only the SystemOut rule there (other rules stay on). -->
+         System.out/System.err directly. Suppress only the SystemOut rule there (other rules stay on). -->
   <module name="SuppressionSingleFilter">
     <property name="id" value="SystemOut"/>
     <property name="files" value="[\\/]ide[\\/]log[\\/][^\\/]+\.java$"/>
