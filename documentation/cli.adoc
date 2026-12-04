@@ -55,7 +55,7 @@ ide install «tool» [«version»]
 ```
 ide «tool» «args»
 ```
-
++
 This makes IDEasy a superiour tool since it can replace `mvnw` (maven wrapper), `gradlew` (gradle wrapper), `nvm` (node version manager), etc.
 Unlike these tool-specific wrapper scripts, it will even ensure that the actual command is called with the proper configuration of your project (e.g. in case of `mvn` with the `settings.xml` and `settings-security.xml` specific for your project).
 However, if you like such wrapper and IDEasy you can still use both at the same time:
@@ -76,10 +76,10 @@ Please note that the defaults are as following:
 «TOOL»_VERSION=*
 «TOOL»_EDITION=«tool»
 ```
-
++
 So by default you always get the latest stable version of the tool and the "standard" edition.
 Some tools support multiple editions.
-E.g. for `Eclipse` there is also a `jee` and a `cpp` edition and if you have an according license for Intellij, you can set the edition to `ultimate`.
+E.g. for `Eclipse` there is also a `jee` and a `cpp` edition or for `docker` you can choose between the editions `rancher` (Rancher-Desktop, default) and `docker` (Docker-Desktop).
 If you want to see available editions, you can simply browser the https://github.com/devonfw/ide-urls/[ide-urls] repository.
 It strictly follows the directory structure `«tool»/«edition»/«version»` and is the regular source for our auto-completion.
 . In case you do not want to manually edit `ide.properties` files you can even use our CLI with auto-completion to configure your project to your personal needs.
@@ -89,6 +89,8 @@ Example:
 ide set-edition intellij ultimate
 ide set-version intellij 2025*
 ```
++
+To launch an IDE against a specific project folder instead of your managed link:workspaces.adoc[workspace] (via the `--project` option), or to learn about IDE workspaces, extra SDKs, and VM options, see the dedicated link:ide.adoc[IDE usage] page.
 
 === Local vs. global tool commandlets
 

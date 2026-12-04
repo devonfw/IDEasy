@@ -20,6 +20,7 @@ import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.CapturingProcessContextMock;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.context.IdeTestContext;
+import com.devonfw.tools.ide.environment.EnvironmentVariablesType;
 import com.devonfw.tools.ide.log.IdeLogEntry;
 import com.devonfw.tools.ide.os.SystemInfoMock;
 import com.devonfw.tools.ide.os.WindowsAppInstallation;
@@ -58,7 +59,7 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
     GlobalToolCommandlet globalTool = new GlobalToolDummyCommandlet(context, applicationsPath);
 
     // act
-    Path result = globalTool.getInstallationPath("default", VersionIdentifier.of("1.0"));
+    Path result = globalTool.getInstallationPath("default", VersionIdentifier.ofRequired("1.0"));
 
     // assert
     assertThat(result).isEqualTo(appPath);
@@ -83,7 +84,7 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
     GlobalToolCommandlet globalTool = new GlobalToolDummyCommandlet(context, applicationsPath);
 
     // act & assert
-    assertThat(globalTool.getInstallationPath("default", VersionIdentifier.of("1.0"))).isNull();
+    assertThat(globalTool.getInstallationPath("default", VersionIdentifier.ofRequired("1.0"))).isNull();
     assertThat(context.getPath().getPath(DUMMY_BINARY)).isNull();
   }
 
@@ -106,7 +107,7 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
     GlobalToolCommandlet globalTool = new GlobalToolDummyCommandlet(context, applicationsPath);
 
     // act
-    Path result = globalTool.getInstallationPath("default", VersionIdentifier.of("1.0"));
+    Path result = globalTool.getInstallationPath("default", VersionIdentifier.ofRequired("1.0"));
 
     // assert
     assertThat(result).isEqualTo(appPath);
@@ -145,8 +146,8 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
   }
 
   /**
-   * Tests that an already installed application bundle is removed before the new one is moved into the applications folder and that both privileged
-   * commands are logged before they are executed.
+   * Tests that an already installed application bundle is removed before the new one is moved into the applications folder and that both privileged commands
+   * are logged before they are executed.
    *
    * @param tempDir the temporary directory.
    * @throws IOException on test setup failure.
@@ -246,7 +247,7 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
     @Override
     protected void completeRequest(ToolInstallRequest request) {
 
-      VersionIdentifier version = VersionIdentifier.of(TOOL_VERSION);
+      VersionIdentifier version = VersionIdentifier.ofRequired(TOOL_VERSION);
       ToolEdition edition = new ToolEdition(TOOL_NAME, "rancher");
       ToolEditionAndVersion requested = new ToolEditionAndVersion(edition, version);
       requested.setResolvedVersion(version);
@@ -256,7 +257,7 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
     @Override
     protected ToolInstallation doInstall(ToolInstallRequest request) {
 
-      VersionIdentifier version = VersionIdentifier.of(TOOL_VERSION);
+      VersionIdentifier version = VersionIdentifier.ofRequired(TOOL_VERSION);
       return new ToolInstallation(null, null, null, version, true, true);
     }
   }
@@ -334,7 +335,7 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
     AsyncInstallerToolCommandlet commandlet = new AsyncInstallerToolCommandlet(context);
 
     // act + assert
-    assertThat(commandlet.getInstalledVersion()).isEqualTo(VersionIdentifier.of("2.3.4"));
+    assertThat(commandlet.getInstalledVersion()).isEqualTo(VersionIdentifier.ofRequired("2.3.4"));
   }
 
   /**
@@ -429,7 +430,7 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
     IdeTestContext context = newContext(PROJECT_BASIC);
     context.setSystemInfo(SystemInfoMock.LINUX_X64);
     PackageManagedToolCommandlet commandlet = new PackageManagedToolCommandlet(context);
-    VersionIdentifier version = VersionIdentifier.of("1.2.3");
+    VersionIdentifier version = VersionIdentifier.ofRequired("1.2.3");
 
     // act
     VersionIdentifier resolvedVersion = commandlet.resolveVersionForInstall("default", version);
@@ -449,7 +450,7 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
     IdeTestContext context = newContext(PROJECT_BASIC);
     context.setSystemInfo(SystemInfoMock.LINUX_X64);
     PackageManagedToolCommandlet commandlet = new PackageManagedToolCommandlet(context);
-    VersionIdentifier version = VersionIdentifier.of("1.2.*");
+    VersionIdentifier version = VersionIdentifier.ofRequired("1.2.*");
 
     // act
     VersionIdentifier resolvedVersion = commandlet.resolveVersionForInstall("default", version);
@@ -603,5 +604,91 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
     assertThat(context).logAtError().hasMessageContaining(
         "Couldn't automatically uninstall " + TOOL_NAME + " on macOS. Please uninstall it manually, e.g. by moving it from the Applications folder to the "
             + "Trash");
+  }
+
+  /**
+   * Dummy {@link GlobalToolCommandlet} that declares a non-trivial edition via {@link #getEditionNames()} and resolves its version through the native
+   * package manager, for testing that a Linux installation reports a meaningful (non-placeholder) edition.
+   */
+  static class EditionResolvingToolCommandlet extends GlobalToolCommandlet {
+
+    private static final String TOOL_NAME = "mytool";
+
+    private static final String EDITION = "mytool-pro";
+
+    EditionResolvingToolCommandlet(IdeContext context) {
+
+      super(context, TOOL_NAME, Set.of(Tag.MISC));
+    }
+
+    @Override
+    protected List<String> getEditionNames() {
+
+      return List.of(EDITION);
+    }
+
+    @Override
+    protected List<NativePackage> getNativePackages() {
+
+      return List.of(new NativePackage(NativePackageManager.APT, List.of(TOOL_NAME)));
+    }
+
+    @Override
+    protected boolean isPackageManagerAvailable(NativePackageManager packageManager) {
+
+      return true;
+    }
+
+    @Override
+    protected String queryNativePackageVersion(NativePackage nativePackage) {
+
+      return "9.9.9";
+    }
+
+    @Override
+    protected String getBinaryName() {
+
+      return TOOL_NAME;
+    }
+  }
+
+  /**
+   * Verifies that on Linux the installed edition is resolved via {@link GlobalToolCommandlet#getEditionNames()} — a meaningful edition
+   * {@code "mytool-pro"}, not the {@code this.tool} placeholder — and the version is read from the native package manager.
+   */
+  @Test
+  void testLinuxInstalledEditionResolvesThroughEditionNames() {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_BASIC);
+    context.setSystemInfo(SystemInfoMock.LINUX_X64);
+    EditionResolvingToolCommandlet commandlet = new EditionResolvingToolCommandlet(context);
+
+    // act
+    EditionAndVersion editionAndVersion = commandlet.getInstalledEditionAndVersion();
+
+    // assert: the edition comes from getEditionNames() (the meaningful name), not the tool-name placeholder
+    assertThat(editionAndVersion).isNotNull();
+    assertThat(editionAndVersion.edition()).isEqualTo("mytool-pro");
+    assertThat(editionAndVersion.version()).isEqualTo(VersionIdentifier.ofRequired("9.9.9"));
+  }
+
+  /** Verifies that native package manager commands do not inherit {@code npm_config_prefix}. */
+  @Test
+  void testRunWithPackageManagerRemovesNpmConfigPrefix() {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_BASIC);
+    context.getVariables().getByType(EnvironmentVariablesType.CONF).set("npm_config_prefix", "/npm/prefix", true);
+    GlobalToolCommandlet commandlet = new GlobalToolCommandlet(context, TOOL_NAME, Set.of(Tag.DOCKER)) {
+      @Override
+      protected boolean isPackageManagerAvailable(NativePackageManager packageManager) {
+        return true;
+      }
+    };
+    PackageManagerCommand command = new PackageManagerCommand(NativePackageManager.APT, List.of("test -z \"$npm_config_prefix\""));
+
+    // act & assert (the command only succeeds if npm_config_prefix is not set)
+    assertThat(commandlet.runWithPackageManager(true, List.of(command), NativePackageAction.INSTALL)).isTrue();
   }
 }
