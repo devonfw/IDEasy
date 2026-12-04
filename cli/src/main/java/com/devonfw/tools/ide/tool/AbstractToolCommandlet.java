@@ -633,23 +633,9 @@ public abstract class AbstractToolCommandlet extends AbstractCommandlet implemen
       }
     }
 
-    return createExistingToolInstallation(edition, resolvedVersion, request.getProcessContext(),
-        request.isAdditionalInstallation());
-  }
-
-  /**
-   * @param edition the {@link #getConfiguredEdition() edition}.
-   * @param installedVersion the {@link #getConfiguredVersion() version}.
-   * @param environmentContext the {@link EnvironmentContext}.
-   * @param extraInstallation {@code true} if the {@link ToolInstallation} is an additional installation to the
-   *     {@link #getConfiguredVersion() configured version} due to a conflicting version of a {@link ToolDependency}, {@code false} otherwise.
-   * @return the {@link ToolInstallation}.
-   */
-  protected ToolInstallation createExistingToolInstallation(String edition, VersionIdentifier installedVersion, EnvironmentContext environmentContext,
-      boolean extraInstallation) {
-
-    Path installationPath = getInstallationPath(edition, installedVersion);
-    return createToolInstallation(installationPath, installedVersion, false, environmentContext, extraInstallation);
+    // Route through the request-based createToolInstallation so that the tool's request-based setEnvironment applies (e.g. Npm re-sets
+    // npm_config_prefix for an already-installed `ide npm`) instead of the blanket boolean setEnvironment that would remove it.
+    return createToolInstallation(getInstallationPath(edition, resolvedVersion), resolvedVersion, false, request);
   }
 
   protected ToolInstallation createToolInstallation(Path rootDir, VersionIdentifier version, boolean newInstallation,

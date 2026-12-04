@@ -35,17 +35,12 @@ public class EnvironmentVariableCollectorContext implements EnvironmentContext {
   }
 
   @Override
-  public EnvironmentContext withEnvVar(String key, String value) {
-    return withEnvVar(key, value, VariableScope.EXPORT);
-  }
-
-  @Override
   public EnvironmentContext withEnvVar(String key, String value, VariableScope scope) {
     if (this.pathSyntax != null) {
       value = pathSyntax.normalize(value);
     }
     if (!this.environmentVariables.containsKey(key)) {
-      boolean export = scope == VariableScope.EXPORT;
+      boolean export = scope.isExport();
       environmentVariables.put(key, VariableLine.of(export, key, value, variableSource));
     }
     return this;

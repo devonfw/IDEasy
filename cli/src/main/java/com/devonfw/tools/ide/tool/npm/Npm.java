@@ -23,6 +23,8 @@ import com.devonfw.tools.ide.process.ProcessResult;
 import com.devonfw.tools.ide.process.VariableScope;
 import com.devonfw.tools.ide.tool.AbstractLocalToolCommandlet;
 import com.devonfw.tools.ide.tool.BuildTool;
+import com.devonfw.tools.ide.tool.ToolEdition;
+import com.devonfw.tools.ide.tool.ToolEditionAndVersion;
 import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.version.VersionIdentifier;
@@ -199,11 +201,11 @@ public class Npm extends AbstractLocalToolCommandlet implements BuildTool {
     if (npmGlobalPath == null) {
       return;
     }
-    if (environmentContext instanceof ProcessContext) {
-      environmentContext.removeEnvVar(NPM_CONFIG_PREFIX);
-    } else {
-      environmentContext.withEnvVar(NPM_CONFIG_PREFIX, npmGlobalPath.toString(), VariableScope.EXPORT);
-    }
+    // npm_config_prefix is exported to the shell (ide env) so that plain `npm` from the console works, but it must not leak into the process
+    // context of a tool that does not use npm (see #2544). EXPORT_ENV_ONLY encodes exactly that: it is exported to the shell but removed from
+    // every ProcessContext (which inherits it from the exported shell environment). For npm itself the request-based setEnvironment re-sets it
+    // so that `ide npm ...` still works.
+    environmentContext.withEnvVar(NPM_CONFIG_PREFIX, npmGlobalPath.toString(), VariableScope.EXPORT_ENV_ONLY);
 
     // npm places the global shims in the prefix root on Windows but in <prefix>/bin on POSIX, so the PATH entry must
     // differ per platform - otherwise the globally installed packages (e.g. task, cdk) are not resolvable.
@@ -216,10 +218,29 @@ public class Npm extends AbstractLocalToolCommandlet implements BuildTool {
 
     super.setEnvironment(environmentContext, toolInstallation, request);
 
-    Path npmGlobalPath = getGlobalNpmPrefix(this.context);
-    if (npmGlobalPath != null) {
-      environmentContext.withEnvVar(NPM_CONFIG_PREFIX, npmGlobalPath.toString(), VariableScope.EXPORT);
+    // Flat check of the install request (without considering the parent): if the npm commandlet is part of this very
+    // installation request chain, re-set npm_config_prefix so that `ide npm ...` works - the blanket removal in
+    // setEnvironmentOfInstalledTools would otherwise leave it unset.
+    if (isNpmRequested(request)) {
+      Path npmGlobalPath = getGlobalNpmPrefix(this.context);
+      if (npmGlobalPath != null) {
+        environmentContext.withEnvVar(NPM_CONFIG_PREFIX, npmGlobalPath.toString(), VariableScope.EXPORT);
+      }
     }
+  }
+
+  /**
+   * @param request the {@link ToolInstallRequest} or {@code null} if the environment is set without an installation (e.g. {@code ide env}).
+   * @return {@code true} if the requested tool is npm itself.
+   */
+  private boolean isNpmRequested(ToolInstallRequest request) {
+
+    if (request == null) {
+      return false;
+    }
+    ToolEditionAndVersion requested = request.getRequested();
+    ToolEdition edition = (requested != null) ? requested.getEdition() : null;
+    return (edition != null) && edition.tool().equals(this.tool);
   }
 
   /**

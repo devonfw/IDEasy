@@ -119,6 +119,10 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
     for (String command : pmCommand.commands()) {
       ProcessContext pc = this.context.newProcess().errorHandling(ProcessErrorHandling.LOG_WARNING).executable(bashPath)
           .addArgs("-c", command);
+      // This process uses a raw ProcessContext (not newToolProcess), so it does not go through setEnvironmentOfInstalledTools and the
+      // EXPORT_ENV_ONLY scope removal does not apply here. Remove npm_config_prefix explicitly so that it - inherited from the IDEasy
+      // process environment - does not leak into the native package manager (see #2544).
+      pc.removeEnvVar("npm_config_prefix");
       int exitCode = pc.run();
       if (exitCode != 0) {
         LOG.warn("{} command did not execute successfully", command);
