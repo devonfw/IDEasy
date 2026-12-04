@@ -1,6 +1,7 @@
 package com.devonfw.ide.gui.feature.commandlet;
 
-import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
@@ -152,40 +153,40 @@ public class CommandletView extends TabView {
   private String selectDirectory(Stage stage, String current) {
     DirectoryChooser directoryChooser = new DirectoryChooser();
     directoryChooser.setTitle(this.nlsService.get("commandlet.choose_folder"));
-    File initialDir = initialDirectoryOf(current, true);
+    Path initialDir = initialDirectoryOf(current, true);
     if (initialDir != null) {
-      directoryChooser.setInitialDirectory(initialDir);
+      directoryChooser.setInitialDirectory(initialDir.toFile());
     }
-    File result = directoryChooser.showDialog(stage);
-    return (result != null) ? result.getAbsolutePath() : null;
+    java.io.File result = directoryChooser.showDialog(stage);
+    return (result != null) ? result.toPath().toString() : null;
   }
 
   private String selectFile(Stage stage, String current) {
     FileChooser fileChooser = new FileChooser();
     fileChooser.setTitle(this.nlsService.get("commandlet.choose_file"));
-    File initialDir = initialDirectoryOf(current, false);
+    Path initialDir = initialDirectoryOf(current, false);
 
     if (initialDir != null) {
-      fileChooser.setInitialDirectory(initialDir);
+      fileChooser.setInitialDirectory(initialDir.toFile());
     }
-    File result = fileChooser.showOpenDialog(stage);
-    return (result != null) ? result.getAbsolutePath() : null;
+    java.io.File result = fileChooser.showOpenDialog(stage);
+    return (result != null) ? result.toPath().toString() : null;
   }
 
-  private File initialDirectoryOf(String current, boolean folder) {
+  private Path initialDirectoryOf(String current, boolean folder) {
     if (current != null && !current.isBlank()) {
-      File currentPath = new File(current);
+      Path currentPath = Path.of(current);
       if (folder) {
-        if (currentPath.isDirectory()) {
+        if (Files.isDirectory(currentPath)) {
           return currentPath;
         }
-      } else if (currentPath.isFile() && currentPath.getParentFile() != null) {
-        return currentPath.getParentFile();
+      } else if (Files.isRegularFile(currentPath) && currentPath.getParent() != null) {
+        return currentPath.getParent();
       }
 
-      File cwdFile = this.viewModel.getWorkingDirectory().toFile();
-      if (cwdFile.isDirectory()) {
-        return cwdFile;
+      Path cwd = this.viewModel.getWorkingDirectory();
+      if (cwd != null && Files.isDirectory(cwd)) {
+        return cwd;
       }
     }
     return null;

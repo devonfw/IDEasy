@@ -111,6 +111,10 @@ public class ParameterFieldModel {
         result.add(this.property.getName());
         result.add(value);
       }
+    } else if (this.property.isMultiValued()) {
+      for (String arg : splitArgs(value)) {
+        result.add(arg);
+      }
     } else {
       result.add(value);
     }
@@ -123,5 +127,38 @@ public class ParameterFieldModel {
 
   public void setVersionCandidates(List<String> version) {
     this.versionCandidates.setAll(version);
+  }
+
+  private List<String> splitArgs(String commandLine) {
+    List<String> arguments = new ArrayList<>();
+    StringBuilder current = new StringBuilder();
+    boolean quoted = false;
+    boolean hasToken = false;
+    boolean escaped = false;
+    for (int i = 0; i < commandLine.length(); i++) {
+      char c = commandLine.charAt(i);
+      if (escaped) {
+        current.append(c);
+        escaped = false;
+      } else if (quoted && c == '\\' && i + 1 < commandLine.length()) {
+        escaped = true;
+      } else if (c == '"') {
+        quoted = !quoted;
+        hasToken = true;
+      } else if (!quoted && Character.isWhitespace(c)) {
+        if (hasToken) {
+          arguments.add(current.toString());
+          current.setLength(0);
+          hasToken = false;
+        }
+      } else {
+        current.append(c);
+        hasToken = true;
+      }
+    }
+    if (hasToken) {
+      arguments.add(current.toString());
+    }
+    return arguments;
   }
 }

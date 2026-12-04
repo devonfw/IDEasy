@@ -23,6 +23,7 @@ import com.devonfw.tools.ide.property.KeywordProperty;
 import com.devonfw.tools.ide.property.Property;
 import com.devonfw.tools.ide.property.ToolProperty;
 import com.devonfw.tools.ide.tool.AbstractToolCommandlet;
+import com.devonfw.tools.ide.version.VersionIdentifier;
 
 /**
  * View model of the commandlet tab. It exposes the available commandlets, the selected commandlet, the entered parameters and the execute button state.
@@ -233,16 +234,14 @@ public class CommandletViewModel extends TabViewModel {
     if (context == null) {
       return List.of();
     }
-    List<String> editions = this.toolConfigurationService.loadEditionsForTool(toolName, context);
-    if (editions.isEmpty()) {
+    AbstractToolCommandlet tool = context.getCommandletManager().getToolCommandlet(toolName);
+    if (tool == null) {
       return List.of();
     }
-    String edition = editions.getFirst();
-    AbstractToolCommandlet tool = context.getCommandletManager().getToolCommandlet(toolName);
-    String configuredEdition = (tool != null) ? tool.getConfiguredEdition() : null;
-    if (configuredEdition != null && editions.contains(configuredEdition)) {
-      edition = configuredEdition;
+    List<String> versions = new ArrayList<>();
+    for (VersionIdentifier version : tool.getVersions()) {
+      versions.add(version.toString());
     }
-    return this.toolConfigurationService.loadVersionsForSelectedEdition(toolName, edition, context);
+    return versions;
   }
 }

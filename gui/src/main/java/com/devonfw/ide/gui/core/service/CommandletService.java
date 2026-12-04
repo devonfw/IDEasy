@@ -1,7 +1,10 @@
 package com.devonfw.ide.gui.core.service;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.stream.Stream;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.scene.control.Alert.AlertType;
@@ -20,6 +23,8 @@ import com.devonfw.tools.ide.cli.CliArguments;
 import com.devonfw.tools.ide.commandlet.AbstractCommandlet;
 import com.devonfw.tools.ide.context.IdeStartContextImpl;
 import com.devonfw.tools.ide.log.IdeLogLevel;
+import com.devonfw.tools.ide.tool.AbstractToolCommandlet;
+import com.devonfw.tools.ide.tool.BuildTool;
 import com.devonfw.tools.ide.validation.ValidationResult;
 
 /**
@@ -156,6 +161,7 @@ public class CommandletService {
               LOG.error(result.getErrorMessage());
               return null;
             }
+            configureExecutionDirectory(cmd, workspacePath);
             cmd.run();
             LOG.info("Commandlet {} completed successfully.", commandlet);
           } catch (Exception e) {
@@ -173,5 +179,34 @@ public class CommandletService {
       commandletTask.setOnSucceeded(_ -> Platform.runLater(task::close));
       return commandletTask;
     }
+  }
+
+  private void configureExecutionDirectory(AbstractCommandlet cmd, Path workspacePath) {
+    if (cmd instanceof BuildTool buildTool) {
+      Path executionDirectory = findExecutionDirectory(workspacePath, buildTool);
+      if (executionDirectory != null) {
+        LOG.info("Executing {} in {}", buildTool.getName(), executionDirectory);
+        ((AbstractToolCommandlet) cmd).setExecutionDirectory(executionDirectory);
+      }
+    }
+  }
+
+  static Path findExecutionDirectory(Path workspacePath, BuildTool buildTool) {
+    try (Stream<Path> stream = Files.walk(workspacePath, 3)) {
+      return stream
+          .filter(Files::isDirectory)
+          .filter(dir -> !isIgnored(dir))
+          .filter(dir -> buildTool.findBuildDescriptor(dir) != null)
+          .findFirst()
+          .orElse(null);
+    } catch (IOException e) {
+      LOG.warn("Failed to scan workspace {} for a valid execution directory", workspacePath, e);
+      return null;
+    }
+  }
+
+  private static boolean isIgnored(Path dir) {
+    String name = dir.getFileName().toString();
+    return name.startsWith(".") || "node_modules".equals(name) || "target".equals(name);
   }
 }
