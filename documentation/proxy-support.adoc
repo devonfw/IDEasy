@@ -71,7 +71,8 @@ If you are affected by TLS certificate validation errors as described above, IDE
 
 ide fix-vpn-tls-problem [«url»]
 
-You can optionally provide the HTTPS URL that is causing the TLS certificate validation error. If this command does not solve the problem, you can follow the manual instructions below as a fallback:
+You can optionally provide the HTTPS URL that is causing the TLS certificate validation error.
+If this command does not solve the problem, you can follow the manual instructions below as a fallback:
 
 1. Open the failing HTTPS URL in your browser (e.g. from an error such as `java.lang.IllegalStateException: Failed to fetch XML metadata from https://repo1.maven.org/maven2/com/devonfw/tools/IDEasy/ide-cli/maven-metadata.xml ... PKIX path building failed`)
 2. Click on the `lock` icon left to the URL address bar.
