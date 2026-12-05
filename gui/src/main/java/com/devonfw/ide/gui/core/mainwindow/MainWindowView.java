@@ -142,9 +142,14 @@ public class MainWindowView extends BorderPane {
 
   private void handleTab(Tab tab) {
 
-    if (!this.tabPane.getTabs().contains(tab)) {
-      this.tabPane.getTabs().add(tab);
+    Tab existing = this.tabPane.getTabs().stream()
+        .filter(t -> Objects.equals(t.getUserData(), tab.getUserData()))
+        .findFirst().orElse(null);
+    if (existing != null) {
+      this.tabPane.getSelectionModel().select(existing);
+      return;
     }
+    this.tabPane.getTabs().add(tab);
     this.tabPane.getSelectionModel().select(tab);
   }
 
