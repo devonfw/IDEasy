@@ -7,6 +7,7 @@ This file documents all notable changes to https://github.com/devonfw/IDEasy[IDE
 Release with new features and bugfixes:
 
 * https://github.com/devonfw/IDEasy/issues/854[#854]: Fix Rancher Desktop path
+* https://github.com/devonfw/IDEasy/issues/2111[#2111]: Added user documentation for the GUI
 * https://github.com/devonfw/IDEasy/issues/1548[#1548]: Fix Windows file locking error on update with plugins by installing plugins per IDE version
 * https://github.com/devonfw/IDEasy/issues/2881[#2881]: Isolate Corepack from the Corepack bundled with Node
 * https://github.com/devonfw/IDEasy/issues/2631[#2631]: Allow uninstalling corepack
@@ -133,8 +134,9 @@ The full list of changes for this release can be found in https://github.com/dev
 
 == 2026.09.001
 
-* https://github.com/devonfw/IDEasy/issues/2293[#2293]: Rework spyder to have same features as IdeToolCommandlets Release with new features and bugfixes:
+Release with new features and bugfixes:
 
+* https://github.com/devonfw/IDEasy/issues/2293[#2293]: Rework spyder to have same features as IdeToolCommandlets
 * https://github.com/devonfw/IDEasy/issues/1525[#1525]: Document known issue and workaround for lombok plugin in Eclipse
 * https://github.com/devonfw/IDEasy/issues/1031[#1031]: Added OpenRewrite commandlet
 * https://github.com/devonfw/IDEasy/issues/2361[#2361]: Improve dotnet installation by setting DOTNET_ROOT
