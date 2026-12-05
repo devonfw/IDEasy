@@ -27,6 +27,7 @@ Release with new features and bugfixes:
 * https://github.com/devonfw/IDEasy/issues/2655[#2655]: Support and preserve comments in JSONC workspace templates during upgrade-settings
 * https://github.com/devonfw/IDEasy/issues/2827[#2827]: Run the CVE check and install of a shared dependency at most once per tool version in ide update
 * https://github.com/devonfw/IDEasy/issues/2538[#2538]: Resolve Maven configuration folder by layout so `M2_REPO` is `$IDE_HOME/conf/mvn/repository` from the start of `ide create` / `ide update`
+* https://github.com/devonfw/IDEasy/issues/2913[#2913] Add dirty state indicators and close confirmation for modified GUI tabs
 * https://github.com/devonfw/IDEasy/issues/2214[#2214]: Re-introduced language selection to the GUI
 * https://github.com/devonfw/IDEasy/issues/2703[#2703]: Improved documentation for resolving TLS certificate issues with `ide fix-vpn-tls-problem`.
 * https://github.com/devonfw/IDEasy/issues/1746[#1746]: Fix broken backspace in `ide shell` on Windows (Git Bash) by updating JLine to 4.7.0

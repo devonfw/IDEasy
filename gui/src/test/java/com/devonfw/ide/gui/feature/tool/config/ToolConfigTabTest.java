@@ -38,6 +38,8 @@ class ToolConfigTabTest extends UIBasedApplicationTest {
 
   private Stage stage;
 
+  private Tab toolConfigTab;
+
   private final List<Tab> emittedTabs = new ArrayList<>();
 
   @Override
@@ -54,10 +56,37 @@ class ToolConfigTabTest extends UIBasedApplicationTest {
     interact(() -> {
       ToolConfigTab toolConfigTab = new ToolConfigTab(new GuiStateManager(this.ideRoot.toString()));
       Tab tab = toolConfigTab.createTabChangeEvent().tab();
+      this.toolConfigTab = tab;
       this.stage.setScene(new Scene((Parent) tab.getContent(), 800, 600));
       viewModels.add(toolConfigTab.getViewModel());
     });
     return viewModels.getFirst();
+  }
+
+  /**
+   * Changing a tool marks the tab as modified; reloading the configuration clears the indicator.
+   */
+  @Test
+  void testChangingToolMarksTabModifiedAndReloadClearsModifiedState() {
+
+    // Arrange
+    ToolConfigViewModel viewModel = showToolConfigTab();
+    ToolConfiguration intellij = tool("intellij", true);
+    interact(() -> viewModel.getTools().setAll(intellij));
+
+    // Act
+    interact(() -> viewModel.changeEnabled(intellij, false));
+
+    // Assert
+    assertThat(viewModel.isModified()).isTrue();
+    assertThat(this.toolConfigTab.getText()).endsWith(" *");
+
+    // Act
+    interact(viewModel::load);
+
+    // Assert
+    assertThat(viewModel.isModified()).isFalse();
+    assertThat(this.toolConfigTab.getText()).doesNotEndWith(" *");
   }
 
   private static ToolConfiguration tool(String name, boolean enabled) {
