@@ -303,7 +303,7 @@ class VscodeTest extends AbstractIdeContextTest {
    * Tests that with an explicit {@code --project} folder
    * {@link Vscode#configureToolArgs(ProcessContext, ProcessMode, List)} appends the selected folder
    * ({@link AbstractIdeToolCommandlet#getOpenPath()}) to the launch arguments instead of the managed workspace path, while the
-   * {@code --user-data-dir} / {@code --profile} stay on the {@code main} profile (sharing is decided behavior, see #2393).
+   * {@code --user-data-dir} / {@code --shared-data-dir} stay on the per-workspace metadata folder (sharing is decided behavior, see #2393).
    */
   @Test
   void testConfigureToolArgsUsesOpenPathForProject() {
