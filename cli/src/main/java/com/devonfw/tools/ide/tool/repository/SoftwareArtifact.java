@@ -1,5 +1,7 @@
 package com.devonfw.tools.ide.tool.repository;
 
+import com.devonfw.tools.ide.version.VersionParseMode;
+
 /**
  * Abstract base class for software artifacts like {@link com.devonfw.tools.ide.tool.mvn.MvnArtifact} or {@link com.devonfw.tools.ide.tool.npm.NpmArtifact}.
  */
@@ -7,16 +9,20 @@ public abstract class SoftwareArtifact {
 
   protected final String version;
 
+  protected final VersionParseMode versionParseMode;
+
   private String key;
 
   /**
    * The constructor.
    *
    * @param version the {@link #getVersion() version}.
+   * @param versionParseMode the {@link VersionParseMode}.
    */
-  public SoftwareArtifact(String version) {
+  public SoftwareArtifact(String version, VersionParseMode versionParseMode) {
     super();
     this.version = requireNotEmpty(version, "version");
+    this.versionParseMode = versionParseMode;
   }
 
   /**
@@ -25,6 +31,14 @@ public abstract class SoftwareArtifact {
    */
   public String getVersion() {
     return this.version;
+  }
+
+  /**
+   * @return the {@link VersionParseMode}.
+   */
+  public VersionParseMode getVersionParseMode() {
+
+    return this.versionParseMode;
   }
 
   /**
