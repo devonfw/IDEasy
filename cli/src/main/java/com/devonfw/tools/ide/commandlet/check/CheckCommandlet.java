@@ -53,13 +53,6 @@ public class CheckCommandlet extends AbstractCommandlet {
   public final FlagProperty all;
 
   /**
-   * Checks the repository for issues.
-   */
-  private void checkRepository(Path path, List<CheckIssue> issues) {
-    checkGitIgnore(path, issues);
-  }
-
-  /**
    * The constructor.
    *
    * @param context the {@link IdeContext}.
@@ -80,6 +73,13 @@ public class CheckCommandlet extends AbstractCommandlet {
   @Override
   public boolean isIdeRootRequired() {
     return false;
+  }
+
+  /**
+   * Checks the repository for issues.
+   */
+  private void checkRepository(Path path, List<CheckIssue> issues) {
+    checkGitIgnore(path, issues);
   }
 
   @Override
