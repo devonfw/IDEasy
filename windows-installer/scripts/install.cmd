@@ -1,9 +1,9 @@
 @echo off
 setlocal EnableDelayedExpansion
 
-set "INSTALL_FOLDER=%~1"
-set "IDEASY_CREATE_DESKTOP_SHORTCUT=%~2"
-set "IDEASY_CREATE_STARTMENU_SHORTCUT=%~3"
+set "INSTALL_FOLDER=%~dp0.."
+set "IDEASY_CREATE_DESKTOP_SHORTCUT=%~1"
+set "IDEASY_CREATE_STARTMENU_SHORTCUT=%~2"
 
 cd /d "%INSTALL_FOLDER%" || exit /b 1
 

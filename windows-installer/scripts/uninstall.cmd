@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
 
-set "INSTALL_FOLDER=%~1"
+set "INSTALL_FOLDER=%~dp0.."
 
 cd /d "%INSTALL_FOLDER%" || exit /b 1
 
