@@ -22,10 +22,10 @@ public final class VersionIdentifier implements VersionObject<VersionIdentifier>
   private static final Logger LOG = LoggerFactory.getLogger(VersionIdentifier.class);
 
   /** {@link VersionIdentifier} "*" that will resolve to the latest stable version. */
-  public static final VersionIdentifier LATEST = new VersionIdentifier(VersionSegment.of("*"));
+  public static final VersionIdentifier LATEST = new VersionIdentifier(VersionSegment.of("*", VersionParseMode.DEFAULT));
 
   /** {@link VersionIdentifier} "*!" that will resolve to the latest snapshot. */
-  public static final VersionIdentifier LATEST_UNSTABLE = VersionIdentifier.ofRequired("*!");
+  public static final VersionIdentifier LATEST_UNSTABLE = VersionIdentifier.ofRequired("*!", VersionParseMode.DEFAULT);
 
   /** The zero-based index of the major version segment (e.g. {@code 1} in {@code 1.90.0}). */
   public static final int MAJOR_SEGMENT = 0;
@@ -381,7 +381,7 @@ public final class VersionIdentifier implements VersionObject<VersionIdentifier>
   }
 
   /**
-   * Use this where a valid version is a hard requirement
+   * Use this where a valid version is a hard requirement.
    *
    * @param version the {@link #toString() string representation} of the {@link VersionIdentifier} to parse.
    * @return the parsed {@link VersionIdentifier}, never {@code null}.
@@ -390,7 +390,21 @@ public final class VersionIdentifier implements VersionObject<VersionIdentifier>
   @JsonCreator
   public static VersionIdentifier ofRequired(String version) {
 
-    return of(version, true);
+    return ofRequired(version, VersionParseMode.DEFAULT);
+  }
+
+  /**
+   * Use this where a valid version is a hard requirement.
+   *
+   * @param version the {@link #toString() string representation} of the {@link VersionIdentifier} to parse.
+   * @param mode the {@link VersionParseMode}.
+   * @return the parsed {@link VersionIdentifier}, never {@code null}.
+   * @throws VersionParseException if the given value is {@code null} or cannot be parsed.
+   */
+  @JsonCreator
+  public static VersionIdentifier ofRequired(String version, VersionParseMode mode) {
+
+    return of(version, mode, true);
   }
 
   /**
@@ -401,10 +415,22 @@ public final class VersionIdentifier implements VersionObject<VersionIdentifier>
    */
   public static VersionIdentifier ofOptional(String version) {
 
-    return of(version, false);
+    return ofOptional(version, VersionParseMode.DEFAULT);
   }
 
-  private static VersionIdentifier of(String version, boolean required) {
+  /**
+   * Use this for input where a bad entry should be skipped with a warning instead of aborting the run.
+   *
+   * @param version the {@link #toString() string representation} of the {@link VersionIdentifier} to parse, or {@code null}.
+   * @param mode the {@link VersionParseMode}.
+   * @return the parsed {@link VersionIdentifier}, or {@code null} if the given value is {@code null} or cannot be parsed (a warning is logged in that case).
+   */
+  public static VersionIdentifier ofOptional(String version, VersionParseMode mode) {
+
+    return of(version, mode, false);
+  }
+
+  private static VersionIdentifier of(String version, VersionParseMode mode, boolean required) {
 
     if (version == null) {
       if (required) {
@@ -423,7 +449,7 @@ public final class VersionIdentifier implements VersionObject<VersionIdentifier>
       return handleInvalidVersion(version, required);
     }
 
-    VersionSegment startSegment = VersionSegment.of(version);
+    VersionSegment startSegment = VersionSegment.of(version, mode);
     if (startSegment == null) {
       return handleInvalidVersion(version, required);
     }
