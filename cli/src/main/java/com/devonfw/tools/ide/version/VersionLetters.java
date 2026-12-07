@@ -11,13 +11,13 @@ import java.util.Objects;
 public final class VersionLetters implements AbstractVersionPhase, VersionObject<VersionLetters> {
 
   /** The empty {@link VersionLetters} instance. */
-  public static final VersionLetters EMPTY = new VersionLetters("");
+  public static final VersionLetters EMPTY = new VersionLetters("", VersionParseMode.DEFAULT);
 
   /** The unstable {@link VersionLetters} instance - see {@link VersionSegment#PATTERN_MATCH_ANY_VERSION}. */
   public static final VersionLetters UNSTABLE = new VersionLetters(VersionPhase.UNSTABLE);
 
   /** The undefined {@link VersionLetters} instance. */
-  public static final VersionLetters UNDEFINED = new VersionLetters("undefined");
+  public static final VersionLetters UNDEFINED = new VersionLetters("undefined", VersionParseMode.DEFAULT);
 
   /** The snapshot qualifier string. */
   public static final String SNAPSHOT = "snapshot";
@@ -36,8 +36,9 @@ public final class VersionLetters implements AbstractVersionPhase, VersionObject
    * The constructor.
    *
    * @param letters the {@link #getLetters() letters}.
+   * @param mode the {@link VersionParseMode}.
    */
-  private VersionLetters(String letters) {
+  private VersionLetters(String letters, VersionParseMode mode) {
 
     super();
     this.letters = letters;
@@ -61,7 +62,8 @@ public final class VersionLetters implements AbstractVersionPhase, VersionObject
       this.snapshot = true;
     }
 
-    this.phase = VersionPhase.of(phaseLetters);
+    VersionPhase originalPhase = VersionPhase.of(phaseLetters);
+    this.phase = mode.remap(originalPhase);
   }
 
   private VersionLetters(VersionPhase phase) {
@@ -236,14 +238,15 @@ public final class VersionLetters implements AbstractVersionPhase, VersionObject
 
   /**
    * @param letters the letters as {@link String}.
+   * @param mode the {@link VersionParseMode}.
    * @return the parsed {@link VersionLetters}.
    */
-  public static VersionLetters of(String letters) {
+  public static VersionLetters of(String letters, VersionParseMode mode) {
 
     if ((letters == null) || letters.isEmpty()) {
       return EMPTY;
     }
-    return new VersionLetters(letters);
+    return new VersionLetters(letters, mode);
   }
 
   private static String removeSnapshotPart(String phaseLetters) {
