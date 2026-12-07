@@ -420,7 +420,7 @@ public abstract class AbstractLocalToolCommandlet extends AbstractToolCommandlet
     Path repoPath = getInstalledSoftwareRepoPath(toolPath, true);
 
     if (repoPath != null) {
-      VersionIdentifier version = VersionIdentifier.ofRequired(repoPath.getFileName().toString());
+      VersionIdentifier version = VersionIdentifier.ofRequired(repoPath.getFileName().toString(), getVersionParseMode());
       return new EditionAndVersion(getEditionFromSoftwareRepoPath(repoPath), version);
     }
     return computeInstalledEditionAndVersionFromLocalSoftwareFolder();
@@ -491,7 +491,7 @@ public abstract class AbstractLocalToolCommandlet extends AbstractToolCommandlet
       }
     }
     String version = this.context.getFileAccess().readFileContent(toolVersionFile).trim();
-    return VersionIdentifier.ofRequired(version);
+    return VersionIdentifier.ofRequired(version, getVersionParseMode());
   }
 
   /**
