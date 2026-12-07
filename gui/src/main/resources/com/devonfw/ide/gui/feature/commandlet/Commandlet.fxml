@@ -13,8 +13,7 @@
     </padding>
 
     <Label text="%commandlet.label"/>
-    <TextField fx:id="commandlet" maxWidth="Infinity" promptText="%commandlet.search"/>
-    <ListView fx:id="suggestions" maxWidth="Infinity" prefHeight="150.0"/>
+    <ComboBox fx:id="commandlet" maxWidth="Infinity" promptText="%commandlet.search"/>
 
     <Label text="%commandlet.parameters"/>
     <VBox fx:id="parameters" spacing="5.0" maxWidth="Infinity"/>

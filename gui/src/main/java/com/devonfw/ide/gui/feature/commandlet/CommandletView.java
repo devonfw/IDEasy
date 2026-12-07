@@ -2,17 +2,13 @@ package com.devonfw.ide.gui.feature.commandlet;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-
-import javafx.beans.binding.Bindings;
 import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
-import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -29,10 +25,7 @@ import com.devonfw.ide.gui.core.tab.TabView;
 public class CommandletView extends TabView {
 
   @FXML
-  private TextField commandlet;
-
-  @FXML
-  private ListView<String> suggestions;
+  private ComboBox<String> commandlet;
 
   @FXML
   private VBox parameters;
@@ -58,37 +51,19 @@ public class CommandletView extends TabView {
 
   @FXML
   private void initialize() {
-    this.commandlet.textProperty().bindBidirectional(this.viewModel.queryProperty());
-    this.commandlet.disableProperty().bind(viewModel.isExecuteButtonDisabledProperty());
+    this.commandlet.setEditable(true);
+    this.commandlet.disableProperty().bind(this.viewModel.isExecuteButtonDisabledProperty());
+    this.commandlet.setItems(this.viewModel.getSuggestions());
 
-    this.commandlet.textProperty().addListener((_, _, text) -> {
-      this.suggestions.getSelectionModel().clearSelection();
+    this.commandlet.getEditor().textProperty().addListener((_, _, text) -> {
       this.viewModel.updateSuggestions(text);
+      if (!this.commandlet.getItems().isEmpty()) {
+        this.commandlet.show();
+      }
     });
-
-    this.suggestions.setItems(this.viewModel.getSuggestions());
-    this.suggestions.disableProperty().bind(this.viewModel.isExecuteButtonDisabledProperty());
-
-    this.suggestions.visibleProperty().bind(
-        Bindings.or(this.commandlet.focusedProperty(), this.suggestions.focusedProperty())
-            .and(Bindings.isNotEmpty(this.viewModel.getSuggestions())));
-    this.suggestions.managedProperty().bind(this.suggestions.visibleProperty());
-    this.suggestions.getSelectionModel().selectedItemProperty().addListener((_, _, selected) -> {
+    this.commandlet.valueProperty().addListener((_, _, selected) -> {
       if (selected != null) {
-        javafx.application.Platform.runLater(() -> {
-          this.viewModel.selectSuggestion(selected);
-          this.commandlet.requestFocus();
-        });
-      }
-    });
-
-    this.commandlet.setOnKeyPressed(event -> {
-      if (event == null) {
-        return;
-      }
-      if (event.getCode() == KeyCode.ENTER && !this.suggestions.getItems().isEmpty()) {
-        this.viewModel.selectSuggestion(this.viewModel.getSuggestions().getFirst());
-        event.consume();
+        this.viewModel.selectSuggestion(selected);
       }
     });
 
