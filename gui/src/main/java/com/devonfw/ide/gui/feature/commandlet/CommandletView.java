@@ -111,7 +111,7 @@ public class CommandletView extends TabView {
     Label label = new Label(field.getDisplayName());
     label.setMinWidth(200);
     label.setMaxWidth(200);
-    label.setStyle("-fx-text-align: right; -fx-padding: 0 8 0 0;");
+    label.getStyleClass().add("commandletParameterLabel");
     if (field.getType() == ParameterFieldModel.FieldType.CHECKBOX) {
       CheckBox checkBox = new CheckBox();
       checkBox.setSelected(Boolean.parseBoolean(field.valueProperty().get()));

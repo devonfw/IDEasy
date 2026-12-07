@@ -112,3 +112,9 @@
   -fx-max-width: 18;
   -fx-max-height: 15;
 }
+
+.commandletParameterLabel {
+
+  -fx-text-align: right;
+  -fx-padding: 0 8 0 0;
+}
