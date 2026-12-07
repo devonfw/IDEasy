@@ -4,7 +4,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -24,7 +23,6 @@ import com.devonfw.tools.ide.property.KeywordProperty;
 import com.devonfw.tools.ide.property.Property;
 import com.devonfw.tools.ide.property.ToolProperty;
 import com.devonfw.tools.ide.tool.AbstractToolCommandlet;
-import com.devonfw.tools.ide.version.VersionIdentifier;
 
 /**
  * View model of the commandlet tab. It exposes the available commandlets, the selected commandlet, the entered parameters and the execute button state.
@@ -239,10 +237,15 @@ public class CommandletViewModel extends TabViewModel {
     if (tool == null) {
       return List.of();
     }
-    List<String> versions = new ArrayList<>();
-    for (VersionIdentifier version : tool.getVersions()) {
-      versions.add(version.toString());
+    List<String> editions = this.toolConfigurationService.loadEditionsForTool(toolName, context);
+    if (editions.isEmpty()) {
+      return List.of();
     }
-    return versions;
+    String edition = editions.getFirst();
+    String configuredEdition = tool.getConfiguredEdition();
+    if (configuredEdition != null && editions.contains(configuredEdition)) {
+      edition = configuredEdition;
+    }
+    return this.toolConfigurationService.loadVersionsForSelectedEdition(toolName, edition, context);
   }
 }
