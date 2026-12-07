@@ -124,6 +124,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: ./windows-installer/build-msi.sh
+        env:
+          # ProductVersion of the MSI (see windows-installer/build-msi.sh): the build version of
+          # the native image the MSI packages. The script strips the date/SNAPSHOT suffix because
+          # Wix only accepts a plain numeric version.
+          RELEASE_VERSION: ${{ needs.resolve-version.outputs.build_version }}
       - name: Upload unsigned MSI
         if: runner.os == 'Windows'
         id: upload-msi
