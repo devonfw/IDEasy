@@ -32,7 +32,7 @@ class AwsGithubUrlTagUpdaterTest extends AbstractUrlUpdaterTest {
     stubFor(get(urlPathMatching("/repos/.*")).willReturn(aResponse().withStatus(200)
         .withBody(readAndResolve(PATH_INTEGRATION_TEST.resolve("AwsUrlUpdater").resolve("github-tags.json"), getWmRuntimeInfo()))));
 
-    stubFor(any(urlPathMatching("/download/.*")).willReturn(aResponse().withStatus(200).withBody("aBody")));
+    stubFor(any(urlMatching("/download/.*")).willReturn(aResponse().withStatus(200).withBody("aBody")));
 
     AwsUrlUpdater updater = new AwsUrlUpdater(getWmRuntimeInfo().getHttpBaseUrl() + "/download/", getWmRuntimeInfo().getHttpBaseUrl());
 
