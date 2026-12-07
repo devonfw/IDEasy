@@ -14,6 +14,7 @@ import com.devonfw.tools.ide.tool.PackageManagerRequest;
 import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.pip.PipBasedCommandlet;
+import com.devonfw.tools.ide.version.VersionParseMode;
 
 /**
  * {@link PipBasedCommandlet} for <a href="https://docs.ansible.com/">Ansible</a>.
@@ -44,6 +45,12 @@ public class Ansible extends PipBasedCommandlet {
     super(context, "ansible", Set.of(Tag.IAC, Tag.PYTHON));
   }
 
+  @Override
+  public VersionParseMode getVersionParseMode() {
+
+    return VersionParseMode.BETA;
+  }
+  
   @Override
   protected ToolInstallation doInstall(ToolInstallRequest request) {
 
