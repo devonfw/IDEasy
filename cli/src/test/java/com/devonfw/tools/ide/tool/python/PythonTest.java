@@ -203,8 +203,9 @@ public class PythonTest extends AbstractIdeContextTest {
 
     // assert - the project's packages point to a per-project virtual environment (see #352), not to the pristine interpreter
     assertThat(variables.get("VIRTUAL_ENV").isExport()).isFalse();
-    assertThat(variables.get("UV_PROJECT_ENVIRONMENT").isExport()).isFalse();
-    assertThat(variables.get("UV_PROJECT_ENVIRONMENT").getValue().replace('\\', '/')).endsWith("/.venv");
+    // assert - UV_PROJECT_ENVIRONMENT must not be set at all (neither exported nor local): exporting it would hijack the user's own uv projects (see #2701 /
+    // #2931)
+    assertThat(variables).doesNotContainKey("UV_PROJECT_ENVIRONMENT");
   }
 
   /**

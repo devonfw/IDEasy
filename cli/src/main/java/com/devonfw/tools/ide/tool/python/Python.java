@@ -193,10 +193,10 @@ public class Python extends AbstractLocalToolCommandlet {
       // running in global mode (no project) - there is no per-project virtual environment to point to
       return;
     }
-    // Both variables only describe the per-project virtual environment and must not leak into processes of unrelated tools (they would make those tools
-    // operate on this project's environment): they are local to the environment set up by IDEasy instead of being exported to the shell.
+    // The variable only describes the per-project virtual environment and must not leak into processes of unrelated tools or into the user's shell: it
+    // would make them operate on this project's environment (see #2931). VIRTUAL_ENV is kept as a local variable because IDEasy uses it to steer its own
+    // pip / uv installs.
     environmentContext.withEnvVar("VIRTUAL_ENV", venvPath.toString(), VariableScope.LOCAL);
-    environmentContext.withEnvVar("UV_PROJECT_ENVIRONMENT", venvPath.toString(), VariableScope.LOCAL);
     environmentContext.withPathEntry(venvPath.resolve("bin"));
   }
 
