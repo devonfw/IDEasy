@@ -218,9 +218,9 @@ public class Npm extends AbstractLocalToolCommandlet implements BuildTool {
 
     super.setEnvironment(environmentContext, toolInstallation, request);
 
-    // Flat check of the install request (without considering the parent): if the npm commandlet is part of this very
-    // installation request chain, re-set npm_config_prefix so that `ide npm ...` works - the blanket removal in
-    // setEnvironmentOfInstalledTools would otherwise leave it unset.
+    // Check of this request only (no parent/dependency traversal): if npm itself is requested, re-set
+    // npm_config_prefix so that `ide npm ...` works - the blanket removal in setEnvironmentOfInstalledTools
+    // would otherwise leave it unset.
     if (isNpmRequested(request)) {
       Path npmGlobalPath = getGlobalNpmPrefix(this.context);
       if (npmGlobalPath != null) {

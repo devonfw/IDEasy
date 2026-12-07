@@ -153,18 +153,20 @@ public class Uv extends AbstractLocalToolCommandlet {
   public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
 
     super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
-    Path ideHome = this.context.getIdeHome();
-    if (ideHome == null) {
-      // running in global mode (no project) - there is no per-project uv tool store to point to
-      return;
-    }
     // uv tool install places the tool in ~/.local/share/uv/tools by default - we want that to be per-project so projects don't collide (see #352).
     // The store is placed inside the per-project "software" folder so that its launchers are picked up by SystemPath automatically (see #2561).
     Path uvToolDir = getUvToolStorePath(this.context);
-    migrateUvToolStore(ideHome, uvToolDir);
+    if (uvToolDir == null) {
+      // running in global mode (no project) - there is no per-project uv tool store to point to
+      return;
+    }
     environmentContext.withEnvVar("UV_TOOL_DIR", uvToolDir.toString());
     environmentContext.withEnvVar("UV_TOOL_BIN_DIR", uvToolDir.resolve("bin").toString());
     environmentContext.withPathEntry(uvToolDir.resolve("bin"));
+    Path ideHome = this.context.getIdeHome();
+    if (ideHome != null) {
+      migrateUvToolStore(ideHome, uvToolDir);
+    }
   }
 
   /**

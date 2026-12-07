@@ -150,7 +150,7 @@ public class UvTest extends AbstractIdeContextTest {
     // act — must not throw a NullPointerException when there is no project
     assertThatCode(() -> uv.setEnvironment(environmentContext, toolInstallation, false)).doesNotThrowAnyException();
 
-    // assert — the per-project uv tool directories are not registered when there is no project
+    // assert — there is no per-project uv tool store without a project, so uv falls back to its default user store (unchanged since before #2561)
     assertThat(variables).doesNotContainKey("UV_TOOL_DIR");
     assertThat(variables).doesNotContainKey("UV_TOOL_BIN_DIR");
   }

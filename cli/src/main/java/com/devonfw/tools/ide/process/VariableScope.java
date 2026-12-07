@@ -11,8 +11,8 @@ package com.devonfw.tools.ide.process;
 public enum VariableScope {
 
   /**
-   * Variable is local to the environment: it is <b>not</b> exported to the shell (and thus not inherited by child processes) but <b>is</b> set in the
-   * {@link ProcessContext} process environment.
+   * Variable is local to the environment: it is <b>not</b> exported to the shell (and thus not inherited by child processes) and is <b>not</b> set in the
+   * {@link ProcessContext} process environment either - the scope only makes the intent explicit that the variable is tool-internal.
    */
   LOCAL(false, false),
 
