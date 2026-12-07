@@ -2,6 +2,7 @@ package com.devonfw.ide.gui.feature.commandlet;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+
 import javafx.beans.binding.Bindings;
 import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;

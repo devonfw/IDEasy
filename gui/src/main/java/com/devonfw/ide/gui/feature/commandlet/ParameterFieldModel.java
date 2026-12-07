@@ -2,6 +2,7 @@ package com.devonfw.ide.gui.feature.commandlet;
 
 import java.util.ArrayList;
 import java.util.List;
+
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
