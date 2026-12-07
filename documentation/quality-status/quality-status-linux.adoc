@@ -9,13 +9,13 @@ Automatically generated open issue overview for Linux.
 
 link:quality-status.adoc[Back to overview]
 
-*Total Issues:* 213
+*Total Issues:* 201
 
-* OS-specific: 4
+* OS-specific: 3
 
 * Multi-OS: 1
 
-* Cross-platform: 208
+* Cross-platform: 197
 
 == Linux Specific Issues
 
@@ -34,9 +34,6 @@ link:quality-status.adoc[Back to overview]
 
 | link:https://github.com/devonfw/IDEasy/issues/950[#950]
 | avoid --no-gpg-checks for docker installation on SUSE Linux
-
-| link:https://github.com/devonfw/IDEasy/issues/854[#854]
-| Kubectl not working on linux
 
 |===
 

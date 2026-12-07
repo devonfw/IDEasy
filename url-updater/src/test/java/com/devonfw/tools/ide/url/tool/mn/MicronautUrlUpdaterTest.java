@@ -10,43 +10,34 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import com.devonfw.tools.ide.url.model.folder.UrlRepository;
 import com.devonfw.tools.ide.url.updater.AbstractUrlUpdaterTest;
-import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
-import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 
 /**
  * Test of {@link MicronautUrlUpdater}.
  */
-@WireMockTest
 class MicronautUrlUpdaterTest extends AbstractUrlUpdaterTest {
 
   /**
    * Test of {@link MicronautUrlUpdater} for the creation of download URLs and checksums.
-   *
-   * @param tempDir Path to a temporary directory.
-   * @param wmRuntimeInfo the {@link WireMockRuntimeInfo}.
    */
   @Test
-  void testMicronautUrlUpdater(@TempDir Path tempDir, WireMockRuntimeInfo wmRuntimeInfo) {
+  void testMicronautUrlUpdater() {
 
     // arrange
     stubFor(get(urlPathMatching("/repos/micronaut-projects/micronaut-starter/tags")).willReturn(aResponse().withStatus(200)
-        .withBody(readAndResolve(PATH_INTEGRATION_TEST.resolve("MicronautUrlUpdater").resolve("micronaut-tags.json"), wmRuntimeInfo))));
+        .withBody(readAndResolve(PATH_INTEGRATION_TEST.resolve("MicronautUrlUpdater").resolve("micronaut-tags.json"), getWmRuntimeInfo()))));
 
     stubFor(any(urlMatching("/micronaut-projects/micronaut-starter/releases/download/.*/micronaut-cli-.*\\.zip"))
         .willReturn(aResponse().withStatus(200).withBody(DOWNLOAD_CONTENT)));
 
-    UrlRepository urlRepository = UrlRepository.load(tempDir);
-    MicronautUrlUpdater updater = new MicronautUrlUpdater(wmRuntimeInfo.getHttpBaseUrl());
+    MicronautUrlUpdater updater = new MicronautUrlUpdater(getWmRuntimeInfo().getHttpBaseUrl());
 
     // act
-    update(updater, urlRepository);
+    update(updater);
 
     // assert
-    Path mnDir = tempDir.resolve("mn").resolve("mn");
+    Path mnDir = getTempDir().resolve("mn").resolve("mn");
     assertUrlVersionAgnostic(mnDir.resolve("5.2.1"));
     assertUrlVersionAgnostic(mnDir.resolve("3.0.0"));
     assertThat(mnDir.resolve("2.5.0")).doesNotExist();
