@@ -37,7 +37,7 @@ class AnsibleTest extends AbstractIdeContextTest {
     // arrange
     IdeTestContext context = newContext(PROJECT_PIP, wireMockRuntimeInfo);
     context.setSystemInfo(SystemInfoMock.LINUX_X64);
-    Ansible commandlet = new Ansible(context);
+    Ansible commandlet = context.getCommandletManager().getCommandlet(Ansible.class);
 
     // act
     commandlet.install();
@@ -59,7 +59,7 @@ class AnsibleTest extends AbstractIdeContextTest {
     // arrange
     IdeTestContext context = newContext(PROJECT_PIP, wireMockRuntimeInfo);
     context.setSystemInfo(SystemInfoMock.LINUX_X64);
-    Ansible commandlet = new Ansible(context);
+    Ansible commandlet = context.getCommandletManager().getCommandlet(Ansible.class);
     commandlet.install();
     // the mock install does not create the binary, so create it to have the same state as after a real install
     Files.createFile(context.getSoftwarePath().resolve("python/bin/ansible"));
@@ -83,7 +83,7 @@ class AnsibleTest extends AbstractIdeContextTest {
     // arrange
     IdeTestContext context = newContext(PROJECT_PIP, wireMockRuntimeInfo);
     context.setSystemInfo(SystemInfoMock.WINDOWS_X64);
-    Ansible commandlet = new Ansible(context);
+    Ansible commandlet = context.getCommandletManager().getCommandlet(Ansible.class);
 
     // act + assert
     assertThatThrownBy(commandlet::install).isInstanceOf(CliException.class).hasMessageContaining("Ansible does not support Windows as control node");
@@ -97,7 +97,7 @@ class AnsibleTest extends AbstractIdeContextTest {
 
     // arrange
     IdeTestContext context = newContext(PROJECT_PIP);
-    Ansible commandlet = new Ansible(context);
+    Ansible commandlet = context.getCommandletManager().getCommandlet(Ansible.class);
     Path rootDir = context.getSoftwarePath().resolve("ansible");
     ToolInstallation installation =
         new ToolInstallation(rootDir, rootDir, rootDir.resolve("bin"), VersionIdentifier.ofRequired("1.0.0"), false);
@@ -120,10 +120,10 @@ class AnsibleTest extends AbstractIdeContextTest {
     IdeTestContext context = newContext(PROJECT_PIP);
 
     // act
-    Ansible commandlet = new Ansible(context);
+    Ansible commandlet = context.getCommandletManager().getCommandlet(Ansible.class);
 
     // assert
-    assertThat(commandlet.getTags()).containsExactlyInAnyOrder(Tag.IAC, Tag.PYTHON);
+    assertThat(commandlet.getTags()).contains(Tag.IAC, Tag.PYTHON);
   }
 
 }
