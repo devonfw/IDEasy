@@ -67,15 +67,7 @@ public class PipRepository extends ArtifactToolRepository<PipArtifact, PipArtifa
     String json = this.context.getFileAccess().download(url);
     try {
       PypiObject pypiObject = MAPPER.readValue(json, PypiObject.class);
-      // PyPI also publishes pre-releases (aN/bN/rcN/devN); exclude them so a default install never resolves a pre-release. The list must remain mutable
-      // since the repository sorts it in place.
-      List<VersionIdentifier> stableReleases = new ArrayList<>();
-      for (VersionIdentifier version : pypiObject.releases()) {
-        if (!PRE_RELEASE.matcher(version.toString()).find()) {
-          stableReleases.add(version);
-        }
-      }
-      return stableReleases;
+      return pypiObject.releases();
     } catch (JsonProcessingException e) {
       throw new RuntimeException("Failed to process JSON from " + url, e);
     }
