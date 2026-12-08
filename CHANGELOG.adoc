@@ -4,6 +4,8 @@ This file documents all notable changes to https://github.com/devonfw/IDEasy[IDE
 
 == 2026.12.001
 
+ATTENTION: For issue #2531 you need to run `ide upgrade` followed by `ide update` before you (re)start your JetBrains IDE in order to properly migrate your configurations.
+
 Release with new features and bugfixes:
 
 * https://github.com/devonfw/IDEasy/issues/2513[#2513]: Add commandlet for Ansible (ansible / ansible-playbook)
