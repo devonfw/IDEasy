@@ -28,7 +28,7 @@ class GitUrlUpdaterTest extends AbstractUrlUpdaterTest {
   void testGitUrlUpdater() {
 
     // arrange
-    stubFor(get(urlEqualTo("/repos/git-for-windows/git/releases?per_page=100")).willReturn(
+    stubFor(get(urlEqualTo("/repos/git-for-windows/git/releases?per_page=50&page=1")).willReturn(
         aResponse().withStatus(200).withBody(readAndResolve(PATH_INTEGRATION_TEST.resolve("GitUrlUpdater").resolve("git-releases.json"), getWmRuntimeInfo()))));
 
     stubFor(any(urlMatching("/git-for-windows/git/releases/download/v[0-9.]+\\.windows\\.[0-9]+/Git-[0-9.]+-(64-bit|arm64)\\.exe"))
