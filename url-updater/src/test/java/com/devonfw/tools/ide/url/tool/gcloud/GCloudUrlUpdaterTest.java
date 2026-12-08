@@ -11,19 +11,14 @@ import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 
 import java.nio.file.Path;
 
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import com.devonfw.tools.ide.url.model.folder.UrlRepository;
 import com.devonfw.tools.ide.url.updater.AbstractUrlUpdaterTest;
-import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
-import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 
 /**
  * Test of {@link GCloudUrlUpdater}.
  */
-@WireMockTest
 class GCloudUrlUpdaterTest extends AbstractUrlUpdaterTest {
 
   /**
@@ -31,28 +26,25 @@ class GCloudUrlUpdaterTest extends AbstractUrlUpdaterTest {
    *
    * @param version the version reported by the manifest.
    * @param arm whether ARM archives are expected for this version.
-   * @param tempDir the temporary URL repository.
-   * @param wmRuntimeInfo the {@link WireMockRuntimeInfo}.
    */
   @ParameterizedTest
   @CsvSource({"300.0.0, false", "366.0.0, false", "590.0.1, true"})
-  void testGCloudUrlUpdaterCreatesDownloadUrlsAndChecksums(String version, boolean arm, @TempDir Path tempDir, WireMockRuntimeInfo wmRuntimeInfo) {
+  void testGCloudUrlUpdaterCreatesDownloadUrlsAndChecksums(String version, boolean arm) {
 
     // arrange
     String versionPath = "/dl/cloudsdk/channels/rapid/components-2.json";
-    String response = readAndResolve(PATH_INTEGRATION_TEST.resolve("GCloudUrlUpdater").resolve("gcloud-version.json"), wmRuntimeInfo)
+    String response = readAndResolve(PATH_INTEGRATION_TEST.resolve("GCloudUrlUpdater").resolve("gcloud-version.json"), getWmRuntimeInfo())
         .replace("590.0.1", version);
     stubFor(get(urlEqualTo(versionPath)).willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json").withBody(response)));
     stubFor(any(urlPathMatching("/dl/cloudsdk/channels/rapid/downloads/.*"))
         .willReturn(aResponse().withStatus(200).withBody(DOWNLOAD_CONTENT)));
-    UrlRepository urlRepository = UrlRepository.load(tempDir);
-    GCloudUrlUpdater updater = new GCloudUrlUpdater(wmRuntimeInfo.getHttpBaseUrl());
+    GCloudUrlUpdater updater = new GCloudUrlUpdater(getWmRuntimeInfo().getHttpBaseUrl());
 
     // act
-    update(updater, urlRepository);
+    update(updater);
 
     // assert
-    Path versionFolder = tempDir.resolve("gcloud").resolve("gcloud").resolve(version);
+    Path versionFolder = getTempDir().resolve("gcloud").resolve("gcloud").resolve(version);
     assertUrlVersionOsX64(versionFolder);
     String archive = "google-cloud-sdk-" + version + "-";
     assertThat(versionFolder.resolve("windows_x64.urls")).content().contains(archive + "windows-x86_64-bundled-python.zip");
