@@ -10,33 +10,25 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import com.devonfw.tools.ide.url.model.folder.UrlRepository;
 import com.devonfw.tools.ide.url.updater.AbstractUrlUpdaterTest;
-import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
-import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 
 /**
  * Test of {@link OllamaUrlUpdater}.
  */
-@WireMockTest
 class OllamaUrlUpdaterTest extends AbstractUrlUpdaterTest {
 
   /**
    * Test of {@link OllamaUrlUpdater} for the creation of download URLs and checksums.
-   *
-   * @param tempDir Path to a temporary directory
-   * @param wmRuntimeInfo the {@link WireMockRuntimeInfo}.
    */
   @Test
-  void testOllamaUrlUpdater(@TempDir Path tempDir, WireMockRuntimeInfo wmRuntimeInfo) {
+  void testOllamaUrlUpdater() {
     // arrange
     stubFor(get(urlMatching("/repos/ollama/ollama/releases"))
         .willReturn(aResponse()
             .withStatus(200)
             .withBody(readAndResolve(PATH_INTEGRATION_TEST.resolve("OllamaUrlUpdater")
-                .resolve("ollama-releases.json"), wmRuntimeInfo))));
+                .resolve("ollama-releases.json"), getWmRuntimeInfo()))));
 
     stubFor(any(urlMatching(
         "/ollama/ollama/releases/download/[^/]+/ollama-(darwin\\.tgz|windows-(amd64|arm64)\\.zip)"))
@@ -44,15 +36,14 @@ class OllamaUrlUpdaterTest extends AbstractUrlUpdaterTest {
             .withStatus(200)
             .withBody(DOWNLOAD_CONTENT)));
 
-    UrlRepository urlRepository = UrlRepository.load(tempDir);
-    OllamaUrlUpdater updater = new OllamaUrlUpdater(wmRuntimeInfo.getHttpBaseUrl(), wmRuntimeInfo.getHttpBaseUrl());
+    OllamaUrlUpdater updater = new OllamaUrlUpdater(getWmRuntimeInfo().getHttpBaseUrl(), getWmRuntimeInfo().getHttpBaseUrl());
 
     // act
-    update(updater, urlRepository);
+    update(updater);
 
     // assert
     List<String> expectedPlatforms = List.of("mac_x64", "mac_arm64", "windows_x64", "windows_arm64");
-    Path ollamaDir = tempDir.resolve("ollama").resolve("ollama");
+    Path ollamaDir = getTempDir().resolve("ollama").resolve("ollama");
     assertUrlVersion(ollamaDir.resolve("0.35.0"), expectedPlatforms);
     // the pre-release v0.40.0 (prerelease=true, but tag without suffix) must not be published as a stable version
     assertThat(ollamaDir.resolve("0.40.0")).doesNotExist();
