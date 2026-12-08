@@ -27,6 +27,7 @@ import com.devonfw.tools.ide.tool.BuildTool;
 import com.devonfw.tools.ide.tool.IdeasyCommandlet;
 import com.devonfw.tools.ide.tool.agy.Agy;
 import com.devonfw.tools.ide.tool.androidstudio.AndroidStudio;
+import com.devonfw.tools.ide.tool.ansible.Ansible;
 import com.devonfw.tools.ide.tool.aws.Aws;
 import com.devonfw.tools.ide.tool.az.Azure;
 import com.devonfw.tools.ide.tool.cdk.Cdk;
@@ -122,6 +123,7 @@ public class CommandletManagerImpl implements CommandletManager {
     this.commandlets = Collections.unmodifiableCollection(this.commandletTypeMap.values());
     add(new Agy(context));
     add(new AndroidStudio(context));
+    add(new Ansible(context));
     add(new Aws(context));
     add(new Azure(context));
     add(new BuildCommandlet(context));
