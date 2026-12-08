@@ -1,4 +1,4 @@
-echo "Running install intellij integration test"
+echo "Running intellij integration test"
 ide -d install intellij
 
 if ! doIsMacOs

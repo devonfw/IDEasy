@@ -1,4 +1,4 @@
-echo "Running install gemini integration test"
+echo "Running gemini integration test"
 ide -d install gemini
 
 gemini_version="$(gemini -v)"
