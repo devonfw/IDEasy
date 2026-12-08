@@ -6,51 +6,38 @@ import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 
-import java.io.IOException;
-import java.nio.file.Path;
-
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import com.devonfw.tools.ide.url.model.folder.UrlRepository;
 import com.devonfw.tools.ide.url.updater.AbstractUrlUpdaterTest;
 import com.devonfw.tools.ide.url.updater.JsonUrlUpdater;
-import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
-import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 
 /**
  * Test of {@link CorepackUrlUpdater}
  */
-@WireMockTest
 class CorepackUrlUpdaterTest extends AbstractUrlUpdaterTest {
 
   /**
    * Test of {@link JsonUrlUpdater} for the creation of {@link CorepackUrlUpdater} download URLs and checksums.
-   *
-   * @param tempDir Path to a temporary directory
-   * @param wmRuntimeInfo the {@link WireMockRuntimeInfo}.
-   * @throws IOException test fails
    */
   @Test
-  void testCorepackJsonUrlUpdaterCreatesDownloadUrlsAndChecksums(@TempDir Path tempDir, WireMockRuntimeInfo wmRuntimeInfo) throws IOException {
+  void testCorepackJsonUrlUpdaterCreatesDownloadUrlsAndChecksums() {
 
     // arrange
     stubFor(get(urlMatching("/corepack")).willReturn(
-        aResponse().withStatus(200).withBody(getJsonBody(wmRuntimeInfo))));
+        aResponse().withStatus(200).withBody(getJsonBody())));
 
     stubFor(any(urlMatching("/corepack/-/corepack-[0-9.].*.tgz")).willReturn(aResponse().withStatus(200).withBody(DOWNLOAD_CONTENT)));
 
-    UrlRepository urlRepository = UrlRepository.load(tempDir);
-    CorepackUrlUpdater updater = new CorepackUrlUpdater(wmRuntimeInfo.getHttpBaseUrl() + "/");
+    CorepackUrlUpdater updater = new CorepackUrlUpdater(getWmRuntimeInfo().getHttpBaseUrl() + "/");
 
     // act
-    update(updater, urlRepository);
+    update(updater);
 
     // assert
-    assertUrlVersionAgnostic(tempDir.resolve("corepack").resolve("corepack").resolve("0.34.0"));
+    assertUrlVersionAgnostic(getTempDir().resolve("corepack").resolve("corepack").resolve("0.34.0"));
   }
 
-  private static String getJsonBody(WireMockRuntimeInfo wmRuntimeInfo) throws IOException {
-    return readAndResolve(PATH_INTEGRATION_TEST.resolve("CorepackUrlUpdater").resolve("corepack-version.json"), wmRuntimeInfo);
+  private String getJsonBody() {
+    return readAndResolve(PATH_INTEGRATION_TEST.resolve("CorepackUrlUpdater").resolve("corepack-version.json"), getWmRuntimeInfo());
   }
 }

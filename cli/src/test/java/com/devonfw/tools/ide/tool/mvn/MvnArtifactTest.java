@@ -3,6 +3,8 @@ package com.devonfw.tools.ide.tool.mvn;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import com.devonfw.tools.ide.version.VersionParseMode;
+
 /**
  * Test of {@link MvnArtifact}.
  */
@@ -79,7 +81,7 @@ class MvnArtifactTest extends Assertions {
     String type = "xml";
     // act
     MvnArtifact artifact = new MvnArtifact(groupId, artifactId, version).withMavenMetadata();
-    MvnArtifact equal = new MvnArtifact(groupId, artifactId, version, type, "", MvnArtifact.MAVEN_METADATA_XML);
+    MvnArtifact equal = new MvnArtifact(groupId, artifactId, version, type, "", VersionParseMode.DEFAULT, MvnArtifact.MAVEN_METADATA_XML);
     // assert
     assertThat(artifact.getGroupId()).isEqualTo(groupId);
     assertThat(artifact.getArtifactId()).isEqualTo(artifactId);
@@ -108,7 +110,7 @@ class MvnArtifactTest extends Assertions {
     String type = "xml";
     // act
     MvnArtifact artifact = new MvnArtifact(groupId, artifactId, version).withMavenMetadata();
-    MvnArtifact equal = new MvnArtifact(groupId, artifactId, version, type, "", MvnArtifact.MAVEN_METADATA_XML);
+    MvnArtifact equal = new MvnArtifact(groupId, artifactId, version, type, "", VersionParseMode.DEFAULT, MvnArtifact.MAVEN_METADATA_XML);
     // assert
     assertThat(artifact.getGroupId()).isEqualTo(groupId);
     assertThat(artifact.getArtifactId()).isEqualTo(artifactId);

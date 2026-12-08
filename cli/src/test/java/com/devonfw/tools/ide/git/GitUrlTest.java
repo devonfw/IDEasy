@@ -74,4 +74,15 @@ class GitUrlTest extends Assertions {
     assertDoesNotThrow(() -> new GitUrl(url, branch));
   }
 
+  @Test
+  void testProjectName() {
+    // arrange
+    String url = "git@gitlab.customer.com:group/sub-group/my-project.git";
+    String branch = null;
+    // act
+    GitUrl gitUrl = new GitUrl(url, branch);
+    // assert
+    assertThat(gitUrl.getProjectName()).isEqualTo("my-project");
+  }
+
 }
