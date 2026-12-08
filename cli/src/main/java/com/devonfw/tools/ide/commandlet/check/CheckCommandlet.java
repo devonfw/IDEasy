@@ -82,6 +82,19 @@ public class CheckCommandlet extends AbstractCommandlet {
     checkGitIgnore(path, issues);
   }
 
+  /**
+   * Checks the given repository root.
+   *
+   * @param repositoryRoot the root of the repository to check.
+   * @param failIfIssues {@code true} to fail if issues are found, {@code false} to only log them.
+   */
+  public void checkRepository(Path repositoryRoot, boolean failIfIssues) {
+
+    List<CheckIssue> issues = new ArrayList<>();
+    checkRepository(repositoryRoot, issues);
+    report(issues, failIfIssues);
+  }
+
   @Override
   protected void doRun() {
 
@@ -101,8 +114,7 @@ public class CheckCommandlet extends AbstractCommandlet {
       LOG.info("Found repository root at {}.", repositoryRoot);
       checkRepository(repositoryRoot, issues);
     }
-
-    report(issues);
+    report(issues, true);
   }
 
   private Path findRepositoryRoot() {
@@ -201,7 +213,7 @@ public class CheckCommandlet extends AbstractCommandlet {
     return lines.stream().anyMatch(line -> line.strip().equals(rule));
   }
 
-  private void report(List<CheckIssue> issues) {
+  private void report(List<CheckIssue> issues, boolean failIfIssues) {
 
     if (issues.isEmpty()) {
       IdeLogLevel.SUCCESS.log(LOG, "No issues found.");
@@ -212,7 +224,7 @@ public class CheckCommandlet extends AbstractCommandlet {
 
     boolean open = false;
     for (CheckIssue issue : issues) {
-      if (this.fix.isTrue() && issue.isFixable()) {
+      if (failIfIssues && this.fix.isTrue() && issue.isFixable()) {
         if (issue.fix(this.context)) {
           IdeLogLevel.SUCCESS.log(LOG, "Fixed: {}", issue);
           continue;
@@ -225,7 +237,7 @@ public class CheckCommandlet extends AbstractCommandlet {
       }
     }
 
-    if (open) {
+    if (open && failIfIssues) {
       throw new CliException("ide check found issues - see issues above.", 1);
     }
   }
