@@ -50,7 +50,7 @@ public class Ansible extends PipBasedCommandlet {
 
     return VersionParseMode.BETA;
   }
-  
+
   @Override
   protected ToolInstallation doInstall(ToolInstallRequest request) {
 
