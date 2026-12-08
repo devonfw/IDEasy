@@ -6,6 +6,7 @@ This file documents all notable changes to https://github.com/devonfw/IDEasy[IDE
 
 Release with new features and bugfixes:
 
+* https://github.com/devonfw/IDEasy/issues/2779[#2779]: macOS GUI Dock icon is oversized and misaligned with other application icons
 * https://github.com/devonfw/IDEasy/issues/854[#854]: Fix Rancher Desktop path
 * https://github.com/devonfw/IDEasy/issues/1548[#1548]: Fix Windows file locking error on update with plugins by installing plugins per IDE version
 * https://github.com/devonfw/IDEasy/issues/2881[#2881]: Isolate Corepack from the Corepack bundled with Node
