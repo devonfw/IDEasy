@@ -771,6 +771,27 @@ class IntellijTest extends AbstractIdeContextTest {
     assertThat(ideaProperties).containsEntry("idea.config.path", metadataConfig.toString().replace('\\', '/'));
   }
 
+  /**
+   * Tests that the generated {@code idea.properties} points {@code idea.plugins.path} at the plugins folder of the installed version (see #1548), so it is
+   * consistent with the {@code -Didea.plugins.path} of the generated {@code .vmoptions} and the IDE still finds its plugins if no {@code .vmoptions} can be
+   * generated (see #2531).
+   */
+  @Test
+  void testConfigureWorkspaceGeneratesPluginsPathOfInstalledVersion() {
+
+    // arrange
+    Intellij commandlet = new Intellij(this.context);
+    commandlet.install(); // installs 2023.3.3, so the plugins go into plugins/intellij/2023.3
+
+    // act
+    commandlet.configureWorkspace();
+
+    // assert
+    Properties ideaProperties = this.context.getFileAccess().readProperties(ideMetadata(this.context).resolve("idea.properties"));
+    Path pluginsPath = this.context.getPluginsPath().resolve("intellij").resolve("2023.3");
+    assertThat(ideaProperties).containsEntry("idea.plugins.path", pluginsPath.toString().replace('\\', '/'));
+  }
+
   private static Path ideMetadata(IdeContext context) {
 
     return context.getIdeHome().resolve(IdeContext.FOLDER_DOT_IDE).resolve("intellij").resolve(context.getWorkspaceName());

@@ -278,7 +278,8 @@ public class IdeaBasedIdeToolCommandlet extends AbstractIdeToolCommandlet {
     final Map<String, String> standardConfiguration = Map.of(
         IDEA_LOG_CONSOLE_KEY, "false",
         IDEA_LOG_PATH_KEY, getFormattedPath(context.getIdeHome().resolve("." + tool).resolve("system").resolve("log")),
-        IDEA_PLUGINS_PATH_KEY, getFormattedPath(context.getPluginsPath().resolve(tool)),
+        // same version-specific folder as the -Didea.plugins.path of the generated .vmoptions (see #1548), also used if no .vmoptions can be generated
+        IDEA_PLUGINS_PATH_KEY, getFormattedPath(getPluginsInstallationPath()),
         IDEA_SYSTEM_PATH_KEY, getFormattedPath(context.getIdeHome().resolve("." + tool).resolve("system")),
         IDEA_NO_SPLASH_KEY, "true",
         IDEA_CONFIG_PATH_KEY, getFormattedPath(configFolderPath)
