@@ -41,12 +41,12 @@ public abstract class AbstractPubCacheCommandlet extends AbstractLocalToolComman
    *
    * @param environmentContext the {@link EnvironmentContext} where to {@link EnvironmentContext#withEnvVar(String, String) set environment variables}.
    * @param toolInstallation the {@link ToolInstallation}.
-   * @param additionalInstallation {@code true} if the {@link ToolInstallation} is an additional installation, {@code false} otherwise.
+   * @param request the {@link ToolInstallRequest}.
    */
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
 
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+    super.setEnvironment(environmentContext, toolInstallation, request);
     // The tool resolves its dependencies into the shared user home (PUB_CACHE, default ~/.pub-cache) which would leak across projects; pin it per project.
     Path ideHome = this.context.getIdeHome();
     if (ideHome != null) {

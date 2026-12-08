@@ -58,14 +58,16 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
    * Performs the installation or uninstallation of the {@link #getName() tool} via a package manager.
    *
    * @param silent {@code true} if called recursively to suppress verbose logging, {@code false} otherwise.
-   * @param commandStrings commandStrings The package manager command strings to execute.
    * @param action the {@link NativePackageAction} that is performed - only used for logging.
+   * @param request the {@link ToolInstallRequest} of the installation, or {@code null} for example for an uninstallation. If given, its process context is
+   *     reused for the package manager commands so that the environment variable scopes apply consistently.
+   * @param commandStrings commandStrings The package manager command strings to execute.
    * @return {@code true} if installation or uninstallation succeeds with any of the package manager commands, {@code false} otherwise.
    */
-  protected boolean runWithPackageManager(boolean silent, NativePackageAction action, String... commandStrings) {
+  protected boolean runWithPackageManager(boolean silent, NativePackageAction action, ToolInstallRequest request, String... commandStrings) {
 
     List<PackageManagerCommand> pmCommands = Arrays.stream(commandStrings).map(PackageManagerCommand::of).toList();
-    return runWithPackageManager(silent, pmCommands, action);
+    return runWithPackageManager(silent, pmCommands, action, request);
   }
 
   /**
@@ -74,10 +76,13 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
    * @param silent {@code true} if called recursively to suppress verbose logging, {@code false} otherwise.
    * @param pmCommands A list of {@link PackageManagerCommand} to be used for installation or uninstallation.
    * @param action the {@link NativePackageAction} that is performed - only used for logging.
+   * @param request the {@link ToolInstallRequest} of the installation, or {@code null} for example for an uninstallation. If given, its process context is
+   *     reused for the package manager commands so that the environment variable scopes apply consistently.
    * @return {@code true} if installation or uninstallation succeeds with any of the package manager commands, {@code false} otherwise.
    */
-  protected boolean runWithPackageManager(boolean silent, List<PackageManagerCommand> pmCommands, NativePackageAction action) {
+  protected boolean runWithPackageManager(boolean silent, List<PackageManagerCommand> pmCommands, NativePackageAction action, ToolInstallRequest request) {
 
+    ProcessContext processContext = (request != null) ? request.getProcessContext() : null;
     for (PackageManagerCommand pmCommand : pmCommands) {
       NativePackageManager packageManager = pmCommand.packageManager();
       if (!isPackageManagerAvailable(packageManager)) {
@@ -85,7 +90,7 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
         continue; // Skip to the next package manager command
       }
 
-      if (executePackageManagerCommand(pmCommand, silent, action)) {
+      if (executePackageManagerCommand(pmCommand, silent, action, processContext)) {
         return true; // Success
       }
     }
@@ -110,19 +115,20 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
    * @param pmCommand The {@link PackageManagerCommand} containing the commands to execute.
    * @param silent {@code true} if called recursively to suppress verbose logging, {@code false} otherwise.
    * @param action the {@link NativePackageAction} tht is performed - only used for logging.
+   * @param processContext the {@link ProcessContext} to reuse for the command, or {@code null} to create a new one.
    * @return {@code true} if the package manager commands execute successfully, {@code false} otherwise.
    */
-  private boolean executePackageManagerCommand(PackageManagerCommand pmCommand, boolean silent, NativePackageAction action) {
+  private boolean executePackageManagerCommand(PackageManagerCommand pmCommand, boolean silent, NativePackageAction action,
+      ProcessContext processContext) {
 
     String bashPath = this.context.findBashRequired().toString();
     logCommands(pmCommand.commands(), pmCommand.packageManager().isNeedSudo());
     for (String command : pmCommand.commands()) {
-      ProcessContext pc = this.context.newProcess().errorHandling(ProcessErrorHandling.LOG_WARNING).executable(bashPath)
+      // reuse the given process context (e.g. the one of the install request that has already applied the environment of all installed tools)
+      // instead of creating a new one, so the environment variable scopes apply consistently
+      ProcessContext parent = (processContext != null) ? processContext : this.context.newProcess();
+      ProcessContext pc = parent.createChild().errorHandling(ProcessErrorHandling.LOG_WARNING).executable(bashPath)
           .addArgs("-c", command);
-      // This process uses a raw ProcessContext (not newToolProcess), so it does not go through setEnvironmentOfInstalledTools and the
-      // EXPORT_ENV_ONLY scope removal does not apply here. Remove npm_config_prefix explicitly so that it - inherited from the IDEasy
-      // process environment - does not leak into the native package manager (see #2544).
-      pc.removeEnvVar("npm_config_prefix");
       int exitCode = pc.run();
       if (exitCode != 0) {
         LOG.warn("{} command did not execute successfully", command);
@@ -153,7 +159,7 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
       // if a global tool implements getNativePackages() to return at least one NativePackage, then we will install this way.
       List<PackageManagerCommand> commands = getInstallPackageManagerCommands(resolvedVersion);
       if (!commands.isEmpty()) {
-        boolean newInstallation = runWithPackageManager(request.isSilent(), commands, NativePackageAction.INSTALL);
+        boolean newInstallation = runWithPackageManager(request.isSilent(), commands, NativePackageAction.INSTALL, request);
 
         VersionIdentifier installedVersion = getInstalledVersion();
         Path rootDir = getInstallationPath(getConfiguredEdition(), installedVersion);
@@ -174,11 +180,10 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
     // download and install the global tool
     FileAccess fileAccess = this.context.getFileAccess();
     Path target = toolRepository.download(this.tool, edition, resolvedVersion, this);
-    ProcessContext pc;
+    ProcessContext pc = request.getProcessContext();
     boolean macDmg = isMacDmg(target);
     if (macDmg) {
       installMacDmg(target);
-      pc = request.getProcessContext();
       IdeLogLevel.SUCCESS.log(LOG, "Successfully installed {} in version {}", this.tool, resolvedVersion);
     } else {
       Path executable = target;
@@ -190,7 +195,7 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
         fileAccess.extract(target, downloadBinaryPath);
         executable = fileAccess.findFirst(downloadBinaryPath, Files::isExecutable, false);
       }
-      pc = this.context.newProcess().errorHandling(ProcessErrorHandling.LOG_WARNING).executable(executable);
+      pc = pc.createChild().errorHandling(ProcessErrorHandling.LOG_WARNING).executable(executable);
       int exitCode = pc.run(ProcessMode.BACKGROUND_SILENT).getExitCode();
       if (tmpDir != null) {
         fileAccess.delete(tmpDir);
@@ -208,7 +213,7 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
     if (installationPath == null) {
       return new ToolInstallation(null, null, null, resolvedVersion, true, true);
     }
-    return createToolInstallation(installationPath, resolvedVersion, true, pc, false);
+    return createToolInstallation(installationPath, resolvedVersion, true, request);
   }
 
   void installMacDmg(Path downloadedToolFile) {
@@ -460,7 +465,7 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
     if (this.context.getSystemInfo().isWindows()) {
       WindowsHelper.get(this.context).uninstallApplication(getWindowsRegistryAppName());
     } else if (this.context.getSystemInfo().isLinux() && !getNativePackages().isEmpty()) {
-      runWithPackageManager(false, getUninstallPackageManagerCommands(), NativePackageAction.UNINSTALL);
+      runWithPackageManager(false, getUninstallPackageManagerCommands(), NativePackageAction.UNINSTALL, null);
     } else if (this.context.getSystemInfo().isMac()) {
       uninstallMac();
     } else {
@@ -473,7 +478,7 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
    * back to giving the user actionable guidance if nothing could be done automatically.
    */
   private void uninstallMac() {
-    if (runWithPackageManager(false, getUninstallPackageManagerCommands(), NativePackageAction.UNINSTALL)) {
+    if (runWithPackageManager(false, getUninstallPackageManagerCommands(), NativePackageAction.UNINSTALL, null)) {
       return;
     }
     Path appBundle = findMacApplicationBundle();

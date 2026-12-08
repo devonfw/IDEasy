@@ -9,6 +9,7 @@ import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.process.EnvironmentContext;
 import com.devonfw.tools.ide.process.ProcessContext;
 import com.devonfw.tools.ide.process.ProcessMode;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.pip.PipBasedIdeToolCommandlet;
 
@@ -33,8 +34,8 @@ public class Spyder extends PipBasedIdeToolCommandlet {
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
+    super.setEnvironment(environmentContext, toolInstallation, request);
 
     Path workspacePath = this.context.getWorkspacePath();
     if (workspacePath != null) {

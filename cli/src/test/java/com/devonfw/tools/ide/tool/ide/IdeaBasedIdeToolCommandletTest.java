@@ -15,6 +15,7 @@ import com.devonfw.tools.ide.context.IdeTestContext;
 import com.devonfw.tools.ide.os.SystemInfoMock;
 import com.devonfw.tools.ide.process.EnvironmentContext;
 import com.devonfw.tools.ide.process.VariableScope;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.androidstudio.AndroidStudio;
 import com.devonfw.tools.ide.tool.intellij.Intellij;
@@ -45,7 +46,7 @@ class IdeaBasedIdeToolCommandletTest extends AbstractIdeContextTest {
     Intellij intellij = new Intellij(context);
     RecordingEnvironment env = new RecordingEnvironment();
     // act
-    intellij.setEnvironment(env, INSTALLATION, false);
+    intellij.setEnvironment(env, INSTALLATION, new ToolInstallRequest(false));
     // assert
     assertThat(env.set.get("IDEA_PROPERTIES")).isEqualTo(context.getWorkspacePath().resolve("idea.properties").toString());
   }
@@ -72,7 +73,7 @@ class IdeaBasedIdeToolCommandletTest extends AbstractIdeContextTest {
     commandlet.project.setValue(external);
     RecordingEnvironment env = new RecordingEnvironment();
     // act
-    commandlet.setEnvironment(env, INSTALLATION, false);
+    commandlet.setEnvironment(env, INSTALLATION, new ToolInstallRequest(false));
     // assert
     assertThat(env.set.get(envVar)).isEqualTo(external.resolve(propertiesFile).toString());
     assertThat(env.set.get(envVar)).isNotEqualTo(context.getWorkspacePath().resolve(propertiesFile).toString());

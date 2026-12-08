@@ -17,6 +17,7 @@ import com.devonfw.tools.ide.os.SystemInfo;
 import com.devonfw.tools.ide.os.SystemInfoMock;
 import com.devonfw.tools.ide.os.WindowsPathSyntax;
 import com.devonfw.tools.ide.process.EnvironmentVariableCollectorContext;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.version.VersionIdentifier;
 
@@ -117,7 +118,7 @@ class DotNetTest extends AbstractIdeContextTest {
             pathSyntax);
 
     // act
-    this.commandlet.setEnvironment(environmentContext, installation, false);
+    this.commandlet.setEnvironment(environmentContext, installation, new ToolInstallRequest(false));
 
     // assert
     String expectedPath = pathSyntax.normalize(dotnetPath.toString());

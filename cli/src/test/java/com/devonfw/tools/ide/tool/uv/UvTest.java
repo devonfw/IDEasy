@@ -17,6 +17,7 @@ import com.devonfw.tools.ide.environment.VariableLine;
 import com.devonfw.tools.ide.environment.VariableSource;
 import com.devonfw.tools.ide.os.WindowsPathSyntax;
 import com.devonfw.tools.ide.process.EnvironmentVariableCollectorContext;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.version.VersionIdentifier;
 
@@ -38,7 +39,7 @@ public class UvTest extends AbstractIdeContextTest {
         new VariableSource(EnvironmentVariablesType.WORKSPACE, null), WindowsPathSyntax.MSYS);
 
     // act
-    uv.setEnvironment(environmentContext, toolInstallation, false);
+    uv.setEnvironment(environmentContext, toolInstallation, new ToolInstallRequest(false));
 
     // assert - the uv tool store is per-project (inside IDE_HOME) so that two projects don't collide (see #352). It lives inside the per-project "software"
     // folder so that its launchers are picked up by SystemPath and the uv-based tools are uninstallable (see #2561).
@@ -65,7 +66,7 @@ public class UvTest extends AbstractIdeContextTest {
         new VariableSource(EnvironmentVariablesType.WORKSPACE, null), WindowsPathSyntax.MSYS);
 
     // act
-    uv.setEnvironment(environmentContext, toolInstallation, false);
+    uv.setEnvironment(environmentContext, toolInstallation, new ToolInstallRequest(false));
 
     // assert - the legacy store was moved into the per-project store and is gone from its old location (see #2561)
     Path uvToolDir = ideHome.resolve("software").resolve("uv-tools");
@@ -94,7 +95,7 @@ public class UvTest extends AbstractIdeContextTest {
         new VariableSource(EnvironmentVariablesType.WORKSPACE, null), WindowsPathSyntax.MSYS);
 
     // act
-    uv.setEnvironment(environmentContext, toolInstallation, false);
+    uv.setEnvironment(environmentContext, toolInstallation, new ToolInstallRequest(false));
 
     // assert - the pre-fix store was moved into the per-project store and is gone from its old dot-folder location (see #2561)
     Path uvToolDir = ideHome.resolve("software").resolve("uv-tools");
@@ -148,7 +149,7 @@ public class UvTest extends AbstractIdeContextTest {
         new VariableSource(EnvironmentVariablesType.WORKSPACE, null), WindowsPathSyntax.MSYS);
 
     // act — must not throw a NullPointerException when there is no project
-    assertThatCode(() -> uv.setEnvironment(environmentContext, toolInstallation, false)).doesNotThrowAnyException();
+    assertThatCode(() -> uv.setEnvironment(environmentContext, toolInstallation, new ToolInstallRequest(false))).doesNotThrowAnyException();
 
     // assert — there is no per-project uv tool store without a project, so uv falls back to its default user store (unchanged since before #2561)
     assertThat(variables).doesNotContainKey("UV_TOOL_DIR");

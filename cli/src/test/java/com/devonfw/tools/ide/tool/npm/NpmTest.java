@@ -108,7 +108,7 @@ class NpmTest extends AbstractIdeContextTest {
   }
 
   /**
-   * Tests that {@link Npm#setEnvironment(EnvironmentContext, ToolInstallation, boolean)} points the npm global prefix at the per-project
+   * Tests that {@link Npm#setEnvironment(EnvironmentContext, ToolInstallation, ToolInstallRequest)} points the npm global prefix at the per-project
    * {@code software/node_modules} folder so that globally installed npm packages are isolated per project (see
    * <a href="https://github.com/devonfw/IDEasy/issues/352">issue #352</a> and <a href=
    * "https://github.com/devonfw/IDEasy/issues/2381">issue #2381</a>).
@@ -125,7 +125,7 @@ class NpmTest extends AbstractIdeContextTest {
     RecordingEnvironmentContext environmentContext = new RecordingEnvironmentContext();
 
     // act
-    commandlet.setEnvironment(environmentContext, installation, false);
+    commandlet.setEnvironment(environmentContext, installation, new ToolInstallRequest(false));
 
     // assert
     Path npmGlobalPath = context.getSoftwarePath().resolve(Npm.NPM_GLOBAL_FOLDER);
@@ -186,9 +186,9 @@ class NpmTest extends AbstractIdeContextTest {
   }
 
   /**
-   * Tests that {@link Npm#setEnvironment(EnvironmentContext, ToolInstallation, boolean)} puts the folder holding the executables of globally installed npm
-   * packages on the PATH (the prefix's {@code bin} folder on POSIX but the prefix root on Windows, matching where npm actually places the shims) so that the
-   * packages (e.g. {@code task}, {@code cdk}) are resolvable (see
+   * Tests that {@link Npm#setEnvironment(EnvironmentContext, ToolInstallation, ToolInstallRequest)} puts the folder holding the executables of globally
+   * installed npm packages on the PATH (the prefix's {@code bin} folder on POSIX but the prefix root on Windows, matching where npm actually places the
+   * shims) so that the packages (e.g. {@code task}, {@code cdk}) are resolvable (see
    * <a href="https://github.com/devonfw/IDEasy/issues/2381">issue #2381</a>).
    */
   @Test
@@ -203,7 +203,7 @@ class NpmTest extends AbstractIdeContextTest {
     RecordingEnvironmentContext environmentContext = new RecordingEnvironmentContext();
 
     // act
-    commandlet.setEnvironment(environmentContext, installation, false);
+    commandlet.setEnvironment(environmentContext, installation, new ToolInstallRequest(false));
 
     // assert - the PATH must point at the folder where npm actually places the global shims (the prefix root on Windows, <prefix>/bin otherwise)
     Path npmGlobalPath = context.getSoftwarePath().resolve(Npm.NPM_GLOBAL_FOLDER);
@@ -238,9 +238,9 @@ class NpmTest extends AbstractIdeContextTest {
   }
 
   /**
-   * Tests that {@link Npm#setEnvironment(EnvironmentContext, ToolInstallation, boolean)} does not create the per-project {@code software/node_modules} prefix
-   * folder on purpose: it is created by npm when the first global package is installed and removed again by {@link Npm#cleanupGlobalPackagesFolder()} once the
-   * last one is uninstalled, so the software folder stays clean (see
+   * Tests that {@link Npm#setEnvironment(EnvironmentContext, ToolInstallation, ToolInstallRequest)} does not create the per-project
+   * {@code software/node_modules} prefix folder on purpose: it is created by npm when the first global package is installed and removed again by
+   * {@link Npm#cleanupGlobalPackagesFolder()} once the last one is uninstalled, so the software folder stays clean (see
    * <a href="https://github.com/devonfw/IDEasy/issues/2381">issue #2381</a>).
    */
   @Test
@@ -254,7 +254,7 @@ class NpmTest extends AbstractIdeContextTest {
     ToolInstallation installation = new ToolInstallation(softwareNpm, softwareNpm, softwareNpm, VersionIdentifier.ofRequired("9.9.2"), false);
 
     // act
-    commandlet.setEnvironment(new RecordingEnvironmentContext(), installation, false);
+    commandlet.setEnvironment(new RecordingEnvironmentContext(), installation, new ToolInstallRequest(false));
 
     // assert
     assertThat(Files.isDirectory(context.getSoftwarePath().resolve(Npm.NPM_GLOBAL_FOLDER))).isFalse();

@@ -453,7 +453,7 @@ public abstract class AbstractToolCommandlet extends AbstractCommandlet implemen
    * @param errorHandling the {@link ProcessErrorHandling}.
    * @return a new {@link ProcessContext} initialized with the environment variables of all installed tools of the project. This tool and its
    *     {@link ToolDependency dependencies} will override those variables later when their
-   *     {@link #setEnvironment(EnvironmentContext, ToolInstallation, boolean) environment} is set.
+   *     {@link #setEnvironment(EnvironmentContext, ToolInstallation, ToolInstallRequest) environment} is set.
    */
   private ProcessContext newToolProcess(ProcessErrorHandling errorHandling) {
 
@@ -633,9 +633,16 @@ public abstract class AbstractToolCommandlet extends AbstractCommandlet implemen
       }
     }
 
-    // Route through the request-based createToolInstallation so that the tool's request-based setEnvironment applies (e.g. Npm re-sets
-    // npm_config_prefix for an already-installed `ide npm`) instead of the blanket boolean setEnvironment that would remove it.
-    return createToolInstallation(getInstallationPath(edition, resolvedVersion), resolvedVersion, false, request);
+    Path installationPath = getInstallationPath(edition, resolvedVersion);
+    Path linkDir = installationPath;
+    Path binDir = installationPath;
+    if (installationPath != null) {
+      linkDir = getMacOsHelper().findLinkDir(installationPath, getBinaryName());
+      binDir = this.context.getFileAccess().getBinPath(linkDir);
+    }
+    ToolInstallation toolInstallation = new ToolInstallation(installationPath, linkDir, binDir, resolvedVersion, false);
+    setEnvironment(request.getProcessContext(), toolInstallation, request);
+    return toolInstallation;
   }
 
   protected ToolInstallation createToolInstallation(Path rootDir, VersionIdentifier version, boolean newInstallation,
@@ -650,56 +657,14 @@ public abstract class AbstractToolCommandlet extends AbstractCommandlet implemen
     return createToolInstallation(rootDir, linkDir, binDir, version, newInstallation, request);
   }
 
-  /**
-   * @param rootDir the {@link ToolInstallation#rootDir() top-level installation directory}.
-   * @param version the installed {@link VersionIdentifier}.
-   * @param newInstallation {@link ToolInstallation#newInstallation() new installation} flag.
-   * @param environmentContext the {@link EnvironmentContext}.
-   * @param additionalInstallation {@code true} if the {@link ToolInstallation} is an additional installation to the
-   *     {@link #getConfiguredVersion() configured version} due to a conflicting version of a {@link ToolDependency}, {@code false} otherwise.
-   * @return the {@link ToolInstallation}.
-   */
-  protected ToolInstallation createToolInstallation(Path rootDir, VersionIdentifier version, boolean newInstallation,
-      EnvironmentContext environmentContext, boolean additionalInstallation) {
-
-    Path linkDir = rootDir;
-    Path binDir = rootDir;
-    if (rootDir != null) {
-      // on MacOS applications have a very strange structure - see JavaDoc of findLinkDir and ToolInstallation.linkDir for details.
-      linkDir = getMacOsHelper().findLinkDir(rootDir, getBinaryName());
-      binDir = this.context.getFileAccess().getBinPath(linkDir);
-    }
-    return createToolInstallation(rootDir, linkDir, binDir, version, newInstallation, environmentContext, additionalInstallation);
-  }
-
   protected ToolInstallation createToolInstallation(Path rootDir, Path linkDir, Path binDir, VersionIdentifier version,
       boolean newInstallation, ToolInstallRequest request) {
-
-    invalidateInstalledEditionAndVersion();
-    ToolInstallation toolInstallation = new ToolInstallation(rootDir, linkDir, binDir, version, newInstallation);
-    setEnvironment(request.getProcessContext(), toolInstallation, request);
-    return toolInstallation;
-  }
-
-  /**
-   * @param rootDir the {@link ToolInstallation#rootDir() top-level installation directory}.
-   * @param linkDir the {@link ToolInstallation#linkDir() link directory}.
-   * @param binDir the {@link ToolInstallation#binDir() bin directory}.
-   * @param version the installed {@link VersionIdentifier}.
-   * @param newInstallation {@link ToolInstallation#newInstallation() new installation} flag.
-   * @param environmentContext the {@link EnvironmentContext}.
-   * @param additionalInstallation {@code true} if the {@link ToolInstallation} is an additional installation to the
-   *     {@link #getConfiguredVersion() configured version} due to a conflicting version of a {@link ToolDependency}, {@code false} otherwise.
-   * @return the {@link ToolInstallation}.
-   */
-  protected ToolInstallation createToolInstallation(Path rootDir, Path linkDir, Path binDir, VersionIdentifier version, boolean newInstallation,
-      EnvironmentContext environmentContext, boolean additionalInstallation) {
 
     // Invalidate cached edition/version so that subsequent calls reflect the new installation
     invalidateInstalledEditionAndVersion();
     // do not copy the version file into macOS .app bundles: changing the bundle after codesigning breaks the seal.
     ToolInstallation toolInstallation = new ToolInstallation(rootDir, linkDir, binDir, version, newInstallation);
-    setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+    setEnvironment(request.getProcessContext(), toolInstallation, request);
     return toolInstallation;
   }
 
@@ -744,29 +709,22 @@ public abstract class AbstractToolCommandlet extends AbstractCommandlet implemen
     return toolInstallation.linkDir();
   }
 
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation,
-      ToolInstallRequest request) {
-
-    setEnvironment(environmentContext, toolInstallation, request.isAdditionalInstallation());
-  }
-
   /**
    * Method to set environment variables for the process context.
    *
    * @param environmentContext the {@link EnvironmentContext} where to {@link EnvironmentContext#withEnvVar(String, String) set environment variables} for
    *     this tool.
    * @param toolInstallation the {@link ToolInstallation}.
-   * @param additionalInstallation {@code true} if the {@link ToolInstallation} is an additional installation to the
-   *     {@link #getConfiguredVersion() configured version} due to a conflicting version of a {@link ToolDependency}, {@code false} otherwise.
+   * @param request the {@link ToolInstallRequest}.
    */
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
 
     String pathVariable = EnvironmentVariables.getToolVariablePrefix(this.tool) + "_HOME";
     Path toolHomePath = getToolHomePath(toolInstallation);
     if (toolHomePath != null) {
       environmentContext.withEnvVar(pathVariable, toolHomePath.toString());
     }
-    if (additionalInstallation) {
+    if (request.isAdditionalInstallation()) {
       environmentContext.withPathEntry(toolInstallation.binDir());
     }
   }

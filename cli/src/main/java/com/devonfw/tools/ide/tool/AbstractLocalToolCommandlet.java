@@ -15,7 +15,6 @@ import com.devonfw.tools.ide.common.Tag;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.io.FileAccess;
 import com.devonfw.tools.ide.log.IdeLogLevel;
-import com.devonfw.tools.ide.process.ProcessContext;
 import com.devonfw.tools.ide.step.Step;
 import com.devonfw.tools.ide.url.model.file.json.ToolDependency;
 import com.devonfw.tools.ide.version.GenericVersionRange;
@@ -204,8 +203,6 @@ public abstract class AbstractLocalToolCommandlet extends AbstractToolCommandlet
     }
     Path installationPath = getInstallationPath(edition, resolvedVersion);
 
-    ProcessContext processContext = request.getProcessContext();
-    boolean additionalInstallation = request.isAdditionalInstallation();
     boolean ignoreSoftwareRepo = isIgnoreSoftwareRepo();
     Path toolVersionFile = installationPath.resolve(IdeContext.FILE_SOFTWARE_VERSION);
     FileAccess fileAccess = this.context.getFileAccess();
@@ -334,7 +331,6 @@ public abstract class AbstractLocalToolCommandlet extends AbstractToolCommandlet
     if (!ignoreProject && (configuredVersion != null) && versionRange.contains(configuredVersion)) {
       // prefer configured version if contained in version range
       requested.setVersion(configuredVersion);
-      // return install(true, configuredVersion, processContext, null);
       return install(request);
     } else {
       if (ignoreProject) {

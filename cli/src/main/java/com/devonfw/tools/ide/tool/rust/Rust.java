@@ -67,8 +67,8 @@ public class Rust extends AbstractLocalToolCommandlet {
       installerScript = installerScript.resolve("content.sh");
     }
 
-    ProcessContext process = request.getProcessContext().createChild().errorHandling(ProcessErrorHandling.THROW_CLI).directory(installationPath)
-        .withEnvVar("CARGO_HOME", cargoHome.toString()).withEnvVar("RUSTUP_HOME", rustupHome.toString());
+    ProcessContext process = request.getProcessContext().createChild().errorHandling(ProcessErrorHandling.THROW_CLI).directory(installationPath);
+    process.withEnvVar("CARGO_HOME", cargoHome.toString()).withEnvVar("RUSTUP_HOME", rustupHome.toString());
 
     List<String> installerArgs = List.of("-y", "--no-modify-path", "--profile", "default", "--default-toolchain", resolvedVersion.toString());
 
@@ -86,9 +86,9 @@ public class Rust extends AbstractLocalToolCommandlet {
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
 
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+    super.setEnvironment(environmentContext, toolInstallation, request);
     Path rootDir = toolInstallation.rootDir();
     environmentContext.withEnvVar("CARGO_HOME", rootDir.resolve(".cargo").toString());
     environmentContext.withEnvVar("RUSTUP_HOME", rootDir.resolve(".rustup").toString());

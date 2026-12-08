@@ -17,6 +17,7 @@ import com.devonfw.tools.ide.environment.VariableSource;
 import com.devonfw.tools.ide.os.SystemInfoMock;
 import com.devonfw.tools.ide.os.WindowsPathSyntax;
 import com.devonfw.tools.ide.process.EnvironmentVariableCollectorContext;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.version.VersionIdentifier;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
@@ -199,7 +200,7 @@ public class PythonTest extends AbstractIdeContextTest {
         new VariableSource(EnvironmentVariablesType.WORKSPACE, null), WindowsPathSyntax.MSYS);
 
     // act
-    python.setEnvironment(environmentContext, toolInstallation, false);
+    python.setEnvironment(environmentContext, toolInstallation, new ToolInstallRequest(false));
 
     // assert - the project's packages point to a per-project virtual environment (see #352), not to the pristine interpreter
     assertThat(variables.get("VIRTUAL_ENV").isExport()).isFalse();

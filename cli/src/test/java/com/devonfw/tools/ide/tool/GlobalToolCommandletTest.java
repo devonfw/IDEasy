@@ -1,17 +1,20 @@
 package com.devonfw.tools.ide.tool;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.platform.commons.util.ReflectionUtils;
 import org.mockito.InOrder;
 import org.mockito.Mockito;
 
@@ -20,12 +23,12 @@ import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.CapturingProcessContextMock;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.context.IdeTestContext;
-import com.devonfw.tools.ide.environment.EnvironmentVariablesType;
 import com.devonfw.tools.ide.log.IdeLogEntry;
 import com.devonfw.tools.ide.os.SystemInfoMock;
 import com.devonfw.tools.ide.os.WindowsAppInstallation;
 import com.devonfw.tools.ide.os.WindowsHelperMock;
 import com.devonfw.tools.ide.process.ProcessContext;
+import com.devonfw.tools.ide.process.ProcessContextImpl;
 import com.devonfw.tools.ide.process.ProcessResult;
 import com.devonfw.tools.ide.version.VersionIdentifier;
 
@@ -674,26 +677,60 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
   }
 
   /**
-   * Verifies that native package manager commands do not inherit {@code npm_config_prefix}. The command runs through a raw {@link ProcessContext}
-   * (see {@code executePackageManagerCommand}), which does not go through {@code setEnvironmentOfInstalledTools}, so the {@code npm_config_prefix}
-   * inherited from the IDEasy process environment must be removed explicitly (see #2544).
+   * Verifies that native package manager commands reuse the {@link ProcessContext} of the {@link ToolInstallRequest} instead of creating a raw one: the
+   * process environment applied to the request's process context is what the package manager command runs against — in particular the
+   * {@code EXPORT_ENV_ONLY} removal of {@code npm_config_prefix} applied while setting up the tool environment.
+   *
+   * @throws Exception if the test fails.
    */
   @Test
-  void testRunWithPackageManagerRemovesNpmConfigPrefix() {
+  @DisabledOnOs(OS.WINDOWS)
+  @SuppressWarnings("unchecked")
+  void testRunWithPackageManagerReusesRequestProcessContext() throws Exception {
 
-    // arrange
+    // arrange - the request's process context has the tool environment of the installed tools applied: npm_config_prefix is EXPORT_ENV_ONLY and
+    // therefore removed from the process environment, NPM_HOME is EXPORT and therefore present in it
     IdeTestContext context = newContext(PROJECT_BASIC);
-    context.getVariables().getByType(EnvironmentVariablesType.CONF).set("npm_config_prefix", "/npm/prefix", true);
+    context.getFileAccess().mkdirs(context.getSoftwarePath().resolve("npm"));
+    context.setEnvironmentOfInstalledTools(context.newProcess());
+    ToolInstallRequest request = new ToolInstallRequest(true);
+    request.setProcessContext(context.newProcess());
+    ProcessContext requestProcessContext = request.getProcessContext();
+    Map<String, String> environment = processEnvironment(requestProcessContext);
+    String npmHome = environment.get("NPM_HOME");
+    assertThat(npmHome).as("NPM_HOME is exported via the tool environment").isNotNull();
+    assertThat(environment).doesNotContainKey("npm_config_prefix");
+    // mark the process environment so that the reused process context is verifiable in the command
+    environment.put("IDEASY_TEST_MARKER", "true");
     GlobalToolCommandlet commandlet = new GlobalToolCommandlet(context, TOOL_NAME, Set.of(Tag.DOCKER)) {
+
       @Override
       protected boolean isPackageManagerAvailable(NativePackageManager packageManager) {
+
         return true;
       }
     };
-    PackageManagerCommand command = new PackageManagerCommand(NativePackageManager.APT, List.of("test -z \"$npm_config_prefix\""));
+    PackageManagerCommand command = new PackageManagerCommand(NativePackageManager.APT,
+        List.of("test \"$IDEASY_TEST_MARKER\" = \"true\""));
 
-    // act & assert (the command only succeeds if npm_config_prefix is not set)
-    assertThat(commandlet.runWithPackageManager(true, List.of(command), NativePackageAction.INSTALL)).isTrue();
+    // act & assert - the command only succeeds if the package manager command was executed in the process environment of the reused process context of the
+    // request (with the raw process context this variable would not be set)
+    assertThat(commandlet.runWithPackageManager(true, List.of(command), NativePackageAction.INSTALL, request)).isTrue();
+  }
+
+  /**
+   * @param processContext the {@link ProcessContext} to extract the environment from.
+   * @return the environment map of the process context's {@link ProcessBuilder}.
+   * @throws Exception if the internal process builder cannot be accessed.
+   */
+  private static Map<String, String> processEnvironment(ProcessContext processContext) throws Exception {
+
+    ProcessContextImpl impl = (processContext instanceof ProcessContextImpl) ? (ProcessContextImpl) processContext
+        : (ProcessContextImpl) processContext.createChild();
+    Field field = ReflectionUtils.findFields(ProcessContextImpl.class, f -> f.getName().equals("processBuilder"),
+        ReflectionUtils.HierarchyTraversalMode.TOP_DOWN).get(0);
+    field.setAccessible(true);
+    return ((ProcessBuilder) field.get(impl)).environment();
   }
 
 }

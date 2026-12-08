@@ -168,55 +168,49 @@ public class Npm extends AbstractLocalToolCommandlet implements NodeBasedBuildTo
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
 
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+    super.setEnvironment(environmentContext, toolInstallation, request);
     // Global npm packages must not be installed into the shared node installation (issue #352) - they go into a per-project
     // directory instead so that projects do not interfere with each other. Outside of a project we do not pin the prefix so
     // that the system npm (if the tool is not installed by IDEasy) keeps its own behavior. The folder is not created here on purpose:
     // npm creates it when the first global package is installed and IDEasy removes it again via cleanupGlobalPackagesFolder()
     // once the last package has been uninstalled.
-    Path npmGlobalPath = getGlobalNpmPrefix(this.context);
-    if (npmGlobalPath == null) {
+    if (getGlobalNpmPrefix(this.context) == null) {
       return;
     }
-    // npm_config_prefix is exported to the shell (ide env) so that plain `npm` from the console works, but it must not leak into the process
-    // context of a tool that does not use npm (see #2544). EXPORT_ENV_ONLY encodes exactly that: it is exported to the shell but removed from
-    // every ProcessContext (which inherits it from the exported shell environment). For npm itself the request-based setEnvironment re-sets it
-    // so that `ide npm ...` still works.
-    environmentContext.withEnvVar(NPM_CONFIG_PREFIX, npmGlobalPath.toString(), VariableScope.EXPORT_ENV_ONLY);
+    // npm_config_prefix is exported to the shell (ide env) so that plain `npm` from the console works, but it must not leak into the
+    // process context of a tool that does not use npm: only when npm itself (or an installation flow that runs npm, e.g. a dependency
+    // installation) is requested is the variable also set on the process context, otherwise the process context inherits the exported
+    // shell value and it has to be removed again (EXPORT_ENV_ONLY). The check is done on this request only (no parent or dependency
+    // traversal) since only a direct npm request must re-set the variable.
+    setVariable(environmentContext, isRequested(request) ? VariableScope.EXPORT : VariableScope.EXPORT_ENV_ONLY);
 
     // npm places the global shims in the prefix root on Windows but in <prefix>/bin on POSIX, so the PATH entry must
     // differ per platform - otherwise the globally installed packages (e.g. task, cdk) are not resolvable.
     environmentContext.withPathEntry(getGlobalNpmBin(this.context));
   }
 
-  @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation,
-      ToolInstallRequest request) {
+  /**
+   * Sets {@code npm_config_prefix} to the per-project global npm prefix (see {@link #NPM_GLOBAL_FOLDER}) with the given {@link VariableScope}.
+   *
+   * @param environmentContext the {@link EnvironmentContext} to set the variable in.
+   * @param scope the {@link VariableScope} to set the variable with.
+   */
+  private void setVariable(EnvironmentContext environmentContext, VariableScope scope) {
 
-    super.setEnvironment(environmentContext, toolInstallation, request);
-
-    // Check of this request only (no parent/dependency traversal): if npm itself is requested, re-set
-    // npm_config_prefix so that `ide npm ...` works - the blanket removal in setEnvironmentOfInstalledTools
-    // would otherwise leave it unset.
-    if (isNpmRequested(request)) {
-      Path npmGlobalPath = getGlobalNpmPrefix(this.context);
-      if (npmGlobalPath != null) {
-        environmentContext.withEnvVar(NPM_CONFIG_PREFIX, npmGlobalPath.toString(), VariableScope.EXPORT);
-      }
+    Path npmGlobalPath = getGlobalNpmPrefix(this.context);
+    if (npmGlobalPath != null) {
+      environmentContext.withEnvVar(NPM_CONFIG_PREFIX, npmGlobalPath.toString(), scope);
     }
   }
 
   /**
-   * @param request the {@link ToolInstallRequest} or {@code null} if the environment is set without an installation (e.g. {@code ide env}).
+   * @param request the {@link ToolInstallRequest}.
    * @return {@code true} if the requested tool is npm itself.
    */
-  private boolean isNpmRequested(ToolInstallRequest request) {
+  private boolean isRequested(ToolInstallRequest request) {
 
-    if (request == null) {
-      return false;
-    }
     ToolEditionAndVersion requested = request.getRequested();
     ToolEdition edition = (requested != null) ? requested.getEdition() : null;
     return (edition != null) && edition.tool().equals(this.tool);

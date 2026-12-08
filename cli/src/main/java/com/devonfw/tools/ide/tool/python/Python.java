@@ -183,9 +183,9 @@ public class Python extends AbstractLocalToolCommandlet {
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
 
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+    super.setEnvironment(environmentContext, toolInstallation, request);
     // The python packages of the project (pip / ruff / ...) live in a per-project virtual environment so that two projects on the same python interpreter
     // don't collide (see #352). The pristine interpreter itself stays shared in the software repository.
     Path venvPath = getVenvPath();
