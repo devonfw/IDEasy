@@ -9,39 +9,17 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import com.devonfw.tools.ide.url.model.folder.UrlRepository;
 import com.devonfw.tools.ide.url.model.report.UrlFinalReport;
 import com.devonfw.tools.ide.url.model.report.UrlUpdaterReport;
 import com.devonfw.tools.ide.url.updater.AbstractUrlUpdaterTest;
 import com.devonfw.tools.ide.url.updater.UrlUpdaterMock;
-import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
-import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 
 /**
  * Test of {@link UrlUpdaterReport} and {@link UrlFinalReport}.
  */
-@WireMockTest
 class UrlUpdaterReportTest extends AbstractUrlUpdaterTest {
-
-  private UrlRepository urlRepository;
-  private UrlUpdaterMock updater;
-
-  /**
-   * Configure {@link UrlRepository} and {@link UrlUpdaterMock} before each test
-   *
-   * @param tempDir temporary directory to use
-   * @param wmRuntimeInfo wireMock server on a random port
-   */
-  @BeforeEach
-  void setup(@TempDir Path tempDir, WireMockRuntimeInfo wmRuntimeInfo) {
-
-    urlRepository = UrlRepository.load(tempDir);
-    updater = new UrlUpdaterMock(wmRuntimeInfo);
-  }
 
   /**
    * Test report on the first (initial) run when all URLs are successful
@@ -49,15 +27,17 @@ class UrlUpdaterReportTest extends AbstractUrlUpdaterTest {
   @Test
   void testReportOnInitialRunWithAllUrlsSuccessful() {
 
-    // assign
+    // arrange
     stubSuccessfulUrlRequest();
     // 3 versions x 4 urls --> 3 additions and 12 verifications
     UrlUpdaterReport expectedReport = createReport(3, 0, 12, 0);
     UrlFinalReport urlFinalReport = new UrlFinalReport();
+
+    UrlUpdaterMock updater = new UrlUpdaterMock(getWmRuntimeInfo());
     updater.setUrlFinalReport(urlFinalReport);
 
     // act
-    update(updater, urlRepository);
+    update(updater);
 
     // assert
     assertThat(urlFinalReport.getUrlUpdaterReports()).contains(expectedReport);
@@ -69,14 +49,15 @@ class UrlUpdaterReportTest extends AbstractUrlUpdaterTest {
   @Test
   void testReportOnInitialRunWithAllUrlsFailing() {
 
-    // assign
+    // arrange
     stubFailedUrlRequest();
     UrlUpdaterReport expectedReport = createReport(3, 0, 0, 12);
     UrlFinalReport urlFinalReport = new UrlFinalReport();
+    UrlUpdaterMock updater = new UrlUpdaterMock(getWmRuntimeInfo());
     updater.setUrlFinalReport(urlFinalReport);
 
     // act
-    update(updater, urlRepository);
+    update(updater);
 
     // assert
     assertThat(urlFinalReport.getUrlUpdaterReports()).contains(expectedReport);
@@ -88,16 +69,17 @@ class UrlUpdaterReportTest extends AbstractUrlUpdaterTest {
   @Test
   void testReportOnInitialRunWithFailedUrlsForMac() {
 
-    // assign
+    // arrange
     stubSuccessfulUrlRequest();
     stubFailedUrlRequest("/os/mac.*");
-    update(updater, urlRepository); // init successful update
+    UrlUpdaterMock updater = new UrlUpdaterMock(getWmRuntimeInfo());
+    update(updater); // init successful update
     UrlUpdaterReport expectedReport = createReport(3, 0, 0, 6);
     UrlFinalReport urlFinalReport = new UrlFinalReport();
     updater.setUrlFinalReport(urlFinalReport);
 
     // act
-    update(updater, urlRepository);
+    update(updater);
 
     // assert
     assertThat(urlFinalReport.getUrlUpdaterReports()).contains(expectedReport);
@@ -109,15 +91,16 @@ class UrlUpdaterReportTest extends AbstractUrlUpdaterTest {
   @Test
   void testReportOnSecondRunWithExistVersionsAlreadyVerifiedInTime() {
 
-    // assign
+    // arrange
     stubSuccessfulUrlRequest();
-    update(updater, urlRepository); // init successful update
+    UrlUpdaterMock updater = new UrlUpdaterMock(getWmRuntimeInfo());
+    update(updater); // init successful update
     UrlUpdaterReport expectedReport = createReport(0, 0, 0, 0);
     UrlFinalReport urlFinalReport = new UrlFinalReport();
     updater.setUrlFinalReport(urlFinalReport);
 
     // act
-    update(updater, urlRepository);
+    update(updater);
 
     // assert
     assertThat(urlFinalReport.getUrlUpdaterReports()).contains(expectedReport);
@@ -129,19 +112,21 @@ class UrlUpdaterReportTest extends AbstractUrlUpdaterTest {
   @Test
   void testReportOnSecondRunAfterOneVersionIsRemoved() throws IOException {
 
-    // assign
+    // arrange
     stubSuccessfulUrlRequest();
-    update(updater, urlRepository); // init successful update
+    UrlUpdaterMock updater = new UrlUpdaterMock(getWmRuntimeInfo());
+    update(updater); // init successful update
     UrlUpdaterReport expectedReport = createReport(1, 0, 1, 0);
-    Path urlPath = urlRepository.getPath().resolve("mocked").resolve("mocked").resolve("1.0");
+    Path urlPath = getUrlRepository().getPath().resolve("mocked").resolve("mocked").resolve("1.0");
     Files.deleteIfExists(urlPath.resolve("windows_x64.urls"));
     Files.deleteIfExists(urlPath.resolve("windows_x64.urls.sha256"));
-    urlRepository = UrlRepository.load(urlRepository.getPath());
+
     UrlFinalReport urlFinalReport = new UrlFinalReport();
     updater.setUrlFinalReport(urlFinalReport);
 
     // act
-    update(updater, urlRepository);
+    resetUrlRepository();
+    update(updater);
 
     // assert
     assertThat(urlFinalReport.getUrlUpdaterReports()).contains(expectedReport);
@@ -153,7 +138,7 @@ class UrlUpdaterReportTest extends AbstractUrlUpdaterTest {
   @Test
   void testReportTotalAdditionsAndVerificationsOperations() {
 
-    // assign
+    // arrange
     int addVersionSuccess = 5;
     int addVersionFailure = 0;
     int addVerificationSuccess = 10;
@@ -171,7 +156,7 @@ class UrlUpdaterReportTest extends AbstractUrlUpdaterTest {
   @Test
   void testReportIncrementOperations() {
 
-    // assign
+    // arrange
     int addVersionSuccess = 5;
     int addVersionFailure = 0;
     int addVerificationSuccess = 10;
@@ -197,7 +182,7 @@ class UrlUpdaterReportTest extends AbstractUrlUpdaterTest {
   @Test
   void testReportErrorRateOperations() {
 
-    // assign
+    // arrange
     int addVersionSuccess = 20;
     int addVersionFailureNull = 0;
     int addVerificationSuccessNull = 0;

@@ -9,53 +9,44 @@ import java.nio.file.Path;
 import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import com.devonfw.tools.ide.url.model.folder.UrlRepository;
 import com.devonfw.tools.ide.url.updater.AbstractUrlUpdaterTest;
 import com.devonfw.tools.ide.url.updater.status.StatusJson;
 import com.devonfw.tools.ide.url.updater.status.UrlStatus;
-import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
-import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 
 /**
  * Test of {@link PipUrlUpdater}.
  */
-@WireMockTest
 class PipUrlUpdaterTest extends AbstractUrlUpdaterTest {
 
   /**
    * Tests if the {@link PipUrlUpdater} will successfully resolve a server with a Content-Type:text header response.
    * <p>
    * See: <a href="https://github.com/devonfw/ide/issues/1343">#1343</a> for reference.
-   *
-   * @param tempDir Temporary directory
-   * @param wmRuntimeInfo wireMock server on a random port
    */
   @Test
-  void testPipUrlUpdaterWithTextContentTypeWillSucceed(@TempDir Path tempDir, WireMockRuntimeInfo wmRuntimeInfo) {
+  void testPipUrlUpdaterWithTextContentTypeWillSucceed() {
 
     // arrage
     stubFor(any(urlMatching("/pip/.*"))
         .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "text/plain").withBody(DOWNLOAD_CONTENT)));
 
-    UrlRepository urlRepository = UrlRepository.load(tempDir);
-    PipUrlUpdaterMock updater = new PipUrlUpdaterMock(wmRuntimeInfo.getHttpBaseUrl());
+    PipUrlUpdaterMock updater = new PipUrlUpdaterMock(getWmRuntimeInfo().getHttpBaseUrl());
 
-    String statusUrl = wmRuntimeInfo.getHttpBaseUrl() + "/pip/1.0/get-pip.py";
+    String statusUrl = getWmRuntimeInfo().getHttpBaseUrl() + "/pip/1.0/get-pip.py";
     String toolName = "pip";
     String editionName = "pip";
     String versionName = "1.0";
 
     // act
-    update(updater, urlRepository);
+    update(updater);
 
-    Path versionsPath = tempDir.resolve(toolName).resolve(editionName).resolve(versionName);
+    Path versionsPath = getTempDir().resolve(toolName).resolve(editionName).resolve(versionName);
 
     // assert
     assertThat(versionsPath.resolve("status.json")).exists();
 
-    StatusJson statusJson = retrieveStatusJson(urlRepository, toolName, editionName, versionName);
+    StatusJson statusJson = retrieveStatusJson(getUrlRepository(), toolName, editionName, versionName);
     UrlStatus urlStatus = statusJson.getOrCreateUrlStatus(statusUrl);
     Instant successTimestamp = urlStatus.getSuccess().getTimestamp();
 
