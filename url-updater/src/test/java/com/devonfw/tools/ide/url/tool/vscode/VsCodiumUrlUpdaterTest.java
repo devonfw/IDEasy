@@ -5,6 +5,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.head;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -24,7 +25,7 @@ class VsCodiumUrlUpdaterTest extends AbstractUrlUpdaterTest {
   @Test
   void testVsCodiumUrlUpdaterCreatesDownloadUrlsAndChecksums() throws IOException {
     // given
-    stubFor(get(urlMatching("/repos/VSCodium/vscodium/releases")).willReturn(aResponse().withStatus(200)
+    stubFor(get(urlPathMatching("/repos/VSCodium/vscodium/releases")).willReturn(aResponse().withStatus(200)
         .withBody(readAndResolve(PATH_INTEGRATION_TEST.resolve("VsCodiumUrlUpdater").resolve("vscodium-releases.json"), getWmRuntimeInfo()))));
     stubFor(head(urlMatching("/.*/VSCodium-(linux|darwin|win32)-(x64|arm64)-.*\\.(tar\\.gz|zip)")).willReturn(aResponse().withStatus(200)));
     stubFor(get(urlMatching("/.*/VSCodium-(linux|darwin|win32)-(x64|arm64)-.*\\.(tar\\.gz|zip)")).willReturn(
