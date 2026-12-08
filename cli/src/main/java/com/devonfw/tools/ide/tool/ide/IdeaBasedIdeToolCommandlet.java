@@ -1,6 +1,5 @@
 package com.devonfw.tools.ide.tool.ide;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -84,7 +83,6 @@ public class IdeaBasedIdeToolCommandlet extends AbstractIdeToolCommandlet {
 
   @Override
   public void configureWorkspace() {
-    cleanupLegacyMetadata();
     super.configureWorkspace();
     createIdeConfigurationFile();
   }
@@ -94,29 +92,6 @@ public class IdeaBasedIdeToolCommandlet extends AbstractIdeToolCommandlet {
 
     // the settings still provide the JetBrains metadata templates (e.g. .intellij/config) in the legacy location inside the workspace
     return Map.of(workspaceFolder.resolve("." + this.tool), getIdeMetadataPath());
-  }
-
-  /**
-   * Removes the JetBrains metadata folder that the IDE does not read anymore from the workspace (see #2531). The legacy config folder (e.g.
-   * {@code .intellij/config}) is moved to {@link #getIdeMetadataConfigPath()} if that does not exist yet, so its content is preserved. Everything else is
-   * backed up (soft-deleted) since it is obsolete.
-   */
-  private void cleanupLegacyMetadata() {
-
-    FileAccess fileAccess = this.context.getFileAccess();
-    Path workspaceFolder = this.context.getWorkspacePath();
-    Path legacyMetadata = workspaceFolder.resolve("." + this.tool);
-    if (Files.isDirectory(legacyMetadata)) {
-      Path legacyConfig = legacyMetadata.resolve(CONFIG_FOLDER);
-      Path config = getIdeMetadataConfigPath();
-      if (Files.isDirectory(legacyConfig) && !Files.exists(config)) {
-        LOG.info("Moving {} config folder {} out of workspace to {}", getName(), legacyConfig, config);
-        fileAccess.mkdirs(config.getParent());
-        fileAccess.move(legacyConfig, config);
-      }
-      LOG.warn("Removing obsolete {} metadata folder {} from workspace since {} is used instead.", getName(), legacyMetadata, getIdeMetadataPath());
-      fileAccess.backup(legacyMetadata);
-    }
   }
 
   /**

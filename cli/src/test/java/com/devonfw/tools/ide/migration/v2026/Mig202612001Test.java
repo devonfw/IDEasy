@@ -41,7 +41,7 @@ class Mig202612001Test extends AbstractIdeContextTest {
   /**
    * Tests that the migration also handles the other JetBrains based IDEs and backs up the obsolete generated properties files instead of deleting them.
    * <p>
-   * The set of IDEs is intentionally frozen in {@link Mig202612001}: a migration is a historical record and must keep behaving as it did at 2026.11.001, so
+   * The set of IDEs is intentionally frozen in {@link Mig202612001}: a migration is a historical record and must keep behaving as it did at 2026.12.001, so
    * this test pins that list rather than deriving it from the current commandlets.
    */
   @Test
