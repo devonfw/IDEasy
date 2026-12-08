@@ -1,11 +1,6 @@
 package com.devonfw.tools.ide.tool.npm;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.json.JsonMapping;
@@ -23,8 +18,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Since the registry is <a href="https://www.npmjs.com/">npmjs.com</a> it is not called node-repository but npm-repository.
  */
 public class NpmRepository extends ArtifactToolRepository<NpmArtifact, NpmArtifactMetadata> {
-
-  private static final Logger LOG = LoggerFactory.getLogger(NpmRepository.class);
 
   /** The base URL of the npm registry. */
   public static final String REGISTRY_URL = "https://registry.npmjs.org/";
@@ -52,12 +45,12 @@ public class NpmRepository extends ArtifactToolRepository<NpmArtifact, NpmArtifa
   @Override
   protected NpmArtifact resolveArtifact(String tool, String edition, VersionIdentifier version, AbstractToolCommandlet toolCommandlet) {
 
-    if (toolCommandlet instanceof NodeBasedCommandlet nodeBasedCommandlet) {
+    if (toolCommandlet instanceof NodeBasedCommandlet<?> nodeBasedCommandlet) {
       String name = nodeBasedCommandlet.getPackageName();
       if (version == null) {
         version = VersionIdentifier.LATEST;
       }
-      return new NpmArtifact(name, version.toString());
+      return new NpmArtifact(name, version.toString(), toolCommandlet.getVersionParseMode());
     }
     throw new UnsupportedOperationException("Tool '" + tool + "' is not supported by npm repository.");
   }
@@ -69,17 +62,7 @@ public class NpmRepository extends ArtifactToolRepository<NpmArtifact, NpmArtifa
     String json = this.context.getFileAccess().download(url);
     try {
       NpmJs npmJs = MAPPER.readValue(json, NpmJs.class);
-      Set<String> versionSet = npmJs.versions().getVersionMap().keySet();
-      List<VersionIdentifier> versions = new ArrayList<>(versionSet.size());
-      for (String version : versionSet) {
-        VersionIdentifier parsedVersion = VersionIdentifier.ofOptional(version);
-        if (parsedVersion != null) {
-          versions.add(parsedVersion);
-        } else {
-          LOG.warn("Skipping invalid npm version '{}' for package '{}': could not be parsed to a version", version, artifact.getName());
-        }
-      }
-      return versions;
+      return parseVersions(npmJs.versions().getVersionMap().keySet(), artifact);
     } catch (JsonProcessingException e) {
       throw new RuntimeException("Failed to process JSON from " + url, e);
     }

@@ -10,28 +10,20 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import com.devonfw.tools.ide.url.model.folder.UrlRepository;
 import com.devonfw.tools.ide.url.updater.AbstractUrlUpdaterTest;
-import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
-import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 
 /**
  * Test of {@link OcUrlUpdater}.
  */
-@WireMockTest
 class OcUrlUpdaterTest extends AbstractUrlUpdaterTest {
 
   /**
    * Tests that {@link OcUrlUpdater} picks up versions with a multi-digit minor version number (e.g. 4.10.0, released after OpenShift 4.10) and skips
    * release-candidate folders (e.g. 5.0.0-rc.0). Regression test for <a href="https://github.com/devonfw/IDEasy/issues/2714">#2714</a>.
-   *
-   * @param tempDir path to a temporary directory.
-   * @param wmRuntimeInfo the {@link WireMockRuntimeInfo}.
    */
   @Test
-  void testOcUrlUpdaterPicksUpMultiDigitMinorVersions(@TempDir Path tempDir, WireMockRuntimeInfo wmRuntimeInfo) {
+  void testOcUrlUpdaterPicksUpMultiDigitMinorVersions() {
 
     // arrange
     stubFor(get(urlEqualTo("/pub/openshift-v4/clients/ocp/"))
@@ -39,21 +31,20 @@ class OcUrlUpdaterTest extends AbstractUrlUpdaterTest {
             .withStatus(200)
             .withBody(readAndResolve(
                 PATH_INTEGRATION_TEST.resolve("OcUrlUpdater").resolve("ocp-index.html"),
-                wmRuntimeInfo))));
+                getWmRuntimeInfo()))));
 
     stubFor(any(urlMatching("/pub/openshift-v4/clients/ocp/[0-9.]+/openshift-client-.*"))
         .willReturn(aResponse().withStatus(200).withBody(DOWNLOAD_CONTENT)));
 
-    UrlRepository urlRepository = UrlRepository.load(tempDir);
     OcUrlUpdater updater = new OcUrlUpdater(
-        wmRuntimeInfo.getHttpBaseUrl(),
-        wmRuntimeInfo.getHttpBaseUrl());
+        getWmRuntimeInfo().getHttpBaseUrl(),
+        getWmRuntimeInfo().getHttpBaseUrl());
 
     // act
-    update(updater, urlRepository);
+    update(updater);
 
     // assert
-    Path ocDir = tempDir.resolve("oc").resolve("oc");
+    Path ocDir = getTempDir().resolve("oc").resolve("oc");
     // single-digit minor version still works
     assertUrlVersionOsX64(ocDir.resolve("4.9.59"));
     // multi-digit minor versions (the regression, released after OpenShift 4.10) are now picked up
