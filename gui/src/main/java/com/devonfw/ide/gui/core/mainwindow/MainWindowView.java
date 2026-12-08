@@ -77,6 +77,9 @@ public class MainWindowView extends BorderPane {
   private ToggleButton consolePaneToggleButton;
 
   @FXML
+  private Button openCommandletButton;
+
+  @FXML
   private AnchorPane console;
 
   @FXML
@@ -163,6 +166,10 @@ public class MainWindowView extends BorderPane {
     // the tool configuration belongs to a project, so it can only be opened once a workspace is selected
     this.openToolConfigButton.disableProperty().bind(this.viewModel.workspaceSelectedProperty().not());
     this.openToolConfigButton.setOnAction(_ -> this.viewModel.openToolConfigTab());
+
+    // the commandlet tabs belongs to a project, so it can only be opened once a workspace is selected
+    this.openCommandletButton.disableProperty().bind(this.viewModel.workspaceSelectedProperty().not());
+    this.openCommandletButton.setOnAction(_ -> this.viewModel.openCommandletTab());
   }
 
   private void bindConsole() {
