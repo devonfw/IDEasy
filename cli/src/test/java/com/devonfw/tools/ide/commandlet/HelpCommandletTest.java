@@ -56,9 +56,12 @@ class HelpCommandletTest extends AbstractIdeContextTest {
     assertThat(context).logAtSuccess().hasMessageContaining("Current version of IDE is");
     assertThat(context).logAtInfo().hasMessage("Usage: ide [global-option]* [[commandlet] [local-option]* [arg]*]");
     for (AbstractCommandlet cmd : context.getCommandletManager().getCommandlets()) {
-      assertThat(context).log().hasMessageContaining(cmd.getName());
+      if (!cmd.isInternal()) {
+        assertThat(context).log().hasMessageContaining(cmd.getName());
+      }
     }
     assertThat(context).logAtInfo().hasMessageContaining("Hint: Use 'icd' command to easily navigate");
+    assertThat(context).logAtInfo().hasNoMessageContaining("ideasy"); // internal IdeasyCommandlet is not printed in help
     assertOptionLogMessages(context);
   }
 
@@ -115,6 +118,9 @@ class HelpCommandletTest extends AbstractIdeContextTest {
     SoftAssertions soft = new SoftAssertions();
     // act
     for (AbstractCommandlet commandlet : context.getCommandletManager().getCommandlets()) {
+      if (commandlet.isInternal()) {
+        continue;
+      }
       String message = bundle.get(commandlet);
       soft.assertThat(message).doesNotStartWith("?");
       String detail = bundle.getDetail(commandlet);

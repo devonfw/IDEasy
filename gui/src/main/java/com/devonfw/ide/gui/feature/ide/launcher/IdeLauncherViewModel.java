@@ -3,7 +3,6 @@ package com.devonfw.ide.gui.feature.ide.launcher;
 import java.nio.file.Path;
 
 import javafx.application.Platform;
-import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -17,14 +16,19 @@ import org.slf4j.LoggerFactory;
 
 import com.devonfw.ide.gui.core.context.GuiContextChangeListener;
 import com.devonfw.ide.gui.core.context.GuiStateManager;
+import com.devonfw.ide.gui.core.service.CommandletService;
 import com.devonfw.ide.gui.core.tab.TabViewModel;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.context.IdeContext.SettingsUpdateState;
 
-/** View model of the IDE launcher and its workspace-specific quickstart actions. */
+/**
+ * View model of the IDE launcher tab. It exposes the state that drives the launcher buttons, which stay disabled until a project/workspace is selected.
+ */
 public class IdeLauncherViewModel extends TabViewModel {
 
   private static final Logger LOG = LoggerFactory.getLogger(IdeLauncherViewModel.class);
+
+  private final CommandletService commandletService;
 
   private final BooleanProperty isIdeButtonsDisabledProperty = new SimpleBooleanProperty();
   private final BooleanProperty updating = new SimpleBooleanProperty();
@@ -62,10 +66,14 @@ public class IdeLauncherViewModel extends TabViewModel {
   private boolean selected;
 
   /**
+   * Creates the view model.
+   *
    * @param guiStateManager the app-wide selection and context holder.
    */
   public IdeLauncherViewModel(GuiStateManager guiStateManager) {
     super(guiStateManager);
+    this.commandletService = guiStateManager.getCommandletService();
+
     this.isIdeButtonsDisabledProperty.bind(guiStateManager.workspaceSelectedProperty().not());
     this.settingsCheck.setOnFailed(_ -> LOG.warn("Could not check for project settings updates", this.settingsCheck.getException()));
   }
@@ -96,7 +104,7 @@ public class IdeLauncherViewModel extends TabViewModel {
 
   void updateProject() {
     this.updating.set(true);
-    this.guiStateManager.getCommandletService().runCommandlet("update", () -> {
+    this.commandletService.runCommandlet("update", () -> {
       this.updating.set(false);
       refresh();
     });
@@ -107,10 +115,12 @@ public class IdeLauncherViewModel extends TabViewModel {
   }
 
   /**
-   * @param commandlet the IDE to launch in the selected workspace.
+   * Runs the given IDE commandlet in the currently selected project/workspace context.
+   *
+   * @param commandlet the commandlet (IDE) to start.
    */
   public void runCommandlet(String commandlet) {
-    this.guiStateManager.getCommandletService().runCommandlet(commandlet, this::refresh);
+    this.commandletService.runCommandlet(commandlet, this::refresh);
   }
 
   ReadOnlyObjectProperty<RecentIde> recentIdeProperty() {
@@ -121,8 +131,8 @@ public class IdeLauncherViewModel extends TabViewModel {
     return this.guiStateManager.selectedProjectProperty();
   }
 
-  BooleanBinding updateAvailable() {
-    return this.settingsCheck.valueProperty().isEqualTo(Boolean.TRUE);
+  ReadOnlyObjectProperty<Boolean> updateAvailableProperty() {
+    return this.settingsCheck.valueProperty();
   }
 
   BooleanProperty updatingProperty() {

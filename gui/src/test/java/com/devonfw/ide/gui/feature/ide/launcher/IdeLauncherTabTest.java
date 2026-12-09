@@ -95,7 +95,8 @@ class IdeLauncherTabTest extends UIBasedApplicationTest {
   void testUpdateAvailableForWorkspaceWithHintForOutdatedSettings() throws Exception {
     // The copied project has a settings repository and no recorded settings commit.
     this.state.switchContext("project-0", "main");
-    interact(() -> this.state.getTabFactory().openLauncherTab());
+    IdeLauncherTab launcher = new IdeLauncherTab(this.state);
+    interact(() -> this.state.getEventBus().sendEvent(launcher.createTabChangeEvent()));
     Button update = lookup("#updateButton").queryAs(Button.class);
     Label hint = lookup("#updateHint").queryAs(Label.class);
     WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS, hint::isVisible);
@@ -103,6 +104,9 @@ class IdeLauncherTabTest extends UIBasedApplicationTest {
     Assertions.assertThat(this.commands).containsExactly("update");
 
     interact(() -> this.state.switchContext("project-1", "main"));
+    // The hint is also hidden while the new project's settings check is still pending.
+    WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS,
+        () -> WaitForAsyncUtils.asyncFx(() -> launcher.getViewModel().updateAvailableProperty().get() != null).get());
     Assertions.assertThat(lookup("#quickstart").query().isVisible()).isTrue();
     Assertions.assertThat(lookup("#updateCard").query().isVisible()).isTrue();
     Assertions.assertThat(hint.isVisible()).isFalse();

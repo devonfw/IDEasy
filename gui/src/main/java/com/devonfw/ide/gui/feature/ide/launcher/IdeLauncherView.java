@@ -5,8 +5,6 @@ import java.text.MessageFormat;
 import java.time.Duration;
 import java.time.Instant;
 
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -80,7 +78,7 @@ public class IdeLauncherView extends TabView {
 
     this.quickstartTitle.textProperty().bind(this.viewModel.projectNameProperty().map(name -> format("launcher.quickstart", name)));
     this.recentCard.visibleProperty().bind(this.viewModel.recentIdeProperty().isNotNull());
-    this.updateHint.visibleProperty().bind(this.viewModel.updateAvailable());
+    this.updateHint.visibleProperty().bind(this.viewModel.updateAvailableProperty().isEqualTo(Boolean.TRUE));
     this.updateButton.disableProperty().bind(this.viewModel.updatingProperty());
     this.quickstart.visibleProperty().bind(this.viewModel.isIdeButtonsDisabledProperty().not());
     this.quickstart.managedProperty().bind(this.quickstart.visibleProperty());
@@ -92,16 +90,7 @@ public class IdeLauncherView extends TabView {
         this.recentName.setText(displayName(ide.name()));
         this.recentIcon.setImage(icon(ide.name()));
         this.recentIcon.setManaged(this.recentIcon.getImage() != null);
-        showLastUsed();
-      }
-    });
-    Timeline clock = new Timeline(new KeyFrame(javafx.util.Duration.minutes(1), _ -> showLastUsed()));
-    clock.setCycleCount(Timeline.INDEFINITE);
-    this.sceneProperty().addListener((_, _, scene) -> {
-      if (scene == null) {
-        clock.stop();
-      } else {
-        clock.play();
+        this.lastUsed.setText(formatLastUsed(ide.lastUsed()));
       }
     });
   }
@@ -117,21 +106,16 @@ public class IdeLauncherView extends TabView {
     return this.nlsService.getResourceBundle().containsKey(key) ? this.nlsService.get(key) : name;
   }
 
-  private void showLastUsed() {
-    RecentIde recent = this.viewModel.recentIdeProperty().get();
-    if (recent == null) {
-      return;
-    }
-    Duration age = Duration.between(recent.lastUsed(), Instant.now());
+  private String formatLastUsed(Instant lastLaunch) {
+    Duration age = Duration.between(lastLaunch, Instant.now());
     if (age.toMinutes() < 1) {
-      this.lastUsed.setText(this.nlsService.get("launcher.last_used.now"));
+      return this.nlsService.get("launcher.last_used.now");
     } else if (age.toHours() < 1) {
-      this.lastUsed.setText(format("launcher.last_used.minutes", age.toMinutes()));
+      return format("launcher.last_used.minutes", age.toMinutes());
     } else if (age.toDays() < 1) {
-      this.lastUsed.setText(format("launcher.last_used.hours", age.toHours()));
-    } else {
-      this.lastUsed.setText(format("launcher.last_used.days", age.toDays()));
+      return format("launcher.last_used.hours", age.toHours());
     }
+    return format("launcher.last_used.days", age.toDays());
   }
 
   private String format(String key, Object value) {

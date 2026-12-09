@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Properties;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
@@ -66,7 +67,7 @@ class IntellijTest extends AbstractIdeContextTest {
     //if tool already installed
     commandlet.install();
     assertThat(commandlet.getLastLaunchFile()).doesNotExist();
-    assertThat(this.context).logAtDebug().hasMessageContaining("Version 2023.3.3 of tool intellij is already installed");
+    assertThat(this.context).logAtDebug().hasMessage("Version 2023.3.3 of tool intellij is already installed");
   }
 
   /**
@@ -593,8 +594,10 @@ class IntellijTest extends AbstractIdeContextTest {
     commandlet.run();
 
     // assert
-    Path jdkTable = context.getWorkspacePath()
-        .resolve(".intellij")
+    Path jdkTable = context.getIdeHome()
+        .resolve(IdeContext.FOLDER_DOT_IDE)
+        .resolve("intellij")
+        .resolve(context.getWorkspaceName())
         .resolve("config")
         .resolve("options")
         .resolve("jdk.table.xml");
@@ -605,6 +608,10 @@ class IntellijTest extends AbstractIdeContextTest {
     assertThat(jdkTableContent).contains("<name value=\"process-engine\"/>");
     assertThat(jdkTableContent).contains("software/extra/java/client");
     assertThat(jdkTableContent).contains("software/extra/java/process-engine");
+
+    // regression guard (#1676/#2531): the extra SDKs must be imported into the out-of-workspace metadata config folder used for
+    // idea.config.path, and must NOT silently end up in the (now obsolete) in-workspace .intellij/config location
+    assertThat(context.getWorkspacePath().resolve(".intellij/config/options/jdk.table.xml")).doesNotExist();
   }
 
   /**
@@ -636,8 +643,10 @@ class IntellijTest extends AbstractIdeContextTest {
     commandlet.run();
 
     // assert
-    Path jdkTable = context.getWorkspacePath()
-        .resolve(".intellij")
+    Path jdkTable = context.getIdeHome()
+        .resolve(IdeContext.FOLDER_DOT_IDE)
+        .resolve("intellij")
+        .resolve(context.getWorkspaceName())
         .resolve("config")
         .resolve("options")
         .resolve("jdk.table.xml");
@@ -664,8 +673,10 @@ class IntellijTest extends AbstractIdeContextTest {
     commandlet.run();
 
     // assert
-    Path jdkTable = context.getWorkspacePath()
-        .resolve(".intellij")
+    Path jdkTable = context.getIdeHome()
+        .resolve(IdeContext.FOLDER_DOT_IDE)
+        .resolve("intellij")
+        .resolve(context.getWorkspaceName())
         .resolve("config")
         .resolve("options")
         .resolve("jdk.table.xml");
@@ -693,8 +704,10 @@ class IntellijTest extends AbstractIdeContextTest {
     commandlet.run();
 
     // assert
-    Path jdkTable = context.getWorkspacePath()
-        .resolve(".intellij")
+    Path jdkTable = context.getIdeHome()
+        .resolve(IdeContext.FOLDER_DOT_IDE)
+        .resolve("intellij")
+        .resolve(context.getWorkspaceName())
         .resolve("config")
         .resolve("options")
         .resolve("jdk.table.xml");
@@ -705,7 +718,8 @@ class IntellijTest extends AbstractIdeContextTest {
   }
 
   /**
-   * Tests if the environment variable {@code IDEA_PROPERTIES} is set to the path of the {@code idea.properties} file in the workspace.
+   * Tests if the environment variable {@code IDEA_PROPERTIES} is set to the path of the {@code idea.properties} file that IDEasy generates outside of the
+   * workspace (see #2531).
    */
   @Test
   void testSetEnvironmentSetsIdeaProperties() {
@@ -720,7 +734,69 @@ class IntellijTest extends AbstractIdeContextTest {
     commandlet.setEnvironment(environmentContext, installation, false);
 
     // assert
-    assertThat(environmentContext.set).containsEntry("IDEA_PROPERTIES", this.context.getWorkspacePath().resolve("idea.properties").toString());
+    Path ideaProperties = this.context.getIdeHome().resolve(IdeContext.FOLDER_DOT_IDE).resolve("intellij").resolve(this.context.getWorkspaceName())
+        .resolve("idea.properties");
+    assertThat(environmentContext.set).containsEntry("IDEA_PROPERTIES", ideaProperties.toString());
+  }
+
+  /**
+   * Tests that the JetBrains config template ({@code .intellij/config}) is merged into the out-of-workspace metadata folder
+   * ({@code $IDE_HOME/.ide/intellij/«workspace»/config}) instead of the workspace, and that the generated {@code idea.properties} {@code idea.config.path}
+   * points to the same location (see #2531).
+   */
+  @Test
+  void testConfigureWorkspaceMergesConfigTemplateOutOfWorkspace() {
+
+    // arrange
+    Intellij commandlet = this.context.getCommandletManager().getCommandlet(Intellij.class);
+    Path workspace = this.context.getWorkspacePath();
+    Path metadata = ideMetadata(this.context);
+    Path metadataConfig = metadata.resolve("config");
+
+    // act
+    commandlet.configureWorkspace();
+
+    // assert
+    // the config template is merged into the out-of-workspace metadata config folder (both the user-home artifact and the settings template)...
+    assertThat(metadataConfig.resolve("idea.key")).exists();
+    assertThat(metadataConfig.resolve("options").resolve("code.style.schemes.xml")).exists()
+        .content().contains("ideasyTestOption");
+    // ...and is no longer merged into the workspace
+    assertThat(workspace.resolve(".intellij")).doesNotExist();
+    // while the other templates (e.g. .idea) are still merged into the workspace
+    assertThat(workspace.resolve(".idea/foo.xml")).exists().content().contains("ideasy-fixture");
+    // the settings config template carries the merge namespace, so it must merge cleanly without a warning (see the merger's namespace check)
+    assertThat(this.context).logAtWarning().hasNoMessageContaining("XML merge namespace not found");
+    // the generated idea.properties is kept out of the workspace as well and points at the out-of-workspace config folder
+    assertThat(workspace.resolve("idea.properties")).doesNotExist();
+    Properties ideaProperties = this.context.getFileAccess().readProperties(metadata.resolve("idea.properties"));
+    assertThat(ideaProperties).containsEntry("idea.config.path", metadataConfig.toString().replace('\\', '/'));
+  }
+
+  /**
+   * Tests that the generated {@code idea.properties} points {@code idea.plugins.path} at the plugins folder of the installed version (see #1548), so it is
+   * consistent with the {@code -Didea.plugins.path} of the generated {@code .vmoptions} and the IDE still finds its plugins if no {@code .vmoptions} can be
+   * generated (see #2531).
+   */
+  @Test
+  void testConfigureWorkspaceGeneratesPluginsPathOfInstalledVersion() {
+
+    // arrange
+    Intellij commandlet = new Intellij(this.context);
+    commandlet.install(); // installs 2023.3.3, so the plugins go into plugins/intellij/2023.3
+
+    // act
+    commandlet.configureWorkspace();
+
+    // assert
+    Properties ideaProperties = this.context.getFileAccess().readProperties(ideMetadata(this.context).resolve("idea.properties"));
+    Path pluginsPath = this.context.getPluginsPath().resolve("intellij").resolve("2023.3");
+    assertThat(ideaProperties).containsEntry("idea.plugins.path", pluginsPath.toString().replace('\\', '/'));
+  }
+
+  private static Path ideMetadata(IdeContext context) {
+
+    return context.getIdeHome().resolve(IdeContext.FOLDER_DOT_IDE).resolve("intellij").resolve(context.getWorkspaceName());
   }
 
   private void checkInstallation(IdeTestContext context) {

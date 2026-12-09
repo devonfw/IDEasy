@@ -1,9 +1,14 @@
 package com.devonfw.tools.ide.tool.repository;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.devonfw.tools.ide.cache.CachedValue;
 import com.devonfw.tools.ide.context.IdeContext;
@@ -12,11 +17,17 @@ import com.devonfw.tools.ide.tool.mvn.MvnRepository;
 import com.devonfw.tools.ide.tool.npm.NpmRepository;
 import com.devonfw.tools.ide.url.model.file.UrlDownloadFileMetadata;
 import com.devonfw.tools.ide.version.VersionIdentifier;
+import com.devonfw.tools.ide.version.VersionParseMode;
 
 /**
  * Extends {@link AbstractToolRepository} for artifact repository like {@link MvnRepository} or {@link NpmRepository}.
+ *
+ * @param <A> type of the {@link SoftwareArtifact}.
+ * @param <M> type of the {@link UrlDownloadFileMetadata}.
  */
 public abstract class ArtifactToolRepository<A extends SoftwareArtifact, M extends UrlDownloadFileMetadata> extends AbstractToolRepository {
+
+  private static final Logger LOG = LoggerFactory.getLogger(ArtifactToolRepository.class);
 
   private final Map<A, CachedValue<List<VersionIdentifier>>> versionCache;
 
@@ -67,6 +78,35 @@ public abstract class ArtifactToolRepository<A extends SoftwareArtifact, M exten
    * @return the list of {@link VersionIdentifier}s sorted in descending order.
    */
   protected abstract List<VersionIdentifier> fetchVersions(A artifact);
+
+  /**
+   * @param versionNames the {@link Collection} with the versions as {@link String}.
+   * @param artifact the owning {@link SoftwareArtifact}.
+   * @return the {@link List} of parsed {@link VersionIdentifier}.
+   */
+  protected List<VersionIdentifier> parseVersions(Collection<String> versionNames, A artifact) {
+
+    List<VersionIdentifier> versions = new ArrayList<>(versionNames.size());
+    for (String versionName : versionNames) {
+      parseVersion(versionName, artifact, versions);
+    }
+    return versions;
+  }
+
+  /**
+   * @param versionName the versions as {@link String}.
+   * @param artifact the owning {@link SoftwareArtifact}.
+   */
+  protected void parseVersion(String versionName, A artifact, Collection<VersionIdentifier> versions) {
+
+    VersionParseMode mode = artifact.getVersionParseMode();
+    VersionIdentifier version = VersionIdentifier.ofOptional(versionName, mode);
+    if (version != null) {
+      versions.add(version);
+    } else {
+      LOG.warn("Skipping invalid version '{}' for package '{}': could not be parsed to a version", versionName, artifact);
+    }
+  }
 
   @Override
   protected M getMetadata(String tool, String edition, VersionIdentifier version, AbstractToolCommandlet toolCommandlet) {
