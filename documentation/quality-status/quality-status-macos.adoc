@@ -22,7 +22,7 @@ link:quality-status.adoc[Back to overview]
 [%header, cols="^1,7"]
 |===
 | Issue | Summary
-2+^| *11-30 days*
+2+^| *31-60 days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2779[#2779]
 | macOS GUI Dock icon is oversized and misaligned with other application icons
