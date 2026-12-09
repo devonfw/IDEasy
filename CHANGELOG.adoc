@@ -2,21 +2,15 @@
 
 This file documents all notable changes to https://github.com/devonfw/IDEasy[IDEasy].
 
-== 2026.12.002
-
-Release with new features and bugfixes:
-
-* https://github.com/devonfw/IDEasy/issues/2273[#2273]: Integrate Git as global tool
-
-The full list of changes for this release can be found in https://github.com/devonfw/IDEasy/milestone/54?closed=1[milestone 2026.12.002].
-
 == 2026.12.001
 
 ATTENTION: For issue #2531 you need to run `ide upgrade` followed by `ide update` before you (re)start your JetBrains IDE in order to properly migrate your configurations.
 
 Release with new features and bugfixes:
 
-* https://github.com/devonfw/IDEasy/issues/2531[#2531]: JetBrains IDEs: Metadata is now stored outside of workspace. IDEasy now dynamically generates the IDE's .properties configuration file dynamically on each startup and a properties file from the settings repository is ignored from now on.
+* https://github.com/devonfw/IDEasy/issues/2273[#2273]: Integrate Git as global tool
+* https://github.com/devonfw/IDEasy/issues/2531[#2531]: JetBrains IDEs: Metadata is now stored outside of workspace.
+IDEasy now dynamically generates the IDE's .properties configuration file dynamically on each startup and a properties file from the settings repository is ignored from now on.
 * https://github.com/devonfw/IDEasy/issues/2513[#2513]: Add commandlet for Ansible (ansible / ansible-playbook)
 * https://github.com/devonfw/IDEasy/issues/854[#854]: Fix Rancher Desktop path
 * https://github.com/devonfw/IDEasy/issues/1548[#1548]: Fix Windows file locking error on update with plugins by installing plugins per IDE version
