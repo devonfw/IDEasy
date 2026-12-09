@@ -81,6 +81,8 @@ The pip repository provides automatic version discovery via its JSON API.
 
 == Create a Commandlet for the new tool
 
+IMPORTANT: UrlUpdater-first rule: if the new tool requires a UrlUpdater, the UrlUpdater PR must be implemented and merged *before* the commandlet PR is created. This keeps the PRs small and makes the commandlet end-to-end testable, because the versions it installs must already be available in the `ide-urls` repository. See the discussion in https://github.com/devonfw/IDEasy/pull/2595#issuecomment-7109727429[PR #2595] for the rationale.
+
 After merging the changes for the created UrlUpdater (if needed), you can check in https://github.com/devonfw/ide-urls if the new tool versions have been discovered and added to the `ide-urls` repository.
 
 Then you can proceed to create the Commandlet for the new tool:
