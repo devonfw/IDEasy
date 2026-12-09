@@ -10,8 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
-import com.devonfw.tools.ide.tool.git.Git;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
