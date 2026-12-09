@@ -121,6 +121,12 @@ public class IdeasyCommandlet extends MvnBasedLocalToolCommandlet {
   }
 
   @Override
+  public boolean isInternal() {
+
+    return true;
+  }
+
+  @Override
   protected EditionAndVersion computeInstalledEditionAndVersion() {
 
     return new EditionAndVersion(this.tool, IdeVersion.getVersionIdentifier());

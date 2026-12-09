@@ -1,6 +1,7 @@
 package com.devonfw.tools.ide.tool.pip;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.json.JsonMapping;
@@ -25,6 +26,12 @@ public class PipRepository extends ArtifactToolRepository<PipArtifact, PipArtifa
   public static final String ID = "pip";
 
   /**
+   * PEP 440 pre-release suffixes ({@code aN}, {@code bN}, {@code rcN}, {@code devN}) preceded by a digit or a dot (e.g. "12.0.0b1", "1.0.dev5"), so
+   * pre-releases are not accidentally resolved as latest version.
+   */
+  private static final Pattern PRE_RELEASE = Pattern.compile("(?:\\d|\\.)(?:a|b|rc|dev)\\d*$");
+
+  /**
    * The constructor.
    *
    * @param context the {@link IdeContext}.
@@ -47,7 +54,7 @@ public class PipRepository extends ArtifactToolRepository<PipArtifact, PipArtifa
       if (version == null) {
         version = VersionIdentifier.LATEST;
       }
-      return new PipArtifact(name, version.toString());
+      return new PipArtifact(name, version.toString(), toolCommandlet.getVersionParseMode());
     }
     throw new UnsupportedOperationException("Tool '" + tool + "' is not supported by pip repository.");
   }
@@ -59,7 +66,7 @@ public class PipRepository extends ArtifactToolRepository<PipArtifact, PipArtifa
     String json = this.context.getFileAccess().download(url);
     try {
       PypiObject pypiObject = MAPPER.readValue(json, PypiObject.class);
-      return pypiObject.releases();
+      return parseVersions(pypiObject.releases(), artifact);
     } catch (JsonProcessingException e) {
       throw new RuntimeException("Failed to process JSON from " + url, e);
     }
