@@ -68,6 +68,7 @@ public class ToolConfigViewModel extends TabViewModel {
     this.invalidTools.clear();
     this.editionsLoaded.set(false);
     this.saved.set(false);
+    setModified(false);
     if (this.context == null) {
       this.tools.clear();
       return;
@@ -120,6 +121,7 @@ public class ToolConfigViewModel extends TabViewModel {
     if (!Objects.equals(normalizedVersion, tool.getConfiguredVersion())) {
       tool.setConfiguredVersion(normalizedVersion);
       this.saved.set(false);
+      setModified(true);
     }
     if (tool.getAvailableVersions() != null) {
       validate(tool);
@@ -148,6 +150,7 @@ public class ToolConfigViewModel extends TabViewModel {
     if (!Objects.equals(edition, tool.getConfiguredEdition())) {
       tool.setConfiguredEdition(edition);
       this.saved.set(false);
+      setModified(true);
     }
     loadVersions(tool, () -> {
       validate(tool);
@@ -166,6 +169,7 @@ public class ToolConfigViewModel extends TabViewModel {
     if (tool.isEnabled() != enabled) {
       tool.setEnabled(enabled);
       this.saved.set(false);
+      setModified(true);
     }
   }
 
@@ -194,6 +198,7 @@ public class ToolConfigViewModel extends TabViewModel {
 
     this.toolConfigurationService.applyAndSave(this.tools, this.context);
     this.saved.set(true);
+    setModified(false);
   }
 
   /**
