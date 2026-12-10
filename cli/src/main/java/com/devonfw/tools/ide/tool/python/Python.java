@@ -192,7 +192,6 @@ public class Python extends AbstractLocalToolCommandlet {
       // running in global mode (no project) - there is no per-project virtual environment to point to
       return;
     }
-    // do NOT export UV_PROJECT_ENVIRONMENT: pointing uv at the IDEasy-managed venv breaks uv projects, see #2701 and #2972
     environmentContext.withEnvVar("VIRTUAL_ENV", venvPath.toString());
     environmentContext.withPathEntry(venvPath.resolve("bin"));
   }
