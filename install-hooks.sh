@@ -33,20 +33,18 @@ blue "Installing IDEasy git hooks (repo-local, via core.hooksPath)..."
 # Repo-local config only (no --global): affects just this clone.
 git config core.hooksPath "$HOOKS_DIR"
 
-# Ensure hook scripts are executable (relevant on macOS/Linux; harmless on Windows).
-chmod +x "$HOOKS_DIR"/* 2>/dev/null || true
+# Ensure the hooks are executable (relevant on macOS/Linux; harmless on Windows).
+chmod +x "$HOOKS_DIR/pre-commit" "$HOOKS_DIR/commit-msg" "$HOOKS_DIR/pre-push"
 
 green "Done. core.hooksPath -> $(git config --local core.hooksPath)"
 echo ""
-echo "Active hooks:"
-for h in "$HOOKS_DIR"/*; do
-  case "$h" in
-    *.md|*README*) : ;;                       # skip documentation
-    *) [ -f "$h" ] && echo "  - $(basename "$h")" ;;
-  esac
-done
+echo "Active hooks: pre-commit, commit-msg, pre-push"
 echo ""
-echo "The pre-commit hook runs 'mvn verify' before each commit."
-echo "  Skip once:             git commit --no-verify"
-echo "  Also run format/lint:  IDEASY_HARNESS=1 git commit ..."
+echo "The pre-push hook checks committed revisions in disposable local clones."
+echo "Commit hooks check the author identity and commit message without running QA."
+echo "  Full QA + commit:        bash commit.sh -m 'message'"
+echo "  Format + lint + commit:  bash commit.sh --quick -m 'message'"
+echo "  Run QA directly:        bash check.sh"
+echo "  Auto-fix + QA:          bash check.sh --fix"
+echo "  Skip one push:          git push --no-verify"
 echo "  Uninstall:             git config --unset core.hooksPath"

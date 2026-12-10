@@ -1,0 +1,60 @@
+= IDEasy Git Hooks
+
+Here you find the link:../documentation/contributing/git-hooks.adoc[git hooks] and related quality check scripts.
+
+IDEasy separates three operations:
+
+* *Ordinary commits*: `git commit` checks the author identity and final commit message for prohibited AI authorship, without running Maven.
+Intermediate work and resolved conflicts can be committed quickly.
+* *Optional commit wrapper*: `bash commit.sh -m "#1234: Describe the change"` formats and lints the staged changes, then runs the build and tests before committing.
+Add `--quick` to skip the build and tests.
+* *Pre-push enforcement*: `git push` checks formatting, changed-file Checkstyle, and the Maven build/tests before publishing.
+Several local commits therefore require only one full QA run for their final revision.
+Trusted upstream revisions pushed to `main` skip QA.
+
+Standalone checks are also available without committing or pushing.
+
+== Install (required, once per clone)
+
+From the repository root (Git Bash on Windows):
+
+[source,bash]
+----
+./install-hooks.sh
+----
+
+This sets `core.hooksPath` to this directory *for the current clone only* (repo-local git config — it never touches your global config and cannot interfere with other repositories).
+
+Uninstall with `git config --unset core.hooksPath`.
+
+Existing clones using this directory should rerun the installer after updating to make all hooks executable.
+
+== Standalone checks
+
+No hook installation, commit, or push is needed:
+
+[source,bash]
+----
+bash check.sh                  # Format check, changed-file lint, build and tests
+bash check.sh --fix            # Apply formatting fixes, then lint/build/test
+bash check.sh --quick          # Format check and lint only
+bash check.sh --base HEAD      # Limit formatting/lint to local tracked changes
+bash check.sh --all            # All Java files; also works in a source archive without Git
+----
+
+By default, standalone checks run directly in the script's source directory, including tracked uncommitted edits and using that directory's `target` outputs.
+They are intentionally not isolated.
+`--directory DIR` selects another source directory. `--base REF` overrides the default
+`origin/main` ratchet; `--all` disables it and can report legacy violations.
+
+== Isolation and portability
+
+The commit wrapper and push hook use temporary `git clone --shared --no-checkout` clones.
+They share Git objects locally (no network access), but have their own index, working directory, and Maven output directories.
+Unstaged/untracked files and existing `target` directories are not copied.
+No stash, checkout, or reset is performed in the original clone.
+Temporary directories are removed on success, failure, or interruption.
+The normal Maven dependency cache is still shared.
+Isolating build outputs also avoids interference with IDE builds or Windows file locks.
+
+Run regression tests with `bash git-hooks/test-harness.sh`; they use temporary Git repositories and a fake Maven runner, so no JDK or Maven downloads are needed.

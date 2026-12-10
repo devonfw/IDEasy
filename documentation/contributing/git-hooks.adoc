@@ -1,0 +1,44 @@
+:toc:
+toc::[]
+
+== Git Hooks
+
+State-of-the-art version control systems (such as https://git-scm.org[Git]) support hooks as custom scripts to be executed on specific events.
+Such hooks can run at client side on the computer of the developer or at server side on the machine hosting the version control repository.
+In this context we are talking only about client side hooks as a harness for code quality.
+On the server side common tools like GitHub, GitLab, BitBucket with their own or external CI/CD have been established to run such checks.
+A git hook is such a script that gets triggered in case of a specific git operation (e.g. commit or push) and if it fails (exit code is not zero), the entire operation fails and will be rejected.
+This allows to add custom quality checks so developers and AI agents cannot fully integrate changes into your code without satisfying the necessary checks.
+It can also be seen as an API to give feedback if a change is acceptable or bad.
+This way if you use sub-agents for AI coding, the AI will not be able to complete its job until the script succeeded and your basic harness of code-quality is satisfied.
+
+=== Best practices
+
+Please consider the following aspects and best-practices:
+
+* **reliability:** A hook script has to be carefully tested and needs to run reliable.
+* **performance:** A hook script should not take too long.
+Otherwise, developers will get annoyed and disable the hooks.
+* **isolation:** If you implement a hook script, consider proper isolation.
+If you directly trigger builds in the developers clone directories, this will easily collide with parallel running builds triggered by the developer or his AI agents (so one build deletes or overrides files of the other).
+This will again violate **reliability**.
+* **usability:** Think about the end-to-end usage first: E.g. you may want to add build checks in the `pre-push` hook script.
+Now a user is trying to sync the `main` branch of his fork locally by pulling from upstream and pushing.
+These changes are already trusted and do not need to trigger a build that may take minutes or even longer causing frustration in your team otherwise.
+
+As a result you need to have expertise before implementing such hooks:
+
+* Be careful implementing `pre-commit` hook scripts that change what is being committed.
+You also need to stage the changes and could accidentally include unstaged local changes into the commit causing evil effects and confusion (see **isolation**).
+* Carefully consider what to put into hook scripts and what you better provide as separate scripts.
+A hook script is always executed when activated.
+Providing checks as separate script so developers can decide when to run can be more reasonable especially for long-running checks.
+
+NOTE: Even when hooks are activated, the developer can still bypass them using `--no-verify` option or entirely remove them.
+If a script is failing it is not the end of the world, but you developer-team may lose trust in the hooks.
+
+=== Example
+
+As an example simply have a look at the https://github.com/devonfw/IDEasy/tree/main/git-hooks[Git hooks] from this IDEasy project.
+To activate them in your clone, run `./install-hooks.sh` once.
+As we are committed to collaborative Open-Source software development and making the world a better place, you are more than invited to copy & paste this commit hook script to your own project (even without explicit attribution).
