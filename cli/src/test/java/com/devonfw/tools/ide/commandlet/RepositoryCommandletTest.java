@@ -80,7 +80,7 @@ class RepositoryCommandletTest extends AbstractIdeContextTest {
 
     // arrange
     IdeTestContext context = newContext(IdeContext.FOLDER_REPOSITORY);
-    context.setGitContext(new GitContextImplMock(context, repositorySource));
+    context.setGitContext(new FixtureGitContextMock(context, repositorySource));
     Properties properties = createDefaultProperties();
     properties.setProperty("active", "true");
     RepositoryCommandlet rc = context.getCommandletManager().getCommandlet(RepositoryCommandlet.class);
