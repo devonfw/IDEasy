@@ -22,7 +22,8 @@ public abstract class AbstractUrlModelTest extends Assertions {
    */
   protected UrlRepository newRepo() {
 
-    return UrlRepository.load(URLS_PATH);
+    AbstractIdeTestContext context = new IdeTestContext();
+    return UrlRepository.load(URLS_PATH, context);
   }
 
   /**
