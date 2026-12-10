@@ -70,6 +70,7 @@ import com.devonfw.tools.ide.tool.npm.Npm;
 import com.devonfw.tools.ide.tool.obsidian.Obsidian;
 import com.devonfw.tools.ide.tool.oc.Oc;
 import com.devonfw.tools.ide.tool.ollama.Ollama;
+import com.devonfw.tools.ide.tool.pandoc.Pandoc;
 import com.devonfw.tools.ide.tool.pgadmin.PgAdmin;
 import com.devonfw.tools.ide.tool.pip.Pip;
 import com.devonfw.tools.ide.tool.pycharm.Pycharm;
@@ -180,6 +181,7 @@ public class CommandletManagerImpl implements CommandletManager {
     add(new Obsidian(context));
     add(new Oc(context));
     add(new Ollama(context));
+    add(new Pandoc(context));
     add(new PgAdmin(context));
     add(new Pip(context));
     add(new Pycharm(context));
