@@ -44,7 +44,7 @@ class GithubUrlReleaseUpdaterTest {
   }
 
   /**
-   * When {@link GithubUrlReleaseUpdater#acceptPreReleases()} is {@code true}, pre-releases are kept alongside stable releases.
+   * When {@link GithubUrlReleaseUpdater#acceptGithubPreReleases()} is {@code true}, pre-releases are kept alongside stable releases.
    */
   @Test
   void testGetVersionItemsKeepsPreReleasesWhenOptedIn() {
@@ -130,7 +130,7 @@ class GithubUrlReleaseUpdaterTest {
   private static final class AcceptPreReleasesUpdater extends GithubTestUpdater {
 
     @Override
-    protected boolean acceptPreReleases() {
+    protected boolean acceptGithubPreReleases() {
 
       return true;
     }

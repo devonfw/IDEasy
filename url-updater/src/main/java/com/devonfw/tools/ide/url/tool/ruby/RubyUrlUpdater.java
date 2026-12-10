@@ -73,7 +73,7 @@ public class RubyUrlUpdater extends GithubUrlReleaseUpdater {
    *     pre-release filter inherited from {@link GithubUrlReleaseUpdater}.
    */
   @Override
-  protected boolean acceptPreReleases() {
+  protected boolean acceptGithubPreReleases() {
 
     return true;
   }

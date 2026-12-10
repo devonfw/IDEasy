@@ -56,7 +56,7 @@ public class MvndUrlUpdater extends GithubUrlReleaseUpdater {
   }
 
   @Override
-  protected boolean acceptPreReleases() {
+  protected boolean acceptGithubPreReleases() {
 
     return true;
   }
