@@ -1,7 +1,9 @@
 package com.devonfw.tools.ide.commandlet.check;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import com.devonfw.tools.ide.context.IdeContext;
 
@@ -14,13 +16,17 @@ public class MissingGitignoreIssue extends CheckIssue {
   /** The file name of the git-ignore file. */
   public static final String GITIGNORE = ".gitignore";
 
+  private final Set<String> additionalPatterns;
+
   /**
    * The constructor.
    *
    * @param repositoryRoot the {@link Path} to the (missing) {@code .gitignore} file in the repository root.
+   * @param additionalPatterns additional patterns recommended for detected ecosystems.
    */
-  public MissingGitignoreIssue(Path repositoryRoot) {
+  public MissingGitignoreIssue(Path repositoryRoot, Set<String> additionalPatterns) {
     super(repositoryRoot.resolve(GITIGNORE), "No " + GITIGNORE + " found in repository root.");
+    this.additionalPatterns = Set.copyOf(additionalPatterns);
   }
 
   @Override
@@ -31,7 +37,9 @@ public class MissingGitignoreIssue extends CheckIssue {
   @Override
   public boolean fix(IdeContext context) {
 
-    context.getFileAccess().writeFileLines(List.of(".*", "!" + GITIGNORE), getPath());
+    List<String> lines = new ArrayList<>(List.of(".*", "!" + GITIGNORE));
+    lines.addAll(this.additionalPatterns);
+    context.getFileAccess().writeFileLines(lines, getPath());
     return true;
   }
 }

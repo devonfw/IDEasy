@@ -10,6 +10,7 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -19,6 +20,8 @@ import org.slf4j.LoggerFactory;
 
 import com.devonfw.tools.ide.cli.CliException;
 import com.devonfw.tools.ide.commandlet.AbstractCommandlet;
+import com.devonfw.tools.ide.commandlet.check.ecosystem.Ecosystem;
+import com.devonfw.tools.ide.commandlet.check.ecosystem.EcosystemDetector;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.git.GitContext;
 import com.devonfw.tools.ide.log.IdeLogLevel;
@@ -82,6 +85,7 @@ public class CheckCommandlet extends AbstractCommandlet {
     checkGitIgnore(path, issues);
   }
 
+
   /**
    * Checks the given repository root.
    *
@@ -91,7 +95,13 @@ public class CheckCommandlet extends AbstractCommandlet {
   public void checkRepository(Path repositoryRoot, boolean failIfIssues) {
 
     List<CheckIssue> issues = new ArrayList<>();
-    checkRepository(repositoryRoot, issues);
+    Set<Ecosystem> ecosystems = EcosystemDetector.detect(repositoryRoot, this.context.getFileAccess());
+    Set<String> patterns = new HashSet<>();
+    for (Ecosystem ecosystem : ecosystems) {
+      LOG.info("Detected ecosystem {}.", ecosystem.getName());
+      patterns.addAll(ecosystem.getGitignorePatterns());
+    }
+    checkGitIgnore(repositoryRoot, patterns, issues);
     report(issues, failIfIssues);
   }
 
@@ -112,7 +122,7 @@ public class CheckCommandlet extends AbstractCommandlet {
         return;
       }
       LOG.info("Found repository root at {}.", repositoryRoot);
-      checkRepository(repositoryRoot, issues);
+      checkRepository(repositoryRoot, true);
     }
     report(issues, true);
   }
@@ -187,11 +197,13 @@ public class CheckCommandlet extends AbstractCommandlet {
     return this.context.getGitContext().isGitRepo(dir);
   }
 
-  private void checkGitIgnore(Path repositoryRoot, List<CheckIssue> issues) {
+
+
+  private void checkGitIgnore(Path repositoryRoot, Set<String> ecosystemPatterns, List<CheckIssue> issues) {
 
     Path gitignore = repositoryRoot.resolve(MissingGitignoreIssue.GITIGNORE);
     if (!context.getFileAccess().isFile(gitignore)) {
-      issues.add(new MissingGitignoreIssue(repositoryRoot));
+      issues.add(new MissingGitignoreIssue(repositoryRoot, ecosystemPatterns));
       return;
     }
 
@@ -205,6 +217,11 @@ public class CheckCommandlet extends AbstractCommandlet {
 
     if (!containsRule(lines, RULE_UNIGNORE_GITIGNORE)) {
       issues.add(new MissingGitignoreRuleIssue(gitignore, RULE_UNIGNORE_GITIGNORE));
+    }
+    for (String pattern : ecosystemPatterns) {
+      if (!containsRule(lines, pattern)) {
+        issues.add(new MissingGitignoreRuleIssue(gitignore, pattern));
+      }
     }
   }
 
