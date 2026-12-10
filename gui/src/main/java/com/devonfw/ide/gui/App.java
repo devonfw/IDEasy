@@ -20,7 +20,6 @@ import com.devonfw.ide.gui.core.context.GuiStateManager;
 import com.devonfw.ide.gui.core.mainwindow.MainWindowView;
 import com.devonfw.ide.gui.core.mainwindow.MainWindowViewModel;
 import com.devonfw.ide.gui.core.modal.IdeDialog;
-import com.devonfw.ide.gui.core.progress.taskbar.TaskbarProgress;
 import com.devonfw.ide.gui.core.progress.taskbar.TaskbarProgressUpdater;
 import com.devonfw.tools.ide.os.SystemInfoImpl;
 import com.devonfw.tools.ide.version.IdeVersion;
