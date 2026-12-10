@@ -114,11 +114,12 @@ class AndroidStudioTest extends AbstractIdeContextTest {
             -XX:ReservedCodeCacheSize=256m
             -ea
             -Dsun.io.useCanonCaches=true
-            """);
+            -Didea.plugins.path=""" + context.getPluginsPath().resolve("android-studio").resolve("2024.1").toAbsolutePath());
   }
 
   /**
-   * Tests if the environment variable {@code STUDIO_PROPERTIES} is set to the path of the {@code studio.properties} file in the workspace.
+   * Tests if the environment variable {@code STUDIO_PROPERTIES} is set to the path of the {@code studio.properties} file that IDEasy generates outside of the
+   * workspace (see #2531).
    */
   @Test
   void testSetEnvironmentSetsStudioProperties() {
@@ -133,7 +134,9 @@ class AndroidStudioTest extends AbstractIdeContextTest {
     commandlet.setEnvironment(environmentContext, installation, false);
 
     // assert
-    assertThat(environmentContext.set).containsEntry("STUDIO_PROPERTIES", this.context.getWorkspacePath().resolve("studio.properties").toString());
+    Path studioProperties = this.context.getIdeHome().resolve(IdeContext.FOLDER_DOT_IDE).resolve("android-studio").resolve(this.context.getWorkspaceName())
+        .resolve("studio.properties");
+    assertThat(environmentContext.set).containsEntry("STUDIO_PROPERTIES", studioProperties.toString());
   }
 
   private void checkInstallation(IdeTestContext context) {
@@ -142,7 +145,7 @@ class AndroidStudioTest extends AbstractIdeContextTest {
     assertThat(commandlet.getInstalledVersion().toString()).isEqualTo("2024.1.1.1");
     assertThat(context).log().hasEntries(new IdeLogEntry(IdeLogLevel.SUCCESS, "Successfully ended step 'Install plugin MockedPlugin (1/1)'.", true), //
         new IdeLogEntry(IdeLogLevel.SUCCESS, "Successfully installed android-studio in version 2024.1.1.1", true));
-    assertThat(context.getPluginsPath().resolve("android-studio").resolve("mockedPlugin").resolve("dev").resolve("MockedClass.class")).exists();
+    assertThat(commandlet.getPluginsInstallationPath().resolve("mockedPlugin").resolve("dev").resolve("MockedClass.class")).exists();
   }
 
   private void setupMockedPlugin(WireMockRuntimeInfo wmRuntimeInfo) throws IOException {
