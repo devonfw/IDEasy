@@ -7,6 +7,7 @@ source "$SCRIPT_DIR/git-hooks/harness.sh"
 # Only accept options that cannot add unstaged files or change the selected paths.
 ARGS=()
 CHECK_ARGS=(--fix)
+ALLOW_UNCHANGED=false
 while (($#)); do
   case "$1" in
     -m|--message|-F|--file)
@@ -14,7 +15,10 @@ while (($#)); do
       ARGS+=("$1" "$2")
       shift ;;
     --quick) CHECK_ARGS+=(--quick) ;;
-    --message=*|--file=*|--amend|--no-edit|-e|--edit|-s|--signoff|-v|--verbose|-q|--quiet|--allow-empty)
+    --amend|--allow-empty)
+      ALLOW_UNCHANGED=true
+      ARGS+=("$1") ;;
+    --message=*|--file=*|--no-edit|-e|--edit|-s|--signoff|-v|--verbose|-q|--quiet)
       ARGS+=("$1") ;;
     -h|--help)
       echo "Usage: bash commit.sh [--quick] [-m MESSAGE | -F FILE] [--amend] [--no-edit]"
@@ -31,6 +35,17 @@ harness_init
 TREE=$(git write-tree) || harness_fail "Resolve conflicts before using the commit wrapper."
 HEAD_BEFORE=$(git rev-parse --verify HEAD 2>/dev/null || :)
 BRANCH_BEFORE=$(git symbolic-ref -q HEAD || :)
+if [[ -n $HEAD_BEFORE ]]; then
+  HEAD_TREE=$(git rev-parse --verify "$HEAD_BEFORE^{tree}") \
+    || harness_fail "Cannot resolve the current commit's tree."
+else
+  HEAD_TREE=$(git hash-object -t tree --stdin </dev/null) \
+    || harness_fail "Cannot determine the empty tree."
+fi
+MERGE_HEAD=$(git rev-parse --git-path MERGE_HEAD) || harness_fail "Cannot locate merge state."
+if [[ $TREE == "$HEAD_TREE" && ! -f $MERGE_HEAD ]] && ! $ALLOW_UNCHANGED; then
+  harness_fail "Nothing staged to commit. Stage changes or use --allow-empty."
+fi
 harness_snapshot "$HEAD_BEFORE" "$TREE"
 BASE_ARGS=(--base HEAD)
 if [[ -z $HEAD_BEFORE ]]; then BASE_ARGS=(--all); fi

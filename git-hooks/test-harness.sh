@@ -83,6 +83,42 @@ BASE=$(git rev-parse HEAD)
 git update-ref refs/remotes/origin/main "$BASE"
 bash install-hooks.sh >"$TEST_DIR/install.log"
 
+expect_failure bash commit.sh -m nothing-staged
+grep -qi 'nothing staged' "$TEST_DIR/failure.log" || fail "No staged changes were not reported."
+[[ ! -s $QA_LOG ]] || fail "The wrapper ran QA with nothing staged."
+if compgen -G "$TMPDIR/ideasy-qa.*" >/dev/null; then fail "A snapshot was left behind."; fi
+echo "unstaged" >>cli/src/main/java/example/Example.java
+expect_failure bash commit.sh --quick -m unstaged-only
+grep -qi 'nothing staged' "$TEST_DIR/failure.log" || fail "Unstaged-only changes were not reported."
+[[ ! -s $QA_LOG ]] || fail "The wrapper ran QA for unstaged-only changes."
+git restore -- cli/src/main/java/example/Example.java
+
+bash commit.sh --quick --amend --no-edit >"$TEST_DIR/empty-amend.log" 2>&1 \
+  || fail "An amendment without staged changes was rejected."
+bash commit.sh --quick --allow-empty -m empty >"$TEST_DIR/empty-commit.log" 2>&1 \
+  || fail "An explicitly empty commit was rejected."
+MERGE_PARENT=$(git rev-parse HEAD)
+MERGE_OTHER=$(printf 'other branch\n' | git commit-tree "$MERGE_PARENT^{tree}" -p "$MERGE_PARENT")
+git update-ref refs/heads/empty-merge-test "$MERGE_OTHER"
+git merge --no-ff --no-commit empty-merge-test >"$TEST_DIR/merge.log" 2>&1
+bash commit.sh --quick -m merge >>"$TEST_DIR/merge.log" 2>&1 \
+  || fail "A merge without staged tree changes was rejected."
+[[ $(git rev-parse HEAD^2) == "$MERGE_OTHER" ]] || fail "The merge did not create both parents."
+BASE=$(git rev-parse HEAD)
+git update-ref refs/remotes/origin/main "$BASE"
+: >"$QA_LOG"
+echo "PASS: empty index fails fast, while amend, allow-empty and merge remain supported"
+
+EMPTY_REPO="$TEST_DIR/empty repo"
+git init -q -b main "$EMPTY_REPO"
+(
+  cd "$EMPTY_REPO"
+  expect_failure bash "$PROJECT/commit.sh" -m empty-initial
+  grep -qi 'nothing staged' "$TEST_DIR/failure.log" || fail "Empty initial commit was not reported."
+  [[ ! -s $QA_LOG ]] || fail "The wrapper ran QA for an empty initial commit."
+)
+echo "PASS: an empty initial commit fails before QA"
+
 echo identity-test >notes.txt
 git add notes.txt
 expect_failure git -c user.name=Copilot commit -qm rejected-identity

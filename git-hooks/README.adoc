@@ -8,6 +8,7 @@ IDEasy separates three operations:
 Intermediate work and resolved conflicts can be committed quickly.
 * *Optional commit wrapper*: `bash commit.sh -m "#1234: Describe the change"` formats and lints the staged changes, then runs the build and tests before committing.
 Add `--quick` to skip the build and tests.
+When nothing is staged, it stops before running checks, except for amendments, merge commits, and commits explicitly requested with `--allow-empty`.
 * *Pre-push enforcement*: `git push` checks formatting, changed-file Checkstyle, and the Maven build/tests before publishing.
 Several local commits therefore require only one full QA run for their final revision.
 Trusted upstream revisions pushed to `main` skip QA.
