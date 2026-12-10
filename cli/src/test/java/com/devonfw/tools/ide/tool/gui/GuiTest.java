@@ -170,6 +170,23 @@ class GuiTest extends AbstractIdeContextTest {
     assertThat(args).doesNotContain("-o");
   }
 
+  /**
+   * Verifies the GUI is launched asynchronously and is not destroyed when the launching Maven JVM shuts down (issue #2946): with
+   * {@code exec.asyncDestroyOnShutdown} left at its default {@code true}, the exec plugin kills the GUI in a shutdown hook as soon as Maven exits.
+   */
+  @Test
+  void testBuildMvnArgsKeepsGuiAliveAfterMavenExits() {
+
+    // arrange
+    Path installationPath = this.tempDir;
+
+    // act
+    List<String> args = Gui.buildMvnArgs(installationPath, installationPath.resolve("gui/pom.xml"), "java", Optional.empty());
+
+    // assert
+    assertThat(args).contains("-Dexec.async=true", "-Dexec.asyncDestroyOnShutdown=false");
+  }
+
   @Test
   void testBuildMvnArgsUsesGivenExecutable() {
 

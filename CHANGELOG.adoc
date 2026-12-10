@@ -10,6 +10,7 @@ Release with new features and bugfixes:
 
 * https://github.com/devonfw/IDEasy/issues/2531[#2531]: JetBrains IDEs: Metadata is now stored outside of workspace. IDEasy now dynamically generates the IDE's .properties configuration file dynamically on each startup and a properties file from the settings repository is ignored from now on.
 * https://github.com/devonfw/IDEasy/issues/2513[#2513]: Add commandlet for Ansible (ansible / ansible-playbook)
+* https://github.com/devonfw/IDEasy/issues/2946[#2946]: `ide gui` silently fails to open the GUI because the exec plugin kills it when Maven exits
 * https://github.com/devonfw/IDEasy/issues/854[#854]: Fix Rancher Desktop path
 * https://github.com/devonfw/IDEasy/issues/1548[#1548]: Fix Windows file locking error on update with plugins by installing plugins per IDE version
 * https://github.com/devonfw/IDEasy/issues/2881[#2881]: Isolate Corepack from the Corepack bundled with Node
