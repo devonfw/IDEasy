@@ -29,9 +29,9 @@ public class CoalescingFxRunner {
 
   /**
    * @param action the action to run.
-   * @param fxExecutor the {@link Executor} to run the action with (for testing without a JavaFX toolkit).
+   * @param fxExecutor the {@link Executor} to run the action with (e.g. for testing without a JavaFX toolkit).
    */
-  CoalescingFxRunner(Runnable action, Executor fxExecutor) {
+  public CoalescingFxRunner(Runnable action, Executor fxExecutor) {
 
     this.action = Objects.requireNonNull(action);
     this.fxExecutor = Objects.requireNonNull(fxExecutor);

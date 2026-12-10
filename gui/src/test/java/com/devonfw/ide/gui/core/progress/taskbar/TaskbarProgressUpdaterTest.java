@@ -1,35 +1,45 @@
 package com.devonfw.ide.gui.core.progress.taskbar;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Queue;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.devonfw.ide.gui.UIBasedApplicationTest;
 import com.devonfw.ide.gui.core.context.TaskManager;
+import com.devonfw.ide.gui.core.event.GuiEventBus;
 import com.devonfw.ide.gui.core.progress.ProgressBarTask;
+import com.devonfw.ide.gui.core.progress.TaskListViewModel;
 
 /**
- * Test of {@link TaskbarProgressUpdater}. Extends {@link UIBasedApplicationTest} because the {@link TaskManager} and the {@link ProgressBarTask}s update their
- * state on the JavaFX Application Thread.
+ * Test of {@link TaskbarProgressUpdater}. Extends {@link UIBasedApplicationTest} because the {@link TaskManager} and the {@link ProgressBarTask}s are created
+ * like in the GUI and the {@link GuiEventBus} dispatches events on the sending thread. The updates scheduled by the updater are drained explicitly via
+ * {@link #drain()}, so no JavaFX toolkit is required.
  */
 class TaskbarProgressUpdaterTest extends UIBasedApplicationTest {
 
   private TaskManager taskManager;
 
+  private GuiEventBus eventBus;
+
   private TaskbarProgressMock taskbarProgress;
+
+  private Queue<Runnable> fxQueue;
 
   private TaskbarProgressUpdater updater;
 
   @BeforeEach
   void setUp() {
 
-    this.taskManager = new TaskManager();
     this.taskbarProgress = new TaskbarProgressMock();
+    this.fxQueue = new ArrayDeque<>();
+    this.eventBus = new GuiEventBus();
+    this.taskManager = new TaskManager(this.eventBus);
   }
 
   /**
@@ -47,10 +57,10 @@ class TaskbarProgressUpdaterTest extends UIBasedApplicationTest {
     // act
     download.stepBy(50);
     extract.stepBy(150);
-    waitForFxEvents();
+    drain();
 
-    // assert: 50 / 400 after the download step, (50 + 150) / (100 + 300) after the extract step
-    assertThat(this.taskbarProgress.calls).containsExactly("progress 0.0", "progress 0.125", "progress 0.5");
+    // assert: the steps are coalesced into as few updates as possible, ending in the overall progress (50 + 150) / (100 + 300)
+    assertThat(this.taskbarProgress.calls).containsExactly("progress 0.0", "progress 0.5");
   }
 
   /**
@@ -59,16 +69,18 @@ class TaskbarProgressUpdaterTest extends UIBasedApplicationTest {
   @Test
   void shouldShowTasksAlreadyRunningOnCreation() {
 
-    // arrange
+    // arrange: a subscriber (here the task list view model) has to be registered before any task is added, as events sent without any listener crash the
+    // event bus. Tasks added afterwards are already running when the updater is created.
     ProgressBarTask download = newTask("download", 100);
-    addTasks(download);
+    new TaskListViewModel(this.taskManager, this.eventBus);
+    this.taskManager.addTask(download);
     download.stepBy(40);
-    waitForFxEvents();
+    this.fxQueue.clear(); // drop the view model's pending refresh so only the updater's initial update is recorded
 
     // act
     startUpdater();
 
-    // assert
+    // assert: the initial update displays the task that was already running
     assertThat(this.taskbarProgress.calls).containsExactly("progress 0.4");
   }
 
@@ -85,7 +97,7 @@ class TaskbarProgressUpdaterTest extends UIBasedApplicationTest {
 
     // act
     download.close();
-    waitForFxEvents();
+    drain();
 
     // assert
     assertThat(this.taskbarProgress.calls).first().isEqualTo("progress 0.0");
@@ -125,7 +137,7 @@ class TaskbarProgressUpdaterTest extends UIBasedApplicationTest {
     // act
     addTasks(download);
     download.stepBy(50);
-    waitForFxEvents();
+    drain();
 
     // assert
     assertThat(this.taskbarProgress.calls).containsExactly("indeterminate", "progress 0.0", "progress 0.25");
@@ -146,7 +158,7 @@ class TaskbarProgressUpdaterTest extends UIBasedApplicationTest {
     download.stepBy(100);
     download.stepBy(100);
     download.stepBy(100);
-    waitForFxEvents();
+    drain();
 
     // assert
     assertThat(this.taskbarProgress.calls).containsExactly("progress 0.0");
@@ -154,8 +166,18 @@ class TaskbarProgressUpdaterTest extends UIBasedApplicationTest {
 
   private void startUpdater() {
 
-    interact(() -> this.updater = new TaskbarProgressUpdater(this.taskManager, this.taskbarProgress));
+    this.updater = new TaskbarProgressUpdater(this.taskManager, this.eventBus, this.taskbarProgress, this.fxQueue::add);
     assertThat(this.updater).isNotNull();
+  }
+
+  /**
+   * Runs the pending updates the updater scheduled, coalescing them like the JavaFX thread would.
+   */
+  private void drain() {
+
+    List<Runnable> pending = new ArrayList<>(this.fxQueue);
+    this.fxQueue.clear();
+    pending.forEach(Runnable::run);
   }
 
   private ProgressBarTask newTask(String taskId, long maxSize) {
@@ -168,7 +190,7 @@ class TaskbarProgressUpdaterTest extends UIBasedApplicationTest {
     for (ProgressBarTask task : tasks) {
       this.taskManager.addTask(task);
     }
-    waitForFxEvents();
+    drain();
   }
 
   /**

@@ -2,12 +2,13 @@ package com.devonfw.ide.gui.core.progress.taskbar;
 
 import java.util.Collection;
 import java.util.Objects;
-
-import javafx.beans.value.ChangeListener;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
+import java.util.concurrent.Executor;
 
 import com.devonfw.ide.gui.core.context.TaskManager;
+import com.devonfw.ide.gui.core.event.GuiEventBus;
+import com.devonfw.ide.gui.core.event.TaskListChangeEvent;
+import com.devonfw.ide.gui.core.event.TaskProgressEvent;
+import com.devonfw.ide.gui.core.helper.CoalescingFxRunner;
 import com.devonfw.ide.gui.core.progress.ProgressBarTask;
 
 /**
@@ -15,7 +16,9 @@ import com.devonfw.ide.gui.core.progress.ProgressBarTask;
  * divided by the sum of the maximum progress of all running tasks with a known size. If tasks are running but none of them has a known size, an indeterminate
  * progress is displayed. Once no task is running anymore, the progress is cleared.
  * <p>
- * Has to be created on the JavaFX Application Thread.
+ * It listens to the {@link TaskListChangeEvent} and {@link TaskProgressEvent} of the {@link GuiEventBus} and coalesces them into at most one pending update, so
+ * a flood of progress steps (e.g. per downloaded chunk) does not flood the JavaFX thread. Every update pulls the current state from the {@link TaskManager}, so
+ * the order in which events arrive does not matter. It has to be created on the JavaFX Application Thread.
  */
 public class TaskbarProgressUpdater {
 
@@ -28,13 +31,11 @@ public class TaskbarProgressUpdater {
   /** Marker for {@link #displayedStep} if tasks are running but none of them has a known size. */
   private static final long INDETERMINATE = -2;
 
-  private final ObservableList<ProgressBarTask> tasks;
+  private final TaskManager taskManager;
 
   private final TaskbarProgress taskbarProgress;
 
-  private final ChangeListener<Number> progressListener = (_, _, _) -> update();
-
-  private final ListChangeListener<ProgressBarTask> taskListener = this::onTasksChanged;
+  private final CoalescingFxRunner refresh;
 
   /** The progress step (from {@code 0} to {@link #PROGRESS_STEPS}), {@link #NO_TASK} or {@link #INDETERMINATE} currently displayed. */
   private long displayedStep = NO_TASK;
@@ -43,29 +44,28 @@ public class TaskbarProgressUpdater {
    * The constructor. Immediately displays the progress of the tasks already running and keeps it up to date afterward.
    *
    * @param taskManager the {@link TaskManager} with the tasks whose progress to display.
+   * @param eventBus the {@link GuiEventBus} the {@link TaskManager} sends its events to.
    * @param taskbarProgress the {@link TaskbarProgress} to display the progress.
    */
-  public TaskbarProgressUpdater(TaskManager taskManager, TaskbarProgress taskbarProgress) {
+  public TaskbarProgressUpdater(TaskManager taskManager, GuiEventBus eventBus, TaskbarProgress taskbarProgress) {
 
-    this.tasks = taskManager.getTasks();
-    this.taskbarProgress = Objects.requireNonNull(taskbarProgress);
-    this.tasks.forEach(task -> task.currentProgressProperty().addListener(this.progressListener));
-    this.tasks.addListener(this.taskListener);
-    update();
+    this(taskManager, eventBus, taskbarProgress, javafx.application.Platform::runLater);
   }
 
-  private void onTasksChanged(ListChangeListener.Change<? extends ProgressBarTask> change) {
+  /** Visible for testing: runs the updates on the given executor instead of the JavaFX thread. */
+  TaskbarProgressUpdater(TaskManager taskManager, GuiEventBus eventBus, TaskbarProgress taskbarProgress, Executor fxExecutor) {
 
-    while (change.next()) {
-      change.getRemoved().forEach(task -> task.currentProgressProperty().removeListener(this.progressListener));
-      change.getAddedSubList().forEach(task -> task.currentProgressProperty().addListener(this.progressListener));
-    }
-    update();
+    this.taskManager = Objects.requireNonNull(taskManager);
+    this.taskbarProgress = Objects.requireNonNull(taskbarProgress);
+    this.refresh = new CoalescingFxRunner(this::update, fxExecutor);
+    eventBus.addListener(TaskListChangeEvent.class, _ -> this.refresh.request());
+    eventBus.addListener(TaskProgressEvent.class, _ -> this.refresh.request());
+    this.update();
   }
 
   private void update() {
 
-    long step = computeStep(this.tasks);
+    long step = computeStep(this.taskManager.getTasks());
     if (step == this.displayedStep) {
       return;
     }
@@ -89,7 +89,7 @@ public class TaskbarProgressUpdater {
     for (ProgressBarTask task : tasks) {
       long maxSize = task.getMaxSize();
       if (!task.isIndeterminate() && (maxSize > 0)) {
-        completed += Math.clamp(task.currentProgressProperty().get(), 0, maxSize);
+        completed += Math.clamp(task.getCurrentProgress(), 0, maxSize);
         total += maxSize;
       }
     }

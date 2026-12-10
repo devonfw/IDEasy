@@ -20,6 +20,7 @@ import com.devonfw.ide.gui.core.context.GuiStateManager;
 import com.devonfw.ide.gui.core.mainwindow.MainWindowView;
 import com.devonfw.ide.gui.core.mainwindow.MainWindowViewModel;
 import com.devonfw.ide.gui.core.modal.IdeDialog;
+import com.devonfw.ide.gui.core.progress.taskbar.TaskbarProgress;
 import com.devonfw.ide.gui.core.progress.taskbar.TaskbarProgressUpdater;
 import com.devonfw.tools.ide.os.SystemInfoImpl;
 import com.devonfw.tools.ide.version.IdeVersion;
@@ -70,6 +71,9 @@ public class App extends Application {
       //this.nlsService.addLocaleChangeListener(this::reloadMainView);
 
       configureMainWindow(new Scene(mainWindow, MAIN_WINDOW_WIDTH, MAIN_WINDOW_HEIGHT));
+      // the taskbar progress is lazy, so the window title is only resolved once the first task starts
+      this.taskbarProgressUpdater = new TaskbarProgressUpdater(guiStateManager.getTaskManager(), guiStateManager.getEventBus(),
+          TaskbarProgress.of(primaryStage));
 
       primaryStage.setOnCloseRequest(event -> {
 
