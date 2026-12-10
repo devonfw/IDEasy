@@ -20,7 +20,7 @@
     <github.repository>IDEasy</github.repository>
     <ide_version>${revision}</ide_version>
     <java.version>25</java.version>
-    <jline.version>4.3.1</jline.version>
+    <jline.version>4.7.0</jline.version>
     <jansi.version>2.4.1</jansi.version>
     <jackson.version>2.18.3</jackson.version>
     <xmlunit.version>2.11.0</xmlunit.version>
@@ -246,7 +246,7 @@
       <plugin>
         <groupId>com.diffplug.spotless</groupId>
         <artifactId>spotless-maven-plugin</artifactId>
-        <version>2.44.5</version>
+        <version>3.11.0</version>
         <configuration>
           <!-- Ratchet: only files changed vs origin/main are checked / formatted. -->
           <ratchetFrom>origin/main</ratchetFrom>

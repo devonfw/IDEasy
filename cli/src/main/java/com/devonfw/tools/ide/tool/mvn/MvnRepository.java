@@ -39,6 +39,7 @@ import com.devonfw.tools.ide.url.model.file.UrlGenericChecksumType;
 import com.devonfw.tools.ide.variable.IdeVariables;
 import com.devonfw.tools.ide.version.GenericVersionRange;
 import com.devonfw.tools.ide.version.VersionIdentifier;
+import com.devonfw.tools.ide.version.VersionParseMode;
 
 /**
  * Implementation of {@link AbstractToolRepository} for {@link com.devonfw.tools.ide.tool.java.Java java}-based artifacts. Actually
@@ -114,7 +115,13 @@ public class MvnRepository extends ArtifactToolRepository<MvnArtifact, MvnArtifa
       }
     }
     if (version != null) {
-      artifact = artifact.withVersion(version.toString());
+      VersionParseMode mode;
+      if (toolCommandlet == null) {
+        mode = VersionParseMode.DEFAULT;
+      } else {
+        mode = toolCommandlet.getVersionParseMode();
+      }
+      artifact = artifact.withVersion(version.toString()).withVersionParseMode(mode);
     }
     return artifact;
   }
@@ -371,7 +378,7 @@ public class MvnRepository extends ArtifactToolRepository<MvnArtifact, MvnArtifa
     versionString = resolvedVersion.toString();
     if (versionString.endsWith("-SNAPSHOT")) {
       artifact = artifact.withVersion(versionString);
-      return resolveSnapshotVersion(getMavenUrl(artifact), versionString);
+      return resolveSnapshotVersion(getMavenUrl(artifact), versionString, artifact.getVersionParseMode());
     }
     return resolvedVersion;
   }
@@ -382,33 +389,33 @@ public class MvnRepository extends ArtifactToolRepository<MvnArtifact, MvnArtifa
     String metadataUrl = getMavenUrl(artifact.withMavenMetadata());
 
     Document metadata = fetchXmlMetadata(metadataUrl);
-    return fetchVersions(metadata, metadataUrl);
+    return fetchVersions(metadata, metadataUrl, artifact);
   }
 
-  List<VersionIdentifier> fetchVersions(Document metadata, String source) {
+  List<VersionIdentifier> fetchVersions(Document metadata, String source, MvnArtifact artifact) {
     Element versioning = getFirstChildElement(metadata.getDocumentElement(), "versioning", source);
     Element versions = getFirstChildElement(versioning, "versions", source);
     NodeList versionsChildren = versions.getElementsByTagName("version");
     int length = versionsChildren.getLength();
     List<VersionIdentifier> versionList = new ArrayList<>(length);
     for (int i = length - 1; i >= 0; i--) {
-      versionList.add(VersionIdentifier.of(versionsChildren.item(i).getTextContent()));
+      parseVersion(versionsChildren.item(i).getTextContent(), artifact, versionList);
     }
     return versionList;
   }
 
-  private VersionIdentifier resolveSnapshotVersion(String metadataUrl, String baseVersion) {
+  private VersionIdentifier resolveSnapshotVersion(String metadataUrl, String baseVersion, VersionParseMode mode) {
     Document metadata = fetchXmlMetadata(metadataUrl);
-    return resolveSnapshotVersion(metadata, baseVersion, metadataUrl);
+    return resolveSnapshotVersion(metadata, baseVersion, metadataUrl, mode);
   }
 
-  VersionIdentifier resolveSnapshotVersion(Document metadata, String baseVersion, String source) {
+  VersionIdentifier resolveSnapshotVersion(Document metadata, String baseVersion, String source, VersionParseMode mode) {
     Element versioning = getFirstChildElement(metadata.getDocumentElement(), "versioning", source);
     Element snapshot = getFirstChildElement(versioning, "snapshot", source);
     String timestamp = getFirstChildElement(snapshot, "timestamp", source).getTextContent();
     String buildNumber = getFirstChildElement(snapshot, "buildNumber", source).getTextContent();
     String version = baseVersion.replace("-SNAPSHOT", "-" + timestamp + "-" + buildNumber);
-    return VersionIdentifier.of(version);
+    return VersionIdentifier.ofRequired(version, mode);
   }
 
   @Override
