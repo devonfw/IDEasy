@@ -75,7 +75,7 @@ public class App extends Application {
       primaryStage.setOnCloseRequest(event -> {
 
         LOG.info("Closing application");
-        if (!guiStateManager.getTaskManager().getTasks().isEmpty()) {
+        if (!guiStateManager.getTaskManager().isTaskListEmpty()) {
           IdeDialog closeConfirm = new IdeDialog(IdeDialog.AlertType.CONFIRMATION, "There are still running tasks. Are you sure you want to exit?",
               ButtonType.CLOSE, ButtonType.CANCEL);
           closeConfirm.showAndWait().ifPresent(response -> {
@@ -123,12 +123,6 @@ public class App extends Application {
 
     Platform.exit();
     System.exit(0);
-  }
-
-  @Override
-  public void stop() {
-
-    //this.nlsService.removeLocaleChangeListener(this::reloadMainView);
   }
 
   private void setIconInMacOsDock() {
