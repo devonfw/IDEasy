@@ -164,6 +164,8 @@ public class CheckCommandletTest extends AbstractIdeContextTest {
     newGitRepo(repoA);
     newGitRepo(repoB);
     newGitRepo(settings);
+    Files.writeString(repoA.resolve("pom.xml"), "<project/>");
+    Files.writeString(repoA.resolve("Main.java"), "class Main {}");
 
     Path cwd = repoA;
     IdeTestContext context = newContext(cwd);
@@ -177,6 +179,7 @@ public class CheckCommandletTest extends AbstractIdeContextTest {
     assertThat(repoA.resolve(".gitignore")).exists();
     assertThat(repoB.resolve(".gitignore")).exists();
     assertThat(settings.resolve(".gitignore")).doesNotExist();
+    assertThat(Files.readAllLines(repoA.resolve(".gitignore"))).contains("target/", "release.properties", "*.class");
   }
 
   /**
@@ -244,6 +247,61 @@ public class CheckCommandletTest extends AbstractIdeContextTest {
 
     assertThat(repo.resolve(".gitignore")).exists();
     assertThat(context).logAtInfo().hasMessage("Found 1 repository root(s) to check.");
+  }
+
+  /**
+   * Test that detected ecosystems contribute their recommended patterns to the .gitignore check.
+   */
+  @Test
+  void testCheckReportsMissingPatternsForDetectedEcosystems(@TempDir Path tempDir) throws IOException {
+
+    Files.createDirectory(tempDir.resolve(".git"));
+    Path sourceFolder = Files.createDirectories(tempDir.resolve("src"));
+    Files.writeString(tempDir.resolve("pom.xml"), "<project/>");
+    Files.writeString(sourceFolder.resolve("Main.java"), "class Main {}");
+    Files.writeString(sourceFolder.resolve("app.js"), "");
+    Files.writeString(sourceFolder.resolve("app.ts"), "");
+    Files.writeString(sourceFolder.resolve("app.py"), "");
+    Files.writeString(tempDir.resolve(".gitignore"), ".*\n!.gitignore\ntarget/\n");
+    IdeTestContext context = newContext(tempDir);
+    CheckCommandlet check = context.getCommandletManager().getCommandlet(CheckCommandlet.class);
+
+    assertThrows(CliException.class, check::run);
+
+    assertThat(context).logAtInfo().hasMessageContaining("Detected ecosystem Java.");
+    assertThat(context).logAtInfo().hasMessageContaining("Detected ecosystem JavaScript.");
+    assertThat(context).logAtInfo().hasMessageContaining("Detected ecosystem TypeScript.");
+    assertThat(context).logAtInfo().hasMessageContaining("Detected ecosystem Python.");
+    assertThat(context).logAtInfo().hasMessageContaining("Detected ecosystem Maven.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"*.class\" in .gitignore.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"node_modules/\" in .gitignore.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"__pycache__/\" in .gitignore.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"*.pyc\" in .gitignore.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"*.pyo\" in .gitignore.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"release.properties\" in .gitignore.");
+  }
+
+  /**
+   * Test that {@code ide check --fix} adds patterns recommended for detected ecosystems.
+   */
+  @Test
+  void testFixAddsPatternsForDetectedEcosystems(@TempDir Path tempDir) throws IOException {
+
+    Files.createDirectory(tempDir.resolve(".git"));
+    Files.writeString(tempDir.resolve("pom.xml"), "<project/>");
+    Files.writeString(tempDir.resolve("Main.java"), "class Main {}");
+    IdeTestContext context = newContext(tempDir);
+    CheckCommandlet check = context.getCommandletManager().getCommandlet(CheckCommandlet.class);
+    check.fix.setValue(true);
+
+    check.run();
+
+    List<String> lines = Files.readAllLines(tempDir.resolve(".gitignore"));
+    assertThat(lines).contains(".*", "!.gitignore", "target/", "release.properties", "*.class", "*.jar", "*.hprof", "*.war", "*.ear");
+
+    check.fix.setValue(false);
+    check.run();
+    assertThat(context).logAtSuccess().hasMessage("No issues found.");
   }
 
   /**
