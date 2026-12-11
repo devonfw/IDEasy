@@ -40,7 +40,7 @@ public abstract class PipBasedIdeToolCommandlet extends PipBasedCommandlet imple
   private final PluginManager pluginManager;
 
   /** {@link FlagProperty} to force the reset and reinstallation of plugins as configured in the project settings. */
-  public FlagProperty forcePluginReinstall;
+  public final FlagProperty forcePluginReinstall;
 
   /**
    * The constructor.
@@ -53,12 +53,7 @@ public abstract class PipBasedIdeToolCommandlet extends PipBasedCommandlet imple
     super(context, tool, tags);
     this.workspaceConfigurer = new IdeWorkspaceConfigurer(context, tool);
     this.pluginManager = new PluginManager(context, this);
-  }
-
-  @Override
-  protected void initProperties() {
     this.forcePluginReinstall = add(new FlagProperty("--force-plugin-reinstall"));
-    super.initProperties();
   }
 
   /**
@@ -96,8 +91,8 @@ public abstract class PipBasedIdeToolCommandlet extends PipBasedCommandlet imple
 
   /**
    * @return the {@link Path} to the python environment the plugins are installed into. Unlike for an {@link AbstractIdeToolCommandlet} this is not a folder
-   *     owned by this tool but the shared python environment (containing {@code site-packages}) that also holds th IDE itself. It must therefore never be
-   *     delted - plugins are removed via {@link #uninstallPlugin(ToolPluginDescriptor)} instead.
+   *     owned by this tool but the shared python environment (containing {@code site-packages}) that also holds the IDE itself. It must therefore never be
+   *     deleted - plugins are removed via {@link #uninstallPlugin(ToolPluginDescriptor)} instead.
    */
   @Override
   public Path getPluginsInstallationPath() {
@@ -180,7 +175,7 @@ public abstract class PipBasedIdeToolCommandlet extends PipBasedCommandlet imple
       pmRequest.setToolInstallRequest(request).setProcessContext(request.getProcessContext());
       String version = plugin.version();
       if ((version != null) && !version.isBlank()) {
-        pmRequest.setVersion(VersionIdentifier.of(version));
+        pmRequest.setVersion(VersionIdentifier.ofRequired(version));
       }
     } else {
       pmRequest.setProcessContext((request != null) ? request.getProcessContext() : null);

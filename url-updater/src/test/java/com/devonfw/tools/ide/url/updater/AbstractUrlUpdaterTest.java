@@ -6,7 +6,10 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.io.TempDir;
 
+import com.devonfw.tools.ide.context.IdeContextConsole;
 import com.devonfw.tools.ide.url.model.folder.UrlEdition;
 import com.devonfw.tools.ide.url.model.folder.UrlRepository;
 import com.devonfw.tools.ide.url.model.folder.UrlTool;
@@ -15,10 +18,12 @@ import com.devonfw.tools.ide.url.model.report.UrlFinalReport;
 import com.devonfw.tools.ide.url.updater.status.StatusJson;
 import com.devonfw.tools.ide.url.updater.status.UrlStatusFile;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
+import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 
 /**
  * Base class for tests of {@link com.devonfw.tools.ide.url.updater.AbstractUrlUpdater} and its subclasses.
  */
+@WireMockTest
 public class AbstractUrlUpdaterTest extends Assertions {
 
   /** A placeholder body which gets returned by WireMock for tool downloads. */
@@ -29,6 +34,50 @@ public class AbstractUrlUpdaterTest extends Assertions {
 
   /** The {@link Path} to the integration test data for URL updaters. */
   public static final Path PATH_INTEGRATION_TEST = Path.of("src/test/resources/integrationtest");
+
+  private Path tempDir;
+
+  private WireMockRuntimeInfo wmRuntimeInfo;
+
+  private UrlRepository urlRepository;
+
+  /**
+   * Configure {@link UrlRepository} and {@link UrlUpdaterMock} before each test
+   *
+   * @param tmp temporary directory to use.
+   * @param runtimeInfo wireMock server on a random port.
+   */
+  @BeforeEach
+  void setup(@TempDir Path tmp, WireMockRuntimeInfo runtimeInfo) {
+
+    this.tempDir = tmp;
+    this.wmRuntimeInfo = runtimeInfo;
+  }
+
+  protected Path getTempDir() {
+
+    return tempDir;
+  }
+
+  protected WireMockRuntimeInfo getWmRuntimeInfo() {
+
+    return wmRuntimeInfo;
+  }
+
+  /**
+   * @return the {@link UrlRepository} for testing.
+   */
+  protected UrlRepository getUrlRepository() {
+
+    if (this.urlRepository == null) {
+      this.urlRepository = UrlRepository.load(this.tempDir, new IdeContextConsole());
+    }
+    return this.urlRepository;
+  }
+
+  protected void resetUrlRepository() {
+    this.urlRepository = null;
+  }
 
   /**
    * Reads the content of the given file and replaces the placeholder "${testbaseurl}" with the actual base URL.
@@ -68,13 +117,13 @@ public class AbstractUrlUpdaterTest extends Assertions {
    * Runs the given updater on the given repository and saves the resulting status files (wiring an {@link UpdateManager} like the production code does).
    *
    * @param updater the {@link AbstractUrlUpdater} to run.
-   * @param urlRepository the {@link UrlRepository} to update.
    */
-  protected void update(AbstractUrlUpdater updater, UrlRepository urlRepository) {
+  protected void update(AbstractUrlUpdater updater) {
 
-    UpdateManager updateManager = new UpdateManager(urlRepository.getPath(), urlRepository.getPath(), new UrlFinalReport(), null);
+    UrlRepository repo = getUrlRepository();
+    UpdateManager updateManager = new UpdateManager(repo.getPath(), repo.getPath(), new UrlFinalReport(), null);
     updater.setUpdateManager(updateManager);
-    updater.update(urlRepository);
+    updater.update(repo);
     updateManager.saveStatusFiles();
   }
 
@@ -106,6 +155,11 @@ public class AbstractUrlUpdaterTest extends Assertions {
   protected void assertUrlVersionOsArch(Path urlVersionFolder) {
 
     assertUrlVersion(urlVersionFolder, OsAndArchitecture.OS_ARCH.getFilenames());
+  }
+
+  protected void assertUrlVersionDart(Path urlVersionFolder) {
+
+    assertUrlVersion(urlVersionFolder, OsAndArchitecture.OS_DART.getFilenames());
   }
 
   protected void assertUrlVersion(Path urlVersionFolder, List<String> platforms) {

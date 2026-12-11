@@ -53,6 +53,12 @@
       <property name="influenceFormat" value="0"/>
     </module>
 
+    <module name="SuppressWithNearbyCommentFilter">
+      <property name="commentFormat" value="checkstyle:ignore\s+HardcodedCss\b"/>
+      <property name="idFormat" value="HardcodedCss"/>
+      <property name="influenceFormat" value="0"/>
+    </module>
+
     <!-- No star imports (coding-conventions: "no star imports are used") -->
     <module name="AvoidStarImport"/>
     <module name="RedundantImport"/>
@@ -101,10 +107,42 @@
       <property name="ignoreComments" value="true"/>
     </module>
 
+    <!-- We use SLF4J logger for logging. Other loggers are forbidden except for very few excuses. -->
+    <module name="IllegalImport">
+      <property name="id" value="Slf4jLogging"/>
+      <property name="illegalClasses" value="java.util.logging.Logger,org.jline.utils.Log"/>
+    </module>
+
+    <!-- No hardcoded inline CSS in Java code (ui-structure: "Styling with CSS Files"), e.g.
+         node.setStyle("-fx-padding: 5;") or a constant holding such a style.
+         Matches a JavaFX CSS declaration ("-fx-«property»:") in string literals and text blocks rather
+         than the name setStyle: checkstyle has no type information, and other APIs (e.g. the progress bar
+         used by the CLI) also have a setStyle method that has nothing to do with CSS.
+         severity=warning: reported, but does not fail the build (violationSeverity=error), because the
+         GUI still contains inline styles. Raise it to error once those are migrated to CSS files. -->
+    <module name="MatchXpath">
+      <property name="id" value="HardcodedCss"/>
+      <property name="severity" value="error"/>
+      <property name="query"
+        value="//STRING_LITERAL[matches(@text, '-fx-[a-z-]+\s*:')] | //TEXT_BLOCK_CONTENT[matches(@text, '-fx-[a-z-]+\s*:')]"/>
+      <message key="matchxpath.match"
+        value="Hardcoded CSS in Java code"/>
+    </module>
+
+  </module>
+
+  <module name="SuppressionSingleFilter">
+    <property name="id" value="Slf4jLogging"/>
+    <property name="files" value="[\\/]ide[\\/]log[\\/][^\\/]+\.java$"/>
+  </module>
+
+  <module name="SuppressionSingleFilter">
+    <property name="id" value="Slf4jLogging"/>
+    <property name="files" value="AutocompletionReaderTestSupport\.java$"/>
   </module>
 
   <!-- The logging implementation in the "log" package IS the console output, so it must write to
-       System.out/System.err directly. Suppress only the SystemOut rule there (other rules stay on). -->
+         System.out/System.err directly. Suppress only the SystemOut rule there (other rules stay on). -->
   <module name="SuppressionSingleFilter">
     <property name="id" value="SystemOut"/>
     <property name="files" value="[\\/]ide[\\/]log[\\/][^\\/]+\.java$"/>

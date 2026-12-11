@@ -1,0 +1,29 @@
+[
+  {
+    "name": "v12.12.1"
+  },
+  {
+    "name": "v12.11.0"
+  },
+  {
+    "name": "v11.0.0"
+  },
+  {
+    "name": "v10.34.7"
+  },
+  {
+    "name": "v8.6.0"
+  },
+  {
+    "name": "v12.13.0-alpha.1"
+  },
+  {
+    "name": "package-requester/2.0.0"
+  },
+  {
+    "name": "@pnpm/headless@0.6.2"
+  },
+  {
+    "name": "config/1.0.0"
+  }
+]

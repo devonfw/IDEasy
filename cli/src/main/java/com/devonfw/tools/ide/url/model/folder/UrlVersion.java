@@ -8,11 +8,13 @@ import java.util.Objects;
 import com.devonfw.tools.ide.cli.CliException;
 import com.devonfw.tools.ide.os.OperatingSystem;
 import com.devonfw.tools.ide.os.SystemArchitecture;
+import com.devonfw.tools.ide.tool.ToolCommandlet;
 import com.devonfw.tools.ide.url.model.AbstractUrlFolderWithParent;
 import com.devonfw.tools.ide.url.model.file.UrlChecksum;
 import com.devonfw.tools.ide.url.model.file.UrlDownloadFile;
 import com.devonfw.tools.ide.url.model.file.UrlFile;
 import com.devonfw.tools.ide.version.VersionIdentifier;
+import com.devonfw.tools.ide.version.VersionParseMode;
 
 /**
  * An {@link UrlFolder} representing the actual version of an {@link UrlEdition}. Examples for the {@link #getName() name} of such version could be "1.6.2" or
@@ -139,9 +141,30 @@ public class UrlVersion extends AbstractUrlFolderWithParent<UrlEdition, UrlFile<
   public VersionIdentifier getVersionIdentifier() {
 
     if (this.versionIdentifier == null) {
-      this.versionIdentifier = VersionIdentifier.of(getName());
+      this.versionIdentifier = VersionIdentifier.ofOptional(getName(), getVersionParseMode());
     }
     return this.versionIdentifier;
+  }
+
+  private VersionParseMode getVersionParseMode() {
+
+    UrlTool urlTool = getUrlTool();
+    if (urlTool != null) {
+      ToolCommandlet toolCommandlet = urlTool.getToolCommandlet();
+      if (toolCommandlet != null) {
+        return toolCommandlet.getVersionParseMode();
+      }
+    }
+    return VersionParseMode.DEFAULT;
+  }
+
+  private UrlTool getUrlTool() {
+
+    UrlEdition urlEdition = getParent();
+    if (urlEdition == null) {
+      return null;
+    }
+    return urlEdition.getParent();
   }
 
   /**

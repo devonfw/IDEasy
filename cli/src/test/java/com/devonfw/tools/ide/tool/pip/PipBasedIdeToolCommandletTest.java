@@ -66,7 +66,7 @@ class PipBasedIdeToolCommandletTest extends AbstractIdeContextTest {
     // act - the request is the tool install request propagated down from postInstall, so it carries the tool's requested edition
     ToolInstallRequest request = new ToolInstallRequest(true);
     request.setProcessContext(new ProcessContextTestImpl(context));
-    request.setRequested(new ToolEditionAndVersion(new ToolEdition(TOOL, null), VersionIdentifier.of("1.0.0")));
+    request.setRequested(new ToolEditionAndVersion(new ToolEdition(TOOL, null), VersionIdentifier.ofRequired("1.0.0")));
     step.run(() -> commandlet.installPlugin(plugin, step, request));
 
     // assert
