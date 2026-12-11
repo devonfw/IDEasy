@@ -8,6 +8,7 @@ import com.devonfw.tools.ide.common.Tag;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.process.EnvironmentContext;
 import com.devonfw.tools.ide.tool.AbstractLocalToolCommandlet;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.python.Python;
 
@@ -48,9 +49,9 @@ public class Azure extends AbstractLocalToolCommandlet {
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
 
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+    super.setEnvironment(environmentContext, toolInstallation, request);
     environmentContext.withEnvVar("AZURE_CONFIG_DIR", this.context.getConfPath().resolve(".azure").toString());
     if (this.context.getSystemInfo().isMac()) {
       Python python = this.context.getCommandletManager().getCommandlet(Python.class);

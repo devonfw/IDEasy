@@ -30,6 +30,7 @@ import com.devonfw.tools.ide.process.EnvironmentContext;
 import com.devonfw.tools.ide.process.ProcessMode;
 import com.devonfw.tools.ide.tool.ToolEdition;
 import com.devonfw.tools.ide.tool.ToolEditionAndVersion;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.claude.RecordingEnvironmentContext;
 import com.devonfw.tools.ide.version.VersionIdentifier;
@@ -147,11 +148,11 @@ class IntellijTest extends AbstractIdeContextTest {
     // arrange
     Intellij commandlet = new Intellij(this.context) {
       @Override
-      public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+      public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
 
         // runs after the installation but before the software link is updated, so the cache now holds the outdated installed version
         getInstalledVersion();
-        super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+        super.setEnvironment(environmentContext, toolInstallation, request);
       }
     };
 
@@ -729,7 +730,7 @@ class IntellijTest extends AbstractIdeContextTest {
     RecordingEnvironmentContext environmentContext = new RecordingEnvironmentContext();
 
     // act
-    commandlet.setEnvironment(environmentContext, installation, false);
+    commandlet.setEnvironment(environmentContext, installation, new ToolInstallRequest(false));
 
     // assert
     Path ideaProperties = this.context.getIdeHome().resolve(IdeContext.FOLDER_DOT_IDE).resolve("intellij").resolve(this.context.getWorkspaceName())

@@ -11,6 +11,7 @@ import com.devonfw.tools.ide.common.Tag;
 import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.IdeTestContext;
 import com.devonfw.tools.ide.os.SystemInfoMock;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.claude.RecordingEnvironmentContext;
 import com.devonfw.tools.ide.version.VersionIdentifier;
@@ -104,7 +105,7 @@ class AnsibleTest extends AbstractIdeContextTest {
     RecordingEnvironmentContext environmentContext = new RecordingEnvironmentContext();
 
     // act
-    commandlet.setEnvironment(environmentContext, installation, false);
+    commandlet.setEnvironment(environmentContext, installation, new ToolInstallRequest(false));
 
     // assert — ANSIBLE_HOME points to project conf/ansible
     assertThat(environmentContext.set).containsEntry("ANSIBLE_HOME", context.getConfPath().resolve("ansible").toString());

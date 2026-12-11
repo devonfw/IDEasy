@@ -19,6 +19,7 @@ import com.devonfw.tools.ide.process.ProcessErrorHandling;
 import com.devonfw.tools.ide.process.ProcessMode;
 import com.devonfw.tools.ide.process.ProcessResult;
 import com.devonfw.tools.ide.tool.AbstractLocalToolCommandlet;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.python.PythonUvListEntry;
 import com.devonfw.tools.ide.version.VersionIdentifier;
@@ -150,21 +151,20 @@ public class Uv extends AbstractLocalToolCommandlet {
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
 
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
-    Path ideHome = this.context.getIdeHome();
-    if (ideHome == null) {
-      // running in global mode (no project) - there is no per-project uv tool store to point to
-      return;
-    }
+    super.setEnvironment(environmentContext, toolInstallation, request);
     // uv tool install places the tool in ~/.local/share/uv/tools by default - we want that to be per-project so projects don't collide (see #352).
     // The store is placed inside the per-project "software" folder so that its launchers are picked up by SystemPath automatically (see #2561).
     Path uvToolDir = getUvToolStorePath(this.context);
-    migrateUvToolStore(ideHome, uvToolDir);
+    if (uvToolDir == null) {
+      // running in global mode (no project) - there is no per-project uv tool store to point to
+      return;
+    }
     environmentContext.withEnvVar("UV_TOOL_DIR", uvToolDir.toString());
     environmentContext.withEnvVar("UV_TOOL_BIN_DIR", uvToolDir.resolve("bin").toString());
     environmentContext.withPathEntry(uvToolDir.resolve("bin"));
+    migrateUvToolStore(this.context.getIdeHome(), uvToolDir);
   }
 
   /**

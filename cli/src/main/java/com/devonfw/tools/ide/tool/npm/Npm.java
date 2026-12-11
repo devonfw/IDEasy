@@ -16,10 +16,15 @@ import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.io.FileAccess;
 import com.devonfw.tools.ide.json.JsonMapping;
 import com.devonfw.tools.ide.process.EnvironmentContext;
+import com.devonfw.tools.ide.process.ProcessContext;
 import com.devonfw.tools.ide.process.ProcessErrorHandling;
 import com.devonfw.tools.ide.process.ProcessMode;
 import com.devonfw.tools.ide.process.ProcessResult;
+import com.devonfw.tools.ide.process.VariableScope;
 import com.devonfw.tools.ide.tool.AbstractLocalToolCommandlet;
+import com.devonfw.tools.ide.tool.ToolEdition;
+import com.devonfw.tools.ide.tool.ToolEditionAndVersion;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.node.NodeBasedBuildTool;
 import com.devonfw.tools.ide.version.VersionIdentifier;
@@ -59,6 +64,7 @@ public class Npm extends AbstractLocalToolCommandlet implements NodeBasedBuildTo
    */
   public static final String NPM_GLOBAL_FOLDER = "node_modules";
 
+  static final String NPM_CONFIG_PREFIX = "npm_config_prefix";
   /** The default value of the {@code NPM_RELEASE_OPTS} variable used to build and deploy a release. */
   private static final String DEFAULT_RELEASE_OPTS = "publish";
 
@@ -152,23 +158,62 @@ public class Npm extends AbstractLocalToolCommandlet implements NodeBasedBuildTo
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+  protected void configureToolBinary(ProcessContext processContext, ProcessMode processMode) {
 
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+    Path npmGlobalPath = getGlobalNpmPrefix(this.context);
+    if (npmGlobalPath != null) {
+      processContext.withEnvVar(NPM_CONFIG_PREFIX, npmGlobalPath.toString());
+    }
+    super.configureToolBinary(processContext, processMode);
+  }
+
+  @Override
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
+
+    super.setEnvironment(environmentContext, toolInstallation, request);
     // Global npm packages must not be installed into the shared node installation (issue #352) - they go into a per-project
     // directory instead so that projects do not interfere with each other. Outside of a project we do not pin the prefix so
     // that the system npm (if the tool is not installed by IDEasy) keeps its own behavior. The folder is not created here on purpose:
     // npm creates it when the first global package is installed and IDEasy removes it again via cleanupGlobalPackagesFolder()
     // once the last package has been uninstalled.
-    Path npmGlobalPath = getGlobalNpmPrefix(this.context);
-    if (npmGlobalPath == null) {
+    if (getGlobalNpmPrefix(this.context) == null) {
       return;
     }
-    environmentContext.withEnvVar("npm_config_prefix", npmGlobalPath.toString());
+    // npm_config_prefix is exported to the shell (ide env) so that plain `npm` from the console works, but it must not leak into the
+    // process context of a tool that does not use npm: only when npm itself (or an installation flow that runs npm, e.g. a dependency
+    // installation) is requested is the variable also set on the process context, otherwise the process context inherits the exported
+    // shell value and it has to be removed again (EXPORT_ENV_ONLY). The check is done on this request only (no parent or dependency
+    // traversal) since only a direct npm request must re-set the variable.
+    setVariable(environmentContext, isRequested(request) ? VariableScope.EXPORT : VariableScope.EXPORT_ENV_ONLY);
 
     // npm places the global shims in the prefix root on Windows but in <prefix>/bin on POSIX, so the PATH entry must
     // differ per platform - otherwise the globally installed packages (e.g. task, cdk) are not resolvable.
     environmentContext.withPathEntry(getGlobalNpmBin(this.context));
+  }
+
+  /**
+   * Sets {@code npm_config_prefix} to the per-project global npm prefix (see {@link #NPM_GLOBAL_FOLDER}) with the given {@link VariableScope}.
+   *
+   * @param environmentContext the {@link EnvironmentContext} to set the variable in.
+   * @param scope the {@link VariableScope} to set the variable with.
+   */
+  private void setVariable(EnvironmentContext environmentContext, VariableScope scope) {
+
+    Path npmGlobalPath = getGlobalNpmPrefix(this.context);
+    if (npmGlobalPath != null) {
+      environmentContext.withEnvVar(NPM_CONFIG_PREFIX, npmGlobalPath.toString(), scope);
+    }
+  }
+
+  /**
+   * @param request the {@link ToolInstallRequest}.
+   * @return {@code true} if the requested tool is npm itself.
+   */
+  private boolean isRequested(ToolInstallRequest request) {
+
+    ToolEditionAndVersion requested = request.getRequested();
+    ToolEdition edition = (requested != null) ? requested.getEdition() : null;
+    return (edition != null) && edition.tool().equals(this.tool);
   }
 
   /**

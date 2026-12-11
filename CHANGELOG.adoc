@@ -6,6 +6,7 @@ This file documents all notable changes to https://github.com/devonfw/IDEasy[IDE
 
 Release with new features and bugfixes:
 
+* https://github.com/devonfw/IDEasy/issues/2891[#2891]: Scope tool environment variables so exported variables (like npm_config_prefix) are not inherited by unrelated tool processes
 
 The full list of changes for this release can be found in https://github.com/devonfw/IDEasy/milestone/55?closed=1[milestone 2027.01.001].
 

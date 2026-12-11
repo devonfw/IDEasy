@@ -135,8 +135,17 @@ public class ProcessContextImpl implements ProcessContext {
   }
 
   @Override
-  public ProcessContext withEnvVar(String key, String value) {
+  public ProcessContext withEnvVar(String key, String value, VariableScope scope) {
 
+    if (scope.isEnvironmentOnly()) {
+      // environment-only variables (e.g. npm_config_prefix) are exported to the shell and thus inherited into this process
+      // environment; remove them again so that they do not leak into a tool that does not use them (see #2544)
+      removeEnvVar(key);
+      return this;
+    }
+    if (!scope.isExport()) {
+      return this; // LOCAL: not part of the process environment
+    }
     if (IdeVariables.PATH.getName().equals(key)) {
       this.overriddenPath = value;
     } else {

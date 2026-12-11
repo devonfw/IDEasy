@@ -20,6 +20,7 @@ import com.devonfw.tools.ide.process.ProcessContext;
 import com.devonfw.tools.ide.process.ProcessErrorHandling;
 import com.devonfw.tools.ide.process.ProcessMode;
 import com.devonfw.tools.ide.process.ProcessResult;
+import com.devonfw.tools.ide.process.VariableScope;
 import com.devonfw.tools.ide.tool.AbstractLocalToolCommandlet;
 import com.devonfw.tools.ide.tool.AbstractToolCommandlet;
 import com.devonfw.tools.ide.tool.ToolEdition;
@@ -182,9 +183,9 @@ public class Python extends AbstractLocalToolCommandlet {
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
 
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+    super.setEnvironment(environmentContext, toolInstallation, request);
     // The python packages of the project (pip / ruff / ...) live in a per-project virtual environment so that two projects on the same python interpreter
     // don't collide (see #352). The pristine interpreter itself stays shared in the software repository.
     Path venvPath = getVenvPath();
@@ -192,7 +193,10 @@ public class Python extends AbstractLocalToolCommandlet {
       // running in global mode (no project) - there is no per-project virtual environment to point to
       return;
     }
-    environmentContext.withEnvVar("VIRTUAL_ENV", venvPath.toString());
+    // The variable only describes the per-project virtual environment and must not leak into processes of unrelated tools or into the user's shell: it
+    // would make them operate on this project's environment (see #2931). VIRTUAL_ENV is kept as a local variable because IDEasy uses it to steer its own
+    // pip / uv installs.
+    environmentContext.withEnvVar("VIRTUAL_ENV", venvPath.toString(), VariableScope.LOCAL);
     environmentContext.withPathEntry(venvPath.resolve("bin"));
   }
 

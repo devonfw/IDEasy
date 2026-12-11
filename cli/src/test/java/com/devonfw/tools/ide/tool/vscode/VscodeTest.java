@@ -24,6 +24,7 @@ import com.devonfw.tools.ide.process.ProcessContext;
 import com.devonfw.tools.ide.process.ProcessMode;
 import com.devonfw.tools.ide.process.ProcessResult;
 import com.devonfw.tools.ide.process.ProcessResultImpl;
+import com.devonfw.tools.ide.process.VariableScope;
 import com.devonfw.tools.ide.step.Step;
 import com.devonfw.tools.ide.tool.ToolEdition;
 import com.devonfw.tools.ide.tool.ToolEditionAndVersion;
@@ -622,7 +623,7 @@ class VscodeTest extends AbstractIdeContextTest {
     public ProcessContext withEnvVar(String key, String value) {
 
       this.capturedEnvVars.put(key, value);
-      return super.withEnvVar(key, value);
+      return super.withEnvVar(key, value, VariableScope.EXPORT);
     }
 
     String getEnvVar(String key) {
