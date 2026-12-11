@@ -87,6 +87,9 @@ public class PythonRepository extends AbstractToolRepository {
 
     Uv uv = this.context.getCommandletManager().getCommandlet(Uv.class);
     if (!uv.isInstalled()) {
+      // auto-completion of python versions cannot work without uv; logging is suppressed for the 'complete' commandlet, so additionally emit a
+      // completion warning that reaches the user via stderr (see #2915)
+      this.context.addCompletionWarning("Python version auto-completion needs 'uv', which is not installed - run 'ide install uv'.");
       LOG.warn("uv is not installed, run 'ide install uv'");
       return List.of();
     }

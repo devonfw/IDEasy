@@ -2,6 +2,12 @@
 
 This file documents all notable changes to https://github.com/devonfw/IDEasy[IDEasy].
 
+== 2027.01.001
+
+Release with new features and bugfixes:
+
+* https://github.com/devonfw/IDEasy/issues/2915[#2915]: Auto-completion now gives feedback to the user when it cannot provide suggestions, e.g. when auto-completing Python versions without `uv` being installed.
+
 == 2026.12.001
 
 ATTENTION: For issue #2531 you need to run `ide upgrade` followed by `ide update` before you (re)start your JetBrains IDE in order to properly migrate your configurations.

@@ -83,6 +83,46 @@ public class PythonRepositoryTest extends AbstractIdeContextTest {
     assertThat(versions).isEmpty();
   }
 
+  /**
+   * Tests that the missing {@code uv} is reported as a <em>completion warning</em> and not only as a log message: the {@code complete} commandlet suppresses
+   * logging (processable output), so a plain {@code LOG.warn} never reaches the user while auto-completing. See <a href=
+   * "https://github.com/devonfw/IDEasy/issues/2915">#2915</a>.
+   */
+  @Test
+  public void testGetSortedVersionsEmitsCompletionWarningWhenUvNotInstalled() {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_BASIC);
+    PythonRepository repository = new PythonRepository(context);
+
+    // act
+    List<VersionIdentifier> versions = repository.getSortedVersions("python", "python", null);
+
+    // assert
+    assertThat(versions).isEmpty();
+    assertThat(context.drainCompletionWarnings())
+        .anySatisfy(warning -> assertThat(warning).contains("uv").contains("ide install uv"));
+  }
+
+  /**
+   * Tests that a collected completion warning is drained only once, so the {@code complete} commandlet cannot emit it twice.
+   */
+  @Test
+  public void testCompletionWarningsAreDrainedOnlyOnce() {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_BASIC);
+    new PythonRepository(context).getSortedVersions("python", "python", null);
+
+    // act
+    List<String> first = context.drainCompletionWarnings();
+    List<String> second = context.drainCompletionWarnings();
+
+    // assert
+    assertThat(first).isNotEmpty();
+    assertThat(second).isEmpty();
+  }
+
   @Test
   public void testGetSortedEditionsIsToolNameOnly() {
 
