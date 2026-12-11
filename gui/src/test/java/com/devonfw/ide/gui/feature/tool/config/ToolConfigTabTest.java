@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javafx.scene.Group;
 import javafx.scene.Parent;
@@ -15,14 +16,15 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.stage.Stage;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.testfx.util.WaitForAsyncUtils;
 
 import com.devonfw.ide.gui.UIBasedApplicationTest;
+import com.devonfw.ide.gui.core.context.GuiContextChangeListener;
 import com.devonfw.ide.gui.core.context.GuiStateManager;
-import com.devonfw.ide.gui.core.event.TabChangeEvent;
+import com.devonfw.ide.gui.core.helper.FxHelper;
+import com.devonfw.ide.gui.core.mainwindow.MainWindowView;
 import com.devonfw.ide.gui.core.mainwindow.MainWindowViewModel;
 import com.devonfw.ide.gui.core.model.ToolConfiguration;
 
@@ -37,8 +39,6 @@ class ToolConfigTabTest extends UIBasedApplicationTest {
   Path ideRoot;
 
   private Stage stage;
-
-  private final List<Tab> emittedTabs = new ArrayList<>();
 
   @Override
   public void start(Stage stage) {
@@ -70,31 +70,42 @@ class ToolConfigTabTest extends UIBasedApplicationTest {
   }
 
   /**
-   * Opening the tool config tab twice must publish the same, closable tab.
+   * Refocusing Tool Configuration must keep only the original tab listening for workspace changes.
    */
   @Test
-  @Disabled("The TabFactory no longer caches the tab. Re-enable once the generic handling of already open tabs is implemented, see #2837.")
-  void testOpeningTwiceReusesTheSameTab() {
+  void testRefocusingToolConfigKeepsOnlyTheOpenTabListening() {
 
     interact(() -> {
-      GuiStateManager guiStateManager = new GuiStateManager(this.ideRoot.toString());
-      // like the main window: show the published tab in a tab pane unless it is already there
-      TabPane tabPane = new TabPane();
-      guiStateManager.getEventBus().addListener(TabChangeEvent.class, event -> {
-        this.emittedTabs.add(event.tab());
-        if (!tabPane.getTabs().contains(event.tab())) {
-          tabPane.getTabs().add(event.tab());
+      AtomicInteger activeListeners = new AtomicInteger();
+      GuiStateManager guiStateManager = new GuiStateManager(this.ideRoot.toString()) {
+        @Override
+        public void addGuiContextChangeListener(GuiContextChangeListener listener) {
+          super.addGuiContextChangeListener(listener);
+          activeListeners.incrementAndGet();
         }
-      });
-      MainWindowViewModel mainWindowViewModel = new MainWindowViewModel(guiStateManager);
-      mainWindowViewModel.openToolConfigTab();
-      mainWindowViewModel.openToolConfigTab();
-    });
 
-    assertThat(this.emittedTabs).hasSize(2);
-    assertThat(this.emittedTabs.get(1)).isSameAs(this.emittedTabs.getFirst());
-    assertThat(this.emittedTabs.getFirst().getUserData()).isEqualTo("tab.tool_config");
-    assertThat(this.emittedTabs.getFirst().isClosable()).isTrue();
+        @Override
+        public void removeGuiContextChangeListener(GuiContextChangeListener listener) {
+          super.removeGuiContextChangeListener(listener);
+          activeListeners.decrementAndGet();
+        }
+      };
+      MainWindowViewModel mainWindowViewModel = new MainWindowViewModel(guiStateManager);
+      MainWindowView window = new MainWindowView(mainWindowViewModel, guiStateManager);
+      this.stage.getScene().setRoot(window);
+      window.applyCss();
+      TabPane tabPane = FxHelper.lookup(window, "#tabPane");
+      mainWindowViewModel.openToolConfigTab();
+      Tab original = tabPane.getSelectionModel().getSelectedItem();
+      mainWindowViewModel.openLauncherTab();
+      mainWindowViewModel.openToolConfigTab();
+
+      assertThat(tabPane.getSelectionModel().getSelectedItem()).isSameAs(original);
+      assertThat(tabPane.getTabs()).hasSize(2);
+      assertThat(activeListeners.get()).isOne();
+      tabPane.getTabs().remove(original);
+      assertThat(activeListeners.get()).isZero();
+    });
   }
 
   /**
