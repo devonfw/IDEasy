@@ -83,7 +83,7 @@ public abstract class AbstractPluginBasedCommandlet extends AbstractLocalToolCom
       this.pluginManager.deleteAllPluginMarkerFiles();
     }
     this.context.getFileAccess().mkdirs(pluginsPath);
-    installPlugins(getPlugins().getPlugins(), request.getProcessContext());
+    installPlugins(getPlugins().getPlugins(), request);
     deleteObsoletePlugins(pluginsPath);
   }
 
@@ -147,7 +147,7 @@ public abstract class AbstractPluginBasedCommandlet extends AbstractLocalToolCom
     ToolInstallRequest request = new ToolInstallRequest(true);
     request.setProcessContext(pc);
     install(request);
-    installPlugin(plugin, step, pc);
+    installPlugin(plugin, step, request);
   }
 
   @Override
