@@ -110,7 +110,7 @@ public class Docker extends GlobalToolCommandlet {
             List.of(),
             List.of(
                 "sudo zypper addrepo https://download.opensuse.org/repositories/isv:/Rancher:/stable/rpm/isv:Rancher:stable.repo || "
-                    + "[ $(sudo zypper lr --name-only isv_Rancher_stable) = isv_Rancher_stable ]",
+                    + "sudo zypper lr -u | grep -F 'download.opensuse.org/repositories/isv:/Rancher:/stable/rpm'",
                 "sudo zypper refresh isv_Rancher_stable"
             ),
             null,
