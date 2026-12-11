@@ -24,9 +24,10 @@ import com.devonfw.tools.ide.version.VersionIdentifier;
 
 /**
  * Tests the {@code «IDE»_PROPERTIES} environment variables ({@code IDEA_PROPERTIES}, {@code STUDIO_PROPERTIES}, {@code PYCHARM_PROPERTIES}) of
- * {@link AbstractIdeToolCommandlet}: they point at the {@link AbstractIdeToolCommandlet#getOpenPath() folder being opened} rather than unconditionally at the
- * managed workspace. The {@code --project} flag is remembered on the commandlet before the ensure-install step runs {@code setEnvironment} (see
- * {@link AbstractIdeToolCommandlet#extractProjectOption}), so {@code getOpenPath()} is already the correct folder in both the shell-env and launch phases.
+ * {@link AbstractIdeToolCommandlet}: by default they point at the IDEasy-generated configuration file kept out of the workspace (see #2531), while an
+ * explicit {@code --project} flag makes them point at the {@link AbstractIdeToolCommandlet#getOpenPath() opened folder's} own configuration file
+ * instead. The {@code --project} flag is remembered on the commandlet before the ensure-install step runs {@code setEnvironment}, so
+ * {@code getOpenPath()} is already the correct folder in both the shell-env and launch phases.
  */
 class IdeaBasedIdeToolCommandletTest extends AbstractIdeContextTest {
 
@@ -35,11 +36,11 @@ class IdeaBasedIdeToolCommandletTest extends AbstractIdeContextTest {
   private static final ToolInstallation INSTALLATION = new ToolInstallation(DUMMY, DUMMY, DUMMY, VersionIdentifier.LATEST, false);
 
   /**
-   * Tests that by default (no {@code --project} flag) {@code IDEA_PROPERTIES} points at the managed workspace's {@code idea.properties} (regression guard:
-   * default behavior is unchanged).
+   * Tests that by default (no {@code --project} flag) {@code IDEA_PROPERTIES} points at the IDEasy-generated {@code idea.properties} file that is kept
+   * out of the workspace (see #2531).
    */
   @Test
-  void testIdeaPropertiesDefaultIsWorkspacePath() {
+  void testIdeaPropertiesDefaultIsGeneratedConfigurationFile() {
 
     // arrange
     IdeTestContext context = newContext("intellij");
@@ -48,12 +49,14 @@ class IdeaBasedIdeToolCommandletTest extends AbstractIdeContextTest {
     // act
     intellij.setEnvironment(env, INSTALLATION, new ToolInstallRequest(false));
     // assert
-    assertThat(env.set.get("IDEA_PROPERTIES")).isEqualTo(context.getWorkspacePath().resolve("idea.properties").toString());
+    Path ideaProperties = context.getIdeHome().resolve(IdeContext.FOLDER_DOT_IDE).resolve("intellij")
+        .resolve(context.getWorkspaceName()).resolve("idea.properties");
+    assertThat(env.set.get("IDEA_PROPERTIES")).isEqualTo(ideaProperties.toString());
   }
 
   /**
-   * Tests that with an explicit {@code --project} folder the IDE-specific {@code *_PROPERTIES} env var (IDEA / STUDIO / PYCHARM) points at the opened folder's
-   * properties file instead of the managed workspace.
+   * Tests that with an explicit {@code --project} folder the IDE-specific {@code *_PROPERTIES} env var (IDEA / STUDIO / PYCHARM) points at the opened
+   * folder's properties file instead of the managed workspace.
    *
    * @param ide the commandlet name to test.
    * @param commandletName the {@code ide} commandlet name used to build the context.
@@ -98,9 +101,9 @@ class IdeaBasedIdeToolCommandletTest extends AbstractIdeContextTest {
 
   /**
    * Tests the "two-phase agreement" end-to-end: a real {@code ide intellij --project=<path>} launch must pass the launched IDE an {@code IDEA_PROPERTIES}
-   * environment variable pointing at the opened folder's {@code idea.properties} (the same folder the IDE is told to open). The IntelliJ mock binary captures
-   * the {@code IDEA_PROPERTIES} env var it is launched with (see {@code ideaprops}), so we assert both the launch args and the env var point at the same
-   * external folder - proving the {@code setEnvironment} (shell env) and {@code runTool} (launch) phases agree.
+   * environment variable pointing at the opened folder's {@code idea.properties} (the same folder the IDE is told to open). The IntelliJ mock binary
+   * captures the {@code IDEA_PROPERTIES} env var it is launched with (see {@code ideaprops}), so we assert both the launch args and the env var point at the
+   * same external folder - proving the {@code setEnvironment} (shell env) and {@code runTool} (launch) phases agree.
    */
   @Test
   void testExternalLaunchPassesIdeaPropertiesOfOpenFolder() {
@@ -129,6 +132,12 @@ class IdeaBasedIdeToolCommandletTest extends AbstractIdeContextTest {
   private static class RecordingEnvironment implements EnvironmentContext {
 
     private final Map<String, String> set = new HashMap<>();
+
+    @Override
+    public EnvironmentContext withEnvVar(String key, String value) {
+      this.set.put(key, value);
+      return this;
+    }
 
     @Override
     public EnvironmentContext withEnvVar(String key, String value, VariableScope scope) {
