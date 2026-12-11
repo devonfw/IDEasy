@@ -108,7 +108,7 @@ public class Docker extends GlobalToolCommandlet {
             NativePackageManager.ZYPPER,
             List.of("rancher-desktop"),
             List.of(),
-            List.of("sudo zypper addrepo https://download.opensuse.org/repositories/isv:/Rancher:/stable/rpm/isv:Rancher:stable.repo"),
+            List.of("sudo zypper addrepo --refresh https://download.opensuse.org/repositories/isv:/Rancher:/stable/rpm/isv:Rancher:stable.repo"),
             null,
             true
         ),
