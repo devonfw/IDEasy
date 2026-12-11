@@ -23,6 +23,7 @@ import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.CapturingProcessContextMock;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.context.IdeTestContext;
+import com.devonfw.tools.ide.environment.EnvironmentVariablesType;
 import com.devonfw.tools.ide.log.IdeLogEntry;
 import com.devonfw.tools.ide.os.SystemInfoMock;
 import com.devonfw.tools.ide.os.WindowsAppInstallation;
@@ -689,14 +690,15 @@ class GlobalToolCommandletTest extends AbstractIdeContextTest {
   void testRunWithPackageManagerReusesRequestProcessContext() throws Exception {
 
     // arrange - the request's process context has the tool environment of the installed tools applied: npm_config_prefix is EXPORT_ENV_ONLY and
-    // therefore removed from the process environment, NPM_HOME is EXPORT and therefore present in it
+    // therefore removed from the process environment (it is seeded here as an exported variable to reproduce the IDEasy shell environment of #2544),
+    // NPM_HOME is EXPORT and therefore present in it
     IdeTestContext context = newContext(PROJECT_BASIC);
     context.getFileAccess().mkdirs(context.getSoftwarePath().resolve("npm"));
-    context.setEnvironmentOfInstalledTools(context.newProcess());
+    context.getVariables().getByType(EnvironmentVariablesType.CONF).set("npm_config_prefix", "/npm/prefix", true);
     ToolInstallRequest request = new ToolInstallRequest(true);
     request.setProcessContext(context.newProcess());
-    ProcessContext requestProcessContext = request.getProcessContext();
-    Map<String, String> environment = processEnvironment(requestProcessContext);
+    context.setEnvironmentOfInstalledTools(request.getProcessContext());
+    Map<String, String> environment = processEnvironment(request.getProcessContext());
     String npmHome = environment.get("NPM_HOME");
     assertThat(npmHome).as("NPM_HOME is exported via the tool environment").isNotNull();
     assertThat(environment).doesNotContainKey("npm_config_prefix");
