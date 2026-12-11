@@ -15,7 +15,9 @@ ATTENTION: For issue #2531 you need to run `ide upgrade` followed by `ide update
 
 Release with new features and bugfixes:
 
-* https://github.com/devonfw/IDEasy/issues/2531[#2531]: JetBrains IDEs: Metadata is now stored outside of workspace. IDEasy now dynamically generates the IDE's .properties configuration file dynamically on each startup and a properties file from the settings repository is ignored from now on.
+* https://github.com/devonfw/IDEasy/issues/2273[#2273]: Integrate Git as global tool
+* https://github.com/devonfw/IDEasy/issues/2531[#2531]: JetBrains IDEs: Metadata is now stored outside of workspace.
+IDEasy now dynamically generates the IDE's .properties configuration file dynamically on each startup and a properties file from the settings repository is ignored from now on.
 * https://github.com/devonfw/IDEasy/issues/2513[#2513]: Add commandlet for Ansible (ansible / ansible-playbook)
 * https://github.com/devonfw/IDEasy/issues/2946[#2946]: `ide gui` silently fails to open the GUI because the exec plugin kills it when Maven exits
 * https://github.com/devonfw/IDEasy/issues/854[#854]: Fix Rancher Desktop path
