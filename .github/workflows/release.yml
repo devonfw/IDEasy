@@ -11,7 +11,7 @@ on:
       signing_policy:
         description: 'SignPath signing policy applied to the Windows exe/MSI. release-signing signs with the official release certificate; test-signing keeps the release green with the test certificate.'
         type: choice
-        default: 'test-signing'
+        default: 'release-signing'
         options: [ 'test-signing', 'release-signing' ]
 
 permissions:
