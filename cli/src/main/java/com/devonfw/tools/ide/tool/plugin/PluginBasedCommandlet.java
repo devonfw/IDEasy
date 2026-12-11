@@ -159,6 +159,10 @@ public interface PluginBasedCommandlet extends LocalToolCommandlet {
 
   /**
    * Uninstalls all currently installed plugins so that they can be installed again as configured in the project settings.
+   * <p>
+   * The plugin marker files still exist while this method runs and are deleted by {@link PluginManager#resetPlugins(ToolInstallRequest)} only after it
+   * returned. An implementation that uses them to find the installed plugins must delete the marker of each plugin it uninstalled and throw an exception if
+   * a plugin could not be uninstalled, so that its marker is kept.
    */
   void deleteAllPlugins();
 
