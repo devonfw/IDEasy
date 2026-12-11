@@ -164,6 +164,8 @@ public class CheckCommandletTest extends AbstractIdeContextTest {
     newGitRepo(repoA);
     newGitRepo(repoB);
     newGitRepo(settings);
+    Files.writeString(repoA.resolve("pom.xml"), "<project/>");
+    Files.writeString(repoA.resolve("Main.java"), "class Main {}");
 
     Path cwd = repoA;
     IdeTestContext context = newContext(cwd);
@@ -177,6 +179,7 @@ public class CheckCommandletTest extends AbstractIdeContextTest {
     assertThat(repoA.resolve(".gitignore")).exists();
     assertThat(repoB.resolve(".gitignore")).exists();
     assertThat(settings.resolve(".gitignore")).doesNotExist();
+    assertThat(Files.readAllLines(repoA.resolve(".gitignore"))).contains("target/", "release.properties", "*.class");
   }
 
   /**

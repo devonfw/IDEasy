@@ -10,7 +10,6 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -82,9 +81,14 @@ public class CheckCommandlet extends AbstractCommandlet {
    * Checks the repository for issues.
    */
   private void checkRepository(Path path, List<CheckIssue> issues) {
-    checkGitIgnore(path, issues);
+    Set<Ecosystem> ecosystems = EcosystemDetector.detect(path, this.context.getFileAccess());
+    Set<String> patterns = new LinkedHashSet<>();
+    for (Ecosystem ecosystem : ecosystems) {
+      LOG.info("Detected ecosystem {}.", ecosystem.getName());
+      patterns.addAll(ecosystem.getGitignorePatterns());
+    }
+    checkGitIgnore(path, patterns, issues);
   }
-
 
   /**
    * Checks the given repository root.
@@ -95,13 +99,7 @@ public class CheckCommandlet extends AbstractCommandlet {
   public void checkRepository(Path repositoryRoot, boolean failIfIssues) {
 
     List<CheckIssue> issues = new ArrayList<>();
-    Set<Ecosystem> ecosystems = EcosystemDetector.detect(repositoryRoot, this.context.getFileAccess());
-    Set<String> patterns = new HashSet<>();
-    for (Ecosystem ecosystem : ecosystems) {
-      LOG.info("Detected ecosystem {}.", ecosystem.getName());
-      patterns.addAll(ecosystem.getGitignorePatterns());
-    }
-    checkGitIgnore(repositoryRoot, patterns, issues);
+    checkRepository(repositoryRoot, issues);
     report(issues, failIfIssues);
   }
 
@@ -122,7 +120,7 @@ public class CheckCommandlet extends AbstractCommandlet {
         return;
       }
       LOG.info("Found repository root at {}.", repositoryRoot);
-      checkRepository(repositoryRoot, true);
+      checkRepository(repositoryRoot, issues);
     }
     report(issues, true);
   }
@@ -196,8 +194,6 @@ public class CheckCommandlet extends AbstractCommandlet {
 
     return this.context.getGitContext().isGitRepo(dir);
   }
-
-
 
   private void checkGitIgnore(Path repositoryRoot, Set<String> ecosystemPatterns, List<CheckIssue> issues) {
 
