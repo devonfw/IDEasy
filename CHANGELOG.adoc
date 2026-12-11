@@ -6,6 +6,7 @@ This file documents all notable changes to https://github.com/devonfw/IDEasy[IDE
 
 Release with new features and bugfixes:
 
+* https://github.com/devonfw/IDEasy/issues/2891[#2891]: Scope tool environment variables so exported variables (like npm_config_prefix) are not inherited by unrelated tool processes
 
 The full list of changes for this release can be found in https://github.com/devonfw/IDEasy/milestone/55?closed=1[milestone 2027.01.001].
 
@@ -37,7 +38,6 @@ Release with new features and bugfixes:
 * https://github.com/devonfw/IDEasy/issues/2875[#2875]: Keep the current working directory in the git-bash window title when the shell is not initialised with IDEasy, instead of showing only `ideasy`
 * https://github.com/devonfw/IDEasy/issues/2518[#2518]: Add Snyk CLI commandlet
 * https://github.com/devonfw/IDEasy/issues/2544[#2544]: Remove npm_config_prefix from native package manager commands
-* https://github.com/devonfw/IDEasy/issues/2891[#2891]: Scope tool environment variables so exported variables (like npm_config_prefix) are not inherited by unrelated tool processes
 * https://github.com/devonfw/IDEasy/issues/2871[#2871]: Auto-check new repos after cloning
 * https://github.com/devonfw/IDEasy/issues/2655[#2655]: Support and preserve comments in JSONC workspace templates during upgrade-settings
 * https://github.com/devonfw/IDEasy/issues/2827[#2827]: Run the CVE check and install of a shared dependency at most once per tool version in ide update
