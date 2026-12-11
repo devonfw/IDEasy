@@ -190,6 +190,9 @@ class CompleteTest extends AbstractIdeContextTest {
     }
     if (commandlets) {
       for (AbstractCommandlet cmd : context.getCommandletManager().getCommandlets()) {
+        if (cmd.isInternal()) {
+          continue;
+        }
         expectedCandidates.add(cmd.getName());
         if (addAlias) {
           Property<?> firstProperty = cmd.getValues().get(0);
