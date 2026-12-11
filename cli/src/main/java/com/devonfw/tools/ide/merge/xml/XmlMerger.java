@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import javax.xml.XMLConstants;
 import javax.xml.namespace.QName;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -368,9 +369,9 @@ public class XmlMerger extends FileMerger implements XmlMergeSupport {
     NamedNodeMap attributes = document.getDocumentElement().getAttributes();
     if (attributes != null) {
       for (int i = 0; i < attributes.getLength(); i++) {
-        Node node = attributes.item(i);
-        String uri = node.getNamespaceURI();
-        if (MERGE_NS_URI.equals(uri)) {
+        Attr attribute = (Attr) attributes.item(i);
+        // the document is not parsed namespace aware (see doUpgrade) so we need to look for the namespace declaration
+        if (attribute.getName().startsWith(XMLConstants.XMLNS_ATTRIBUTE + ":") && MERGE_NS_URI.equals(attribute.getValue())) {
           return;
         }
       }

@@ -44,6 +44,7 @@ Release with new features and bugfixes:
 * https://github.com/devonfw/IDEasy/issues/2214[#2214]: Re-introduced language selection to the GUI
 * https://github.com/devonfw/IDEasy/issues/2703[#2703]: Improved documentation for resolving TLS certificate issues with `ide fix-vpn-tls-problem`.
 * https://github.com/devonfw/IDEasy/issues/1746[#1746]: Fix broken backspace in `ide shell` on Windows (Git Bash) by updating JLine to 4.7.0
+* https://github.com/devonfw/IDEasy/issues/2961[#2961]: Fix wrong warning about missing XML merge namespace in `ide upgrade-settings`
 
 The full list of changes for this release can be found in https://github.com/devonfw/IDEasy/milestone/54?closed=1[milestone 2026.12.001].
 
