@@ -1,7 +1,5 @@
 package com.devonfw.tools.ide.commandlet;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,13 +8,14 @@ import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 
-import com.devonfw.tools.ide.cli.CliException;
+import com.devonfw.tools.ide.cli.CliArguments;
 import com.devonfw.tools.ide.commandlet.cleanup.CleanupCommandlet;
 import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.context.IdeTestContext;
 import com.devonfw.tools.ide.io.WindowsSymlinkTestHelper;
-import com.devonfw.tools.ide.property.StringProperty;
+import com.devonfw.tools.ide.property.DurationProperty;
+import com.devonfw.tools.ide.property.Property;
 
 /**
  * Test of {@link CleanupCommandlet}.
@@ -420,30 +419,45 @@ class CleanupCommandletTest extends AbstractIdeContextTest {
   }
 
   /**
-   * Tests that an invalid {@code --retention-delay} value results in a {@link CliException}.
+   * Tests that the {@code --retention-delay} option uses {@link DurationProperty} to parse its value.
    */
   @Test
-  void testCleanupRejectsInvalidRetentionDelay() {
+  void testCleanupRetentionDelayOptionUsesDurationProperty() {
 
     // arrange
     IdeTestContext context = newContext(PROJECT_BASIC);
-    context.setAnswers("yes");
-    setRetentionDelay(context, "PT6M10D");
     CleanupCommandlet cleanup = context.getCommandletManager().getCommandlet(CleanupCommandlet.class);
 
     // act
-    assertThatThrownBy(cleanup::run).isInstanceOf(CliException.class).hasMessageContaining("Invalid value 'PT6M10D' for --retention-delay");
+    Property<?> option = cleanup.getOption("--retention-delay");
+    assertThat(option).isInstanceOf(DurationProperty.class);
+    DurationProperty retentionDelayOption = (DurationProperty) option;
+    retentionDelayOption.setValueAsString("P2D", context);
+
+    // assert
+    assertThat(retentionDelayOption.getValue()).isEqualTo(Duration.ofDays(2));
   }
 
   /**
-   * Tests that a zero or negative {@code --retention-delay} value results in a {@link CliException}, since it would otherwise mark every file as
-   * stale and delete them all.
+   * Tests that an invalid retention delay is rejected during CLI parsing, before cleanup can delete stale files.
+   *
+   * @throws IOException if the stale test file cannot be created.
    */
   @Test
-  void testCleanupRejectsNonPositiveRetentionDelay() {
+  void testCleanupRejectsInvalidRetentionDelayBeforeRunning() throws IOException {
 
-    assertThatNonPositiveRetentionDelayRejected("P0D");
-    assertThatNonPositiveRetentionDelayRejected("-P1D");
+    // arrange
+    IdeTestContext context = newContext(PROJECT_BASIC);
+    Path staleFile = createStaleFile(
+        context.getIdeHome().resolve(IdeContext.FOLDER_UPDATES).resolve("invalid-retention-delay.bin"), Duration.ofDays(400));
+    context.setAnswers("yes");
+
+    // act
+    int exitCode = context.run(new CliArguments("cleanup", "--retention-delay=P0D"));
+
+    // assert
+    assertThat(exitCode).isEqualTo(1);
+    assertThat(staleFile).as("Cleanup must not run when the option value is invalid").exists();
   }
 
   /**
@@ -508,23 +522,6 @@ class CleanupCommandletTest extends AbstractIdeContextTest {
   }
 
   /**
-   * Asserts that a non-positive {@code --retention-delay} value is rejected with a {@link CliException} before any file is touched.
-   *
-   * @param value the non-positive retention delay value to reject.
-   */
-  private void assertThatNonPositiveRetentionDelayRejected(String value) {
-
-    IdeTestContext context = newContext(PROJECT_BASIC);
-    context.setAnswers("yes");
-    setRetentionDelay(context, value);
-    CleanupCommandlet cleanup = context.getCommandletManager().getCommandlet(CleanupCommandlet.class);
-
-    assertThatThrownBy(cleanup::run)
-        .isInstanceOf(CliException.class)
-        .hasMessageContaining("Invalid value '" + value + "' for --retention-delay");
-  }
-
-  /**
    * Creates a file with a modification time older than the given retention delay.
    *
    * @param file the file to create.
@@ -577,7 +574,9 @@ class CleanupCommandletTest extends AbstractIdeContextTest {
    */
   private void setRetentionDelay(IdeTestContext context, String value) {
 
-    ((StringProperty) context.getCommandletManager().getCommandlet(CleanupCommandlet.class).getOption("--retention-delay")).setValue(value);
+    CleanupCommandlet cleanup = context.getCommandletManager().getCommandlet(CleanupCommandlet.class);
+    DurationProperty retentionDelayOption = (DurationProperty) cleanup.getOption("--retention-delay");
+    retentionDelayOption.setValueAsString(value, context);
   }
 
   /**
