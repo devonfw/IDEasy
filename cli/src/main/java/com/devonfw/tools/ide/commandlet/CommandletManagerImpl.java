@@ -53,6 +53,7 @@ import com.devonfw.tools.ide.tool.intellij.Intellij;
 import com.devonfw.tools.ide.tool.jasypt.Jasypt;
 import com.devonfw.tools.ide.tool.java.Java;
 import com.devonfw.tools.ide.tool.jmc.Jmc;
+import com.devonfw.tools.ide.tool.jq.Jq;
 import com.devonfw.tools.ide.tool.just.Just;
 import com.devonfw.tools.ide.tool.kotlinc.Kotlinc;
 import com.devonfw.tools.ide.tool.kotlinc.KotlincNative;
@@ -163,6 +164,7 @@ public class CommandletManagerImpl implements CommandletManager {
     add(new Jasypt(context));
     add(new Java(context));
     add(new Jmc(context));
+    add(new Jq(context));
     add(new Just(context));
     add(new Kotlinc(context));
     add(new KotlincNative(context));
