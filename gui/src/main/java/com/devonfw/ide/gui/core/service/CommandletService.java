@@ -69,9 +69,18 @@ public class CommandletService {
    */
   public void runCommandlet(String commandlet) {
 
+    runCommandlet(commandlet, () -> { });
+  }
+
+  /**
+   * @param commandlet the commandlet to run.
+   * @param onFinished action to run on the JavaFX thread after the command finishes, including on failure.
+   */
+  public void runCommandlet(String commandlet, Runnable onFinished) {
+
     this.preLaunchAction.run();
 
-    Task<Void> commandletTask = runCommandletTask(commandlet);
+    Task<Void> commandletTask = runCommandletTask(commandlet, onFinished);
 
     this.guiLogListener = new IdeGuiLogListener(guiStateManager.getEventBus());
     this.guiOutputListener = new GuiOutputListener(guiStateManager.getEventBus());
@@ -81,8 +90,9 @@ public class CommandletService {
     commandletThread.start();
   }
 
-  private Task<Void> runCommandletTask(String commandlet) {
+  private Task<Void> runCommandletTask(String commandlet, Runnable onFinished) {
 
+    Path workspacePath = this.guiStateManager.getCurrentContext().getWorkspacePath();
     try (ProgressBarTask task = (ProgressBarTask) this.guiStateManager.getCurrentContext()
         .newProgressBarIndeterminate("Starting " + commandlet)) {
       Task<Void> commandletTask = new Task<>() {
@@ -91,7 +101,7 @@ public class CommandletService {
 
           try {
             IdeStartContextImpl startContext = new IdeStartContextImpl(IdeLogLevel.INFO, guiLogListener);
-            Path workspacePath = guiStateManager.getCurrentContext().getWorkspacePath();
+            startContext.setBatchMode("update".equals(commandlet));
             IdeGuiContext context = new IdeGuiContext(startContext, workspacePath, CommandletService.this.guiStateManager.getTaskManager());
 
             context.setOutputListener(guiOutputListener);
@@ -104,7 +114,8 @@ public class CommandletService {
           } catch (Exception e) {
             guiLogListener.flushAndEndBuffering();
             LOG.error("Failed to run commandlet {}: {}", commandlet, e.getMessage(), e);
-
+          } finally {
+            Platform.runLater(onFinished);
           }
           return null;
         }

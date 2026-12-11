@@ -56,4 +56,14 @@ public class ToolConfigView extends TabView {
     this.savedLabel.visibleProperty().bind(this.viewModel.savedProperty());
   }
 
+  void selectTool(String name) {
+    for (ToolConfiguration tool : this.toolsList.getItems()) {
+      if (name.equals(tool.getToolName())) {
+        this.toolsList.getSelectionModel().select(tool);
+        this.toolsList.scrollTo(tool);
+        return;
+      }
+    }
+  }
+
 }

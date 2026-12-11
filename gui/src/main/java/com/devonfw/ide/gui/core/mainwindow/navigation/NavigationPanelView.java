@@ -51,11 +51,7 @@ public class NavigationPanelView extends VBox {
     this.workspaces.setItems(viewModel.getWorkspacesViewModel().getItems());
     this.workspaces.valueProperty().bindBidirectional(viewModel.getWorkspacesViewModel().selectedItemProperty());
     this.workspaces.disableProperty().bind(viewModel.getProjectsViewModel().selectedItemProperty().isNull());
-    this.workspaces.getSelectionModel().selectedItemProperty().addListener((_, _, new_value) -> {
-      if (new_value != null) {
-        viewModel.updateContext();
-      }
-    });
+    viewModel.getWorkspacesViewModel().selectedItemProperty().addListener((_, _, _) -> viewModel.updateContext());
 
     this.languages.setItems(viewModel.getLanguagesViewModel().getItems());
     this.languages.valueProperty().bindBidirectional(viewModel.getLanguagesViewModel().selectedItemProperty());
