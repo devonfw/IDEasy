@@ -38,7 +38,7 @@ https://github.com/devonfw/ide-settings.
 
 ## Development Harness (cheap → expensive)
 
-Run the tiers covering your change proactively — cheap ones constantly, expensive ones before commit
+Run the tiers covering your change proactively — cheap ones constantly, expensive ones before push
 and review — and fix what they report.
 
 1. Conventions (free): follow `documentation/contributing/coding-conventions.adoc` + `.editorconfig`.
@@ -48,9 +48,23 @@ and review — and fix what they report.
 5. Lint: `mvn checkstyle:check` in the module folder — must pass for every file you change.
 6. Build + tests: `mvn -q verify -pl '!documentation'` from repo root.
 
-Enforcement is by CHANGED code (ratchet), not the whole legacy tree. Git hooks are mandatory: run
-`./install-hooks.sh` once per clone; pre-commit then runs steps 4–6 on every commit. Skip a single
-commit only when strictly necessary with `git commit --no-verify`.
+Enforcement is by CHANGED code (ratchet), not the whole legacy tree. Run `./install-hooks.sh` once
+per clone to install the hooks. The pre-push hook runs formatting checks, lint, and build/tests once per
+distinct pushed revision in disposable local clones, except main tips already in the locally fetched
+trusted `upstream/main`. It ignores unstaged/untracked work and keeps Maven output out of the original
+working directory. Commit hooks check the author identity and
+commit message without running Maven, so ordinary `git commit` is suitable for intermediate
+checkpoints and resolved merges.
+
+Optional: `bash commit.sh -m "message"` formats, lints, builds and tests an isolated staged snapshot
+before committing; add `--quick` to skip the build and tests. Fixes are copied back to the index and
+working tree only after QA succeeds, and only if affected files have no unstaged edits. Otherwise it
+stops without changes.
+Run `bash check.sh` for standalone QA of the working directory, `bash check.sh --fix` to apply
+formatting fixes first, or add `--quick` for format/lint only. `--base REF` overrides `origin/main`;
+`--all` checks all Java files and works without Git metadata. Standalone QA deliberately uses the
+working directory and its build outputs, unlike the isolated commit/push checks.
+See `git-hooks/README.adoc` for details. Bypass a push intentionally with `git push --no-verify`.
 
 ## Coding Conventions
 
@@ -83,8 +97,8 @@ These are strict prohibitions. Contributions carrying AI authorship/attribution 
 - Commit messages must contain only the issue reference and a description of the change — nothing
   about the tooling used to produce it.
 
-The `commit-msg` hook, installed by `./install-hooks.sh`, and the "Check commit messages" CI 
-reject commits with non-human authors `git-hooks/check-ai-author.sh`.
+The local `pre-commit` and `commit-msg` hooks use `git-hooks/check-ai-author.sh` to check the author
+identity and final message respectively. "Check commit messages" CI also uses this script.
 
 ## Pull Request Guidelines
 

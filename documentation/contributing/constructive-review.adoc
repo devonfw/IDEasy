@@ -44,8 +44,9 @@ Instead of writing documentation that e.g. code should be formatted in a special
 * *Balance your checks*:
 Find a good balance for automated checks between being too lax and overengineered formalism.
 Especially only include build-breakers for rules that do not cause false-positives.
-* *Commit-hook*:
-Consider to provide a link:commit-hook.adoc[commit-hook] as harness for developers (and AI agents) so a commit fails already locally when basic checks are not met.
+* *Local quality harness*:
+Provide link:git-hooks.adoc[git-hooks] for developers and AI agents.
+Fix trivial formatting automatically and check quality before publication without blocking intermediate commits.
 * *IDE automation*:
 Configure your IDE and AI tools automatically to avoid mistakes.
 When you save your code file in your preferred IDE, ensure it automatically gets formatted so the developer cannot get it wrong.

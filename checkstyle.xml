@@ -7,9 +7,9 @@
   IDEasy Checkstyle ruleset (mandatory harness step).
 
   Encodes the machine-checkable subset of documentation/contributing/coding-conventions.adoc.
-  Runs on every build (bound to the verify phase in pom.xml) and BLOCKS on violation
-  (failOnViolation=true). Import ORDER and whitespace are intentionally NOT enforced here:
-  Spotless owns those (auto-fix), and full formatting stays driven by .editorconfig in the IDE.
+  Runs explicitly via check.sh (including pre-push checks) and BLOCKS on violation
+  (failOnViolation=true); it is not bound to verify. Import ORDER and whitespace are intentionally
+  NOT enforced here: Spotless owns those (auto-fix), and full formatting stays driven by .editorconfig in the IDE.
 -->
 <module name="Checker">
   <property name="severity" value="error"/>
