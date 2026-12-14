@@ -20,11 +20,15 @@ on:
   workflow_call:
     inputs:
       pull-request-number:
-        description: The number of the pull request to check
-        required: true
+        description: The number of the pull request to check. When omitted, the number
+          from the triggering "pull_request" event is used. Required when this workflow
+          is called from a "pull_request_target" context, whose token is read-only for
+          "pull-requests".
+        required: false
         type: number
 
 permissions:
+  contents: read
   pull-requests: read
 
 jobs:

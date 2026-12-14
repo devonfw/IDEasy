@@ -1,14 +1,47 @@
 name: Copy labels from linked issues to PR
-
+# - Copies the labels of the issue(s) linked in the PR description ("Fixes #123" /
+#   "Closes #123" / "Resolves #123", resolved via GraphQL "closingIssuesReferences")
+#   to the PR. Additive only: existing PR labels are kept, nothing is removed.
+# - Process labels are skipped: a fixed set (EXCLUDED_LABELS below) plus the labels
+#   "internal" and "AI", which the label/changelog gate uses for policy decisions
+#   (see check-pr-labels.yml) and which a maintainer should decide on for the PR.
+# - Uses "pull_request_target" WITHOUT checking out the PR code so fork PRs work.
+#   Consequences handled here:
+#   - PRs from forks are skipped: the base-repo token must never mutate a label set
+#     chosen by an external author's issue.
+#   - The reusable check runs only for internal PRs: for external contributors the
+#     check must not run base-repo code with write permissions.
+# - Labels added via GITHUB_TOKEN do not re-trigger "pull_request" events, so
+#   check-pr-labels.yml is re-run explicitly via "workflow_call".
+# - Set the repository variable EXCLUDED_LABELS (comma-separated) to override the
+#   fixed excluded set. "workflow_dispatch" with pull_request_number re-processes an
+#   existing PR; DRY_RUN=true only reports what would be added.
 on:
+  # "synchronize" is included so an unlabelled PR re-runs the copy + check after the
+  # author pushes a follow-up commit (the "labeled" event cannot fire here: labels
+  # added via GITHUB_TOKEN do not trigger pull_request events).
   pull_request_target:
-    types: [ opened, edited ]
+      types: [ opened, edited, synchronize ]
+
+  workflow_dispatch:
+    inputs:
+      pull_request_number:
+        description: The number of the pull request to copy labels for
+        required: true
+        type: number
+      dry_run:
+        description: Only report labels that would be added, do not apply them
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   issues: read
   pull-requests: write
-
+env:
+  # Comma-separated process labels that are never copied. Overridable per repository
+  # via the variable EXCLUDED_LABELS.
+  EXCLUDED_LABELS: ${{ vars.EXCLUDED_LABELS || 'Epic,ready-to-implement,internal,AI' }}
 jobs:
   copy-labels:
     runs-on: ubuntu-latest
@@ -19,8 +52,24 @@ jobs:
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const prNumber = context.payload.pull_request.number;
-            const excludedLabels = new Set(['Epic', 'ready-to-implement']);
+            const prNumber = Number(process.env.PR_NUMBER);
+            const dryRun = process.env.DRY_RUN === 'true';
+            const excludedLabels = new Set(
+              (process.env.EXCLUDED_LABELS || '')
+                .split(',')
+                .map(name => name.trim())
+                .filter(name => name.length > 0)
+            );
+
+            // "pull_request_target" runs with the base repository's write token. Never
+            // mutate the labels of a PR from a fork: its issue link (and therefore the
+            // labels to copy) is fully controlled by an external author.
+            if (context.payload.pull_request
+                && context.payload.pull_request.head.repo
+                && context.payload.pull_request.head.repo.full_name !== `${owner}/${repo}`) {
+              core.info(`PR #${prNumber} is from a fork; skipping label copy.`);
+              return;
+            }
 
             const query = `
               query($owner: String!, $repo: String!, $number: Int!) {
@@ -96,6 +145,15 @@ jobs:
             });
 
   check-labels-and-changelog:
+    needs: copy-labels
+    # The feature flag is deliberately NOT part of this condition: the label/changelog
+    # gate is enforced CI, not an "automatic workflow" that posts anywhere. Only the
+    # fork guard matters here (base-repo code must not run with write permissions for
+    # an external contribution).
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       !github.event.pull_request.draft)
     needs: copy-labels
     uses: ./.github/workflows/check-pr-labels.yml
     with:
