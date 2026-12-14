@@ -589,7 +589,7 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
       Path versionFile = this.ideHome.resolve(IdeContext.FILE_SOFTWARE_VERSION);
       if (Files.exists(versionFile)) {
         String version = this.fileAccess.readFileContent(versionFile).trim();
-        return VersionIdentifier.of(version);
+        return VersionIdentifier.ofRequired(version);
       }
     }
     return IdeMigrator.START_VERSION;
@@ -1154,9 +1154,19 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
     } else {
       while (option == null) {
         String answer = readLine();
+        // a null answer means the input stream was exhausted (EOF), so the question cannot be answered interactively
+        if (answer == null) {
+          throw new CliAbortException(
+              "The process was aborted because the end of the input stream was reached before a valid answer to the question was given.");
+        }
+        // an empty answer is only valid for a single option (see above); for multiple options it is not accepted and the question is asked again
         option = mapping.get(answer);
         if (option == null) {
-          LOG.warn("Invalid answer: '{}' - please try again.", answer);
+          if (answer.isEmpty()) {
+            LOG.warn("An empty answer is not valid, please choose one of the listed options.");
+          } else {
+            LOG.warn("Invalid answer: '{}' - please try again.", answer);
+          }
         }
       }
     }
@@ -1644,11 +1654,25 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
     }
 
     Property<?> valueProperty = valueIterator.next();
-    if (valueProperty.isEndOptions()) {
+    if (valueProperty.takesOverTrailingArgs()) {
       // Tool argument properties should accept values starting with "-" so stop option parsing here
       arguments.endOptions();
     }
     return valueProperty;
+  }
+
+  /**
+   * Determines whether a declared {@link Property#isOption() option} is still to be matched against an option-look-alike argument (issue #2821): even after a
+   * multi-valued value property (e.g. the trailing tool {@code arguments}) took over the region, declared options are still recognized; only a literal
+   * {@link CliArgument#isEndOptions() "--"} token stops option matching entirely.
+   *
+   * @param argument the current {@link CliArgument} to match.
+   * @param arguments the {@link CliArguments} carrying the option-parsing state.
+   * @return {@code true} to try matching {@code argument} against the commandlet's declared options, {@code false} otherwise.
+   */
+  private boolean isMatchingDeclaredOptions(CliArgument argument, CliArguments arguments) {
+
+    return argument.isOption() && arguments.matchesDeclaredOptions();
   }
 
   private void completeCommandlet(CliArguments arguments, AbstractCommandlet cmd, CompletionCandidateCollector collector) {
@@ -1669,7 +1693,8 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
     CliArgument currentArgument = arguments.current();
     while (!currentArgument.isEnd()) {
       LOG.trace("Trying to match argument '{}'", currentArgument);
-      if (currentArgument.isOption() && !arguments.isEndOptions()) {
+      boolean matchValue = !isMatchingDeclaredOptions(currentArgument, arguments);
+      if (!matchValue) {
         if (currentArgument.isCompletion()) {
           Iterator<Property<?>> optionIterator = optionProperties.iterator();
           while (optionIterator.hasNext()) {
@@ -1680,6 +1705,9 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
               arguments.next();
             }
           }
+          // a completion option that matched no declared option was not consumed - complete it as a value instead,
+          // so a tool commandlet still offers its own tool-argument candidates (no infinite re-processing).
+          matchValue = (arguments.current() == currentArgument);
         } else {
           Property<?> option = cmd.getOption(currentArgument.get());
           if (option != null) {
@@ -1694,7 +1722,8 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
             return;
           }
         }
-      } else {
+      }
+      if (matchValue) {
         if (currentValueProperty != null) {
           boolean success = currentValueProperty.apply(arguments, this, cmd, collector);
           if (!success) {
@@ -1731,7 +1760,7 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
     while (!currentArgument.isEnd()) {
       LOG.trace("Trying to match argument '{}'", currentArgument);
       Property<?> currentProperty = property;
-      if (!arguments.isEndOptions()) {
+      if (isMatchingDeclaredOptions(currentArgument, arguments)) {
         Property<?> option = cmd.getOption(currentArgument.getKey());
         if (option != null) {
           currentProperty = option;

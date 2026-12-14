@@ -4,7 +4,6 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import com.devonfw.tools.ide.json.JsonMapping;
-import com.devonfw.tools.ide.version.VersionIdentifier;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
@@ -155,11 +154,7 @@ class PypiObjectJsonTest extends Assertions {
     PypiObject pypiObject = mapper.readValue(JSON, PypiObject.class);
 
     // assert
-    assertThat(pypiObject.releases()).containsExactly(
-        VersionIdentifier.of("0.2"),
-        VersionIdentifier.of("10.0.1"),
-        VersionIdentifier.of("25.3")
-    );
+    assertThat(pypiObject.releases()).containsExactly("0.2", "10.0.1", "25.3");
 
     // act
     String json = mapper.writeValueAsString(pypiObject);

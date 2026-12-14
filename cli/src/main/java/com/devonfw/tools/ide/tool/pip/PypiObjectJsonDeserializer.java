@@ -7,7 +7,6 @@ import java.util.List;
 import com.devonfw.tools.ide.json.JsonBuilder;
 import com.devonfw.tools.ide.json.JsonMapping;
 import com.devonfw.tools.ide.json.JsonObjectDeserializer;
-import com.devonfw.tools.ide.version.VersionIdentifier;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.DeserializationContext;
@@ -24,15 +23,14 @@ public class PypiObjectJsonDeserializer extends JsonObjectDeserializer<PypiObjec
     return new PypiObjectBuilder();
   }
 
-  private List<VersionIdentifier> parseReleases(JsonParser p) throws IOException {
-    List<VersionIdentifier> releases = new ArrayList<>();
+  private List<String> parseReleases(JsonParser p) throws IOException {
+    List<String> releases = new ArrayList<>();
     JsonToken token = p.getCurrentToken();
     if (token == JsonToken.START_OBJECT) {
       token = p.nextToken();
       while (token == JsonToken.FIELD_NAME) {
-        String property = p.currentName();
+        String version = p.currentName();
         token = p.nextToken();
-        VersionIdentifier version = VersionIdentifier.of(property);
         releases.add(version);
         JsonMapping.skipCurrentField(p, null);
         token = p.nextToken();
@@ -45,7 +43,7 @@ public class PypiObjectJsonDeserializer extends JsonObjectDeserializer<PypiObjec
 
   private class PypiObjectBuilder extends JsonBuilder<PypiObject> {
 
-    private List<VersionIdentifier> releases;
+    private List<String> releases;
 
     @Override
     public void setProperty(String property, JsonParser p, DeserializationContext ctxt) throws IOException {

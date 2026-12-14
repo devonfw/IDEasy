@@ -1,10 +1,11 @@
 package com.devonfw.tools.ide.tool.ide;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+import com.devonfw.tools.ide.cli.CliException;
 import com.devonfw.tools.ide.common.Tag;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.environment.EnvironmentVariables;
@@ -27,6 +28,9 @@ public abstract class AbstractIdeToolCommandlet extends AbstractPluginBasedComma
 
   private final IdeWorkspaceConfigurer workspaceConfigurer;
 
+  /** The {@link ProjectFolderProperty} for the optional {@code --project} flag. */
+  public final ProjectFolderProperty project;
+
   /**
    * The constructor.
    *
@@ -38,7 +42,18 @@ public abstract class AbstractIdeToolCommandlet extends AbstractPluginBasedComma
 
     super(context, tool, tags);
     assert (hasIde(tags));
+    // the --project option is always declared so the CLI parser consumes it natively (issue #2821) and never forwards it to the IDE binary;
+    // whether the folder is actually opened is decided in getOpenPath()/validateOpenPath() via isSupportProjectProperty()
+    this.project = new ProjectFolderProperty();
+    add(this.project);
     this.workspaceConfigurer = new IdeWorkspaceConfigurer(context, tool);
+  }
+
+  /**
+   * @return {@code true} if the --project option is supported, {@code false} otherwise.
+   */
+  protected boolean isSupportProjectProperty() {
+    return true;
   }
 
   private boolean hasIde(Set<Tag> tags) {
@@ -59,9 +74,9 @@ public abstract class AbstractIdeToolCommandlet extends AbstractPluginBasedComma
   @Override
   public ProcessResult runTool(List<String> args) {
 
-    List<String> effectiveArgs = new ArrayList<>(args);
-    addIdeOptions(effectiveArgs);
-    return runTool(ProcessMode.BACKGROUND, null, effectiveArgs);
+    // the optional --project flag is parsed natively by the CLI parser (see ProjectFolderProperty) and is therefore no longer part of args
+    addIdeOptions(args);
+    return runTool(ProcessMode.BACKGROUND, null, args);
   }
 
   /**
@@ -84,16 +99,71 @@ public abstract class AbstractIdeToolCommandlet extends AbstractPluginBasedComma
   @Override
   public ProcessResult runTool(ProcessContext pc, ProcessMode processMode, List<String> args) {
 
-    if ((processMode != null) && processMode.isBackground()) {
+    validateOpenPath();
+    if ((processMode != null) && processMode.isBackground() && !hasExplicitProject()) {
       configureWorkspace();
     }
     return super.runTool(pc, processMode, args);
   }
 
+  /**
+   * @return the {@link Path} that this IDE launch will open - the single source of truth for "which folder does this launch open?". Returns the
+   *     {@link #project explicit {@code --project} folder} (relative paths resolved against the current working directory) if the flag was given, or the
+   *     {@link IdeContext#getWorkspacePath() workspace path} otherwise. The IDE-specific properties environment variables (e.g. {@code IDEA_PROPERTIES})
+   *     point at this same folder.
+   */
+  public Path getOpenPath() {
+
+    Path resolved = null;
+    if (isSupportProjectProperty()) {
+      resolved = this.project.getValue();
+    }
+    if (resolved == null) {
+      return this.context.getWorkspacePath();
+    }
+    if (!resolved.isAbsolute()) {
+      Path cwd = this.context.getCwd();
+      resolved = (cwd != null) ? cwd.resolve(resolved) : resolved;
+    }
+    return resolved.normalize();
+  }
+
+  /**
+   * Validates the {@link #getOpenPath() folder to open} if an explicit {@code --project} flag was given. Aborts the launch (throwing a
+   * {@link CliException}) when the folder does not exist or is not a directory, so the IDE is never started in such a case.
+   */
+  protected void validateOpenPath() {
+
+    if (!isSupportProjectProperty() || this.project.getValue() == null) {
+      return; // no explicit folder - use the default workspace as before
+    }
+    Path openPath = getOpenPath();
+    if (!Files.exists(openPath)) {
+      throw new CliException("Cannot open project " + openPath + " because this folder does not exist.");
+    }
+    if (!Files.isDirectory(openPath)) {
+      throw new CliException("Cannot open project " + openPath + " because this path is not a folder.");
+    }
+  }
+
   @Override
   protected void postInstall(ToolInstallRequest request) {
-    configureWorkspace();
+    if (!hasExplicitProject()) {
+      // an explicit --project launch opens an external folder that must not be written into, so skip the workspace configuration
+      // (template merge and extra-SDK sync); a plain `ide install` still merges into the managed workspace
+      configureWorkspace();
+    }
     super.postInstall(request);
+  }
+
+  /**
+   * @return {@code true} if an explicit {@code --project} folder was given for this run. Such a launch opens an external folder that IDEasy must not write
+   *     into, so it skips the workspace configuration ({@link #configureWorkspace() template merge and extra-SDK sync}); a plain {@code ide install}
+   *     (no flag) still merges into the managed workspace.
+   */
+  private boolean hasExplicitProject() {
+
+    return this.project.getValue() != null;
   }
 
   /**

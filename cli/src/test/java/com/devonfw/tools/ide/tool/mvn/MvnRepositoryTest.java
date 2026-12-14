@@ -20,10 +20,12 @@ import com.devonfw.tools.ide.os.OperatingSystem;
 import com.devonfw.tools.ide.os.SystemArchitecture;
 import com.devonfw.tools.ide.os.SystemInfoMock;
 import com.devonfw.tools.ide.tool.AbstractToolCommandlet;
+import com.devonfw.tools.ide.tool.IdeasyCommandlet;
 import com.devonfw.tools.ide.url.model.file.UrlChecksums;
 import com.devonfw.tools.ide.url.model.file.UrlDownloadFileMetadata;
 import com.devonfw.tools.ide.url.model.file.UrlGenericChecksum;
 import com.devonfw.tools.ide.version.VersionIdentifier;
+import com.devonfw.tools.ide.version.VersionParseMode;
 
 /**
  * Test of {@link MvnRepository}.
@@ -148,10 +150,10 @@ class MvnRepositoryTest extends AbstractIdeContextTest {
     MvnRepository mavenRepo = new MvnRepository(context);
     String tool = "ideasy";
     String edition = tool;
-    VersionIdentifier version = VersionIdentifier.of("2025.01.001-beta");
+    VersionIdentifier version = VersionIdentifier.ofRequired("2025.01.001-beta");
     OperatingSystem os = context.getSystemInfo().getOs();
     SystemArchitecture arch = context.getSystemInfo().getArchitecture();
-    AbstractToolCommandlet toolCommandlet = null;
+    AbstractToolCommandlet toolCommandlet = context.getCommandletManager().getCommandlet(IdeasyCommandlet.class);
 
     // this triggers maven download of checksums. Should we fake the checksum files into mocked maven repo in arrange phase?
     // act
@@ -189,10 +191,10 @@ class MvnRepositoryTest extends AbstractIdeContextTest {
     MvnRepository mavenRepo = new MvnRepository(context);
     String tool = "ideasy";
     String edition = tool;
-    VersionIdentifier version = VersionIdentifier.of("2025.01.001-beta-20250121.023134-9");
+    VersionIdentifier version = VersionIdentifier.ofRequired("2025.01.001-beta-20250121.023134-9");
     OperatingSystem os = context.getSystemInfo().getOs();
     SystemArchitecture arch = context.getSystemInfo().getArchitecture();
-    AbstractToolCommandlet toolCommandlet = null;
+    AbstractToolCommandlet toolCommandlet = context.getCommandletManager().getCommandlet(IdeasyCommandlet.class);
 
     // act
     UrlDownloadFileMetadata metadata = mavenRepo.getMetadata(tool, edition, version, toolCommandlet);
@@ -222,7 +224,7 @@ class MvnRepositoryTest extends AbstractIdeContextTest {
     }
   }
 
-  /** Test of {@link MvnRepository#resolveSnapshotVersion(Document, String, String)}. */
+  /** Test of {@link MvnRepository#resolveSnapshotVersion(Document, String, String, VersionParseMode)}. */
   @Test
   void testResolveSnapshotVersion() {
 
@@ -232,7 +234,7 @@ class MvnRepositoryTest extends AbstractIdeContextTest {
     Document metadata = parseXml(XML_SNAPSNOT_METADATA);
 
     // act
-    VersionIdentifier version = mvnRepository.resolveSnapshotVersion(metadata, "2025.02.001-beta-SNAPSHOT", "testdata");
+    VersionIdentifier version = mvnRepository.resolveSnapshotVersion(metadata, "2025.02.001-beta-SNAPSHOT", "testdata", VersionParseMode.DEFAULT);
 
     // assert
     assertThat(version).hasToString("2025.02.001-beta-20250204.023111-1");
@@ -312,7 +314,7 @@ class MvnRepositoryTest extends AbstractIdeContextTest {
     assertThat(classifier).isEqualTo("linux-x64");
   }
 
-  /** Test of {@link MvnRepository#fetchVersions(Document, String)}. */
+  /** Test of {@link MvnRepository#fetchVersions(Document, String, MvnArtifact)}. */
   @Test
   void testResolveVersion() {
 
@@ -320,9 +322,10 @@ class MvnRepositoryTest extends AbstractIdeContextTest {
     IdeTestContext context = new IdeTestContext();
     MvnRepository mvnRepository = context.getMvnRepository();
     Document metadata = parseXml(XML_RELEASE_METADATA);
+    MvnArtifact artifact = MvnArtifact.ofIdeasyCli("2026.01.001", "jar", "windows_x64");
 
     // act
-    List<VersionIdentifier> versions = mvnRepository.fetchVersions(metadata, "testdata");
+    List<VersionIdentifier> versions = mvnRepository.fetchVersions(metadata, "testdata", artifact);
     versions.sort(Comparator.reverseOrder());
 
     // assert
@@ -341,14 +344,14 @@ class MvnRepositoryTest extends AbstractIdeContextTest {
     IdeTestContext context = newContext(PROJECT_BASIC);
     context.setSystemInfo(SystemInfoMock.WINDOWS_ARM64);
     MvnRepository repository = context.getMvnRepository();
-    VersionIdentifier version = VersionIdentifier.of("2025.01.001-beta");
+    VersionIdentifier version = VersionIdentifier.ofRequired("2025.01.001-beta");
 
     // act
     UrlDownloadFileMetadata metadata = repository.getMetadata(
         "ideasy",
         "ideasy",
         version,
-        null);
+        context.getCommandletManager().getCommandlet(IdeasyCommandlet.class));
 
     // assert
     assertThat(metadata.getUrls())

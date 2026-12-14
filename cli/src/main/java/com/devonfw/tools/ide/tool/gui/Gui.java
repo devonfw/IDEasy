@@ -4,6 +4,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,6 +13,8 @@ import org.slf4j.LoggerFactory;
 import com.devonfw.tools.ide.cli.CliException;
 import com.devonfw.tools.ide.commandlet.AbstractCommandlet;
 import com.devonfw.tools.ide.context.IdeContext;
+import com.devonfw.tools.ide.environment.EnvironmentVariables;
+import com.devonfw.tools.ide.environment.EnvironmentVariablesType;
 import com.devonfw.tools.ide.process.ProcessContext;
 import com.devonfw.tools.ide.process.ProcessMode;
 import com.devonfw.tools.ide.tool.ToolEditionAndVersion;
@@ -18,6 +22,7 @@ import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.java.Java;
 import com.devonfw.tools.ide.tool.mvn.Mvn;
+import com.devonfw.tools.ide.variable.IdeVariables;
 import com.devonfw.tools.ide.version.IdeVersion;
 import com.devonfw.tools.ide.version.VersionIdentifier;
 
@@ -49,6 +54,14 @@ public class Gui extends AbstractCommandlet {
     return false;
   }
 
+  /**
+   * Explicit installation of Java 25 is intentional.
+   * <p>
+   * Ide-gui is compiled against Java 25 and JavaFX 25, and it is started via {@code exec-maven-plugin} with the {@code java} found on the PATH of the Maven
+   * process. The dependency {@code mvn -> java} declared in {@code mvn/mvn/dependencies.json} only requires {@code Java [17,)}, so it cannot guarantee the
+   * version the GUI needs.
+   * </p>
+   */
   @Override
   protected void doRun() {
 
@@ -63,19 +76,18 @@ public class Gui extends AbstractCommandlet {
 
     ToolInstallRequest javaToolInstallRequest = new ToolInstallRequest(mavenToolInstallRequest);
     javaToolInstallRequest.setRequested(
-        new ToolEditionAndVersion(VersionIdentifier.of("25.*"))
+        new ToolEditionAndVersion(VersionIdentifier.ofRequired("25.*"))
     );
 
     ToolInstallation mvnToolInstallation = mvn.installTool(mavenToolInstallRequest);
     ToolInstallation javaInstallation = java.installTool(javaToolInstallRequest);
 
     /*
-     * Register the freshly installed mvn on the IDEasy-managed PATH so the IDEasy-controlled maven (from the software
-     * repository) launches the GUI instead of any maven on the system PATH. installTool only installs into the software
-     * repository, so we register the bin directory here (install() would normally do this).
+     * Add the software-repository Maven bin directory only to this process, so this Maven launches the GUI instead of
+     * any Maven on the system PATH. installTool only installs into the software repository and does not register the
+     * tool. context.getPath().setPath(...) would change Maven for every later lookup in this IDEasy process.
      */
-    context.getPath().setPath(mvn.getName(), mvnToolInstallation.binDir());
-
+    processContext = processContext.withPathEntry(mvnToolInstallation.binDir());
     LOG.debug("Starting GUI via commandlet");
 
     Path installationPath = context.getIdeInstallationPath();
@@ -84,7 +96,7 @@ public class Gui extends AbstractCommandlet {
       throw new CliException("Fatal error: The pom.xml file required for launching the IDEasy GUI could not be found in expected location: " + pomPath);
     }
 
-    List<String> args = buildMvnArgs(installationPath, pomPath, getGuiExecutable(javaInstallation));
+    List<String> args = buildMvnArgs(installationPath, pomPath, getGuiExecutable(javaInstallation), resolveGuiLanguage());
 
     /*
      * We manually update the PATH entry with our java version, as by default IDEasy includes the SymLink under /projectname/software/java/bin in the PATH
@@ -111,9 +123,11 @@ public class Gui extends AbstractCommandlet {
    * @param installationPath the {@link IdeContext#getIdeInstallationPath() IDEasy installation} directory containing {@code gui/pom.xml}.
    * @param pomPath the launcher POM ({@code gui/pom.xml}) to launch the GUI from. Must be verified to exist before this is called.
    * @param execExecutable the executable to pass as {@code -Dexec.executable} (see {@link #getGuiExecutable(ToolInstallation)}).
+   * @param guiLanguage the locale selected in the GUI (from the {@link IdeVariables#GUI_LANGUAGE} user variable) or an empty {@link Optional} if none was
+   *        persisted. A present locale is applied to the launched JVM via {@code -Duser.language}/{@code -Duser.country}.
    * @return the {@code mvn} arguments to launch the GUI.
    */
-  static List<String> buildMvnArgs(Path installationPath, Path pomPath, String execExecutable) {
+  static List<String> buildMvnArgs(Path installationPath, Path pomPath, String execExecutable, Optional<Locale> guiLanguage) {
 
     List<String> args = new ArrayList<>(List.of(
         "-f", //use specified POM file
@@ -121,8 +135,10 @@ public class Gui extends AbstractCommandlet {
         "org.codehaus.mojo:exec-maven-plugin:3.1.0:exec",
         "-Dexec.executable=" + execExecutable,
         "-Dexec.classpathScope=compile",
-        "-Dexec.args=-classpath %classpath com.devonfw.ide.gui.AppLauncher",
-        "-Dexec.async=true"
+        "-Dexec.args=" + execArgs(guiLanguage),
+        "-Dexec.async=true",
+        // otherwise the exec plugin destroys the GUI in a shutdown hook as soon as this Maven JVM exits
+        "-Dexec.asyncDestroyOnShutdown=false"
     ));
 
     if (IdeVersion.isLocalDevBuild()) {
@@ -134,6 +150,52 @@ public class Gui extends AbstractCommandlet {
       args.add("-U"); //Adding this flag forces maven to download the latest SNAPSHOT version
     }
     return args;
+  }
+
+  /**
+   * Reads the {@link IdeVariables#GUI_LANGUAGE} user variable selected in the GUI. The value is a BCP 47 language tag (e.g. {@code de}, {@code en-GB});
+   * invalid or unpersisted values are ignored so the GUI starts in the JVM's default locale.
+   *
+   * @return the locale the GUI was persisted with, or an empty {@link Optional} if none is set or the value is invalid.
+   */
+  private Optional<Locale> resolveGuiLanguage() {
+
+    EnvironmentVariables userVariables = this.context.getVariables().getByType(EnvironmentVariablesType.USER);
+    if (userVariables == null) {
+      return Optional.empty();
+    }
+    String value = userVariables.getFlat(IdeVariables.GUI_LANGUAGE.getName());
+    if (value == null || value.isBlank()) {
+      return Optional.empty();
+    }
+    Locale locale = Locale.forLanguageTag(value.trim());
+    if (locale.getLanguage().isEmpty()) {
+      LOG.warn("Ignoring invalid {} value: {}", IdeVariables.GUI_LANGUAGE.getName(), value);
+      return Optional.empty();
+    }
+    return Optional.of(locale);
+  }
+
+  /**
+   * Builds the {@code -Dexec.args} value that launches the GUI. If a GUI language was persisted, {@code -Duser.language} (and {@code -Duser.country} for a
+   * regional locale) are placed <em>before</em> the main class so they are applied to the JVM as system properties, making the launched JVM boot with that
+   * locale.
+   *
+   * @param guiLanguage the locale the GUI was persisted with, or an empty {@link Optional} if none.
+   * @return the {@code exec.args} value.
+   */
+  private static String execArgs(Optional<Locale> guiLanguage) {
+
+    StringBuilder args = new StringBuilder();
+    if (guiLanguage.isPresent()) {
+      Locale locale = guiLanguage.get();
+      args.append("-Duser.language=").append(locale.getLanguage());
+      if (!locale.getCountry().isEmpty()) {
+        args.append(" -Duser.country=").append(locale.getCountry());
+      }
+      args.append(' ');
+    }
+    return args.append("-classpath %classpath com.devonfw.ide.gui.AppLauncher").toString();
   }
 
   private static final String GUI_INFO_PLIST = """
@@ -156,12 +218,11 @@ public class Gui extends AbstractCommandlet {
       """;
 
   /**
-   * The GUI is launched as a plain {@code java} process without a native app bundle. On macOS this makes the Dock and menu bar show the executable's
-   * filename "java" instead of "IDEasy" (see issue #2206). Merely renaming/symlinking the bare executable is not reliable: without a real bundle,
-   * LaunchServices may still fall back to the underlying JDK's own identity. Instead, we wrap the launch in a minimal {@code .app} bundle: a proper
-   * {@code Info.plist} declaring our own {@code CFBundleName}/{@code CFBundleIdentifier}, with {@code Contents/MacOS/IDEasy} as a symlink pointing
-   * directly at the real java executable (not a wrapper script - an intermediate {@code exec} would replace the process image and lose the bundle
-   * identity again).
+   * The GUI is launched as a plain {@code java} process without a native app bundle. On macOS this makes the Dock and menu bar show the executable's filename
+   * "java" instead of "IDEasy" (see issue #2206). Merely renaming/symlinking the bare executable is not reliable: without a real bundle, LaunchServices may
+   * still fall back to the underlying JDK's own identity. Instead, we wrap the launch in a minimal {@code .app} bundle: a proper {@code Info.plist} declaring
+   * our own {@code CFBundleName}/{@code CFBundleIdentifier}, with {@code Contents/MacOS/IDEasy} as a symlink pointing directly at the real java executable (not
+   * a wrapper script - an intermediate {@code exec} would replace the process image and lose the bundle identity again).
    *
    * @param javaInstallation the {@link ToolInstallation} of the java tool used to launch the GUI.
    * @return the executable to pass to Maven's {@code exec:exec} goal in order to launch the GUI.

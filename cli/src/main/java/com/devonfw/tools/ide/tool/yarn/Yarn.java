@@ -14,7 +14,7 @@ import com.devonfw.tools.ide.json.JsonMapping;
 import com.devonfw.tools.ide.process.ProcessErrorHandling;
 import com.devonfw.tools.ide.process.ProcessMode;
 import com.devonfw.tools.ide.process.ProcessResult;
-import com.devonfw.tools.ide.tool.BuildTool;
+import com.devonfw.tools.ide.tool.node.NodeBasedBuildTool;
 import com.devonfw.tools.ide.tool.npm.NpmBasedCommandlet;
 import com.devonfw.tools.ide.version.VersionIdentifier;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -23,7 +23,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 /**
  * {@link NpmBasedCommandlet} for <a href="https://yarnpkg.com">yarn</a>.
  */
-public class Yarn extends NpmBasedCommandlet implements BuildTool {
+public class Yarn extends NpmBasedCommandlet implements NodeBasedBuildTool {
 
   private static final String YARN_LOCK = "yarn.lock";
 
@@ -42,14 +42,17 @@ public class Yarn extends NpmBasedCommandlet implements BuildTool {
     super(context, "yarn", Set.of(Tag.TYPE_SCRIPT, Tag.BUILD));
   }
 
-  @Override
-  public Path findBuildDescriptor(Path directory) {
+  /**
+   * @param directory the {@link Path} to the folder to check.
+   * @return {@code true} if the given folder is reserved for yarn, {@code false} otherwise.
+   */
+  public static boolean isReserved(Path directory) {
 
-    Path lockFile = directory.resolve(YARN_LOCK);
-    if (!Files.exists(lockFile)) {
-      return null; // if we do not find a yarn.lock file, we let npm take over the package.json
+    if (directory == null) {
+      return false;
     }
-    return super.findBuildDescriptor(directory);
+    Path lockFile = directory.resolve(YARN_LOCK);
+    return Files.exists(lockFile);
   }
 
   @Override
@@ -65,7 +68,7 @@ public class Yarn extends NpmBasedCommandlet implements BuildTool {
     if ((version == null) || !version.isTextual()) {
       throw new CliException("Could not find 'version' in " + packageJson);
     }
-    return VersionIdentifier.of(version.asText());
+    return VersionIdentifier.ofRequired(version.asText());
   }
 
   @Override

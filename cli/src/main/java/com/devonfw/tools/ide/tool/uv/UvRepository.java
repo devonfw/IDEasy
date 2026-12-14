@@ -45,7 +45,7 @@ public class UvRepository extends ArtifactToolRepository<UvArtifact, UvArtifactM
       if (version == null) {
         version = VersionIdentifier.LATEST;
       }
-      return new UvArtifact(name, version.toString());
+      return new UvArtifact(name, version.toString(), toolCommandlet.getVersionParseMode());
     }
     throw new UnsupportedOperationException("Tool '" + tool + "' is not supported by uv repository.");
   }
@@ -56,7 +56,7 @@ public class UvRepository extends ArtifactToolRepository<UvArtifact, UvArtifactM
     String json = this.context.getFileAccess().download(url);
     try {
       PypiObject pypiObject = MAPPER.readValue(json, PypiObject.class);
-      return pypiObject.releases();
+      return parseVersions(pypiObject.releases(), artifact);
     } catch (JsonProcessingException e) {
       throw new RuntimeException("Failed to process JSON from " + url, e);
     }
