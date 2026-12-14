@@ -158,7 +158,8 @@ class SystemPathTest extends AbstractIdeContextTest {
     Path nodeTool = context.getSoftwarePath().resolve("node");
     Files.createDirectories(nodeTool);
     Files.writeString(nodeTool.resolve("npm"), "node-bundled-npm");
-    SystemPath systemPath = new SystemPath(context, "", context.getIdeRoot(), context.getSoftwarePath(), ';', new ArrayList<>());
+    SystemPath systemPath =
+        new SystemPath(context, "", context.getIdeRoot(), context.getSoftwarePath(), ';', new ArrayList<>());
     Path pristine = npmTool.resolve("bin").resolve("npm");
     Path bundled = nodeTool.resolve("npm");
 
@@ -167,7 +168,56 @@ class SystemPathTest extends AbstractIdeContextTest {
     // act & assert - the pristine npm bin is also placed before the node dir in the PATH string
     String pathString = systemPath.toString();
     assertThat(pathString.indexOf(npmTool.resolve("bin").toString()))
-        .isNotNegative().isLessThan(pathString.indexOf(nodeTool.toString()));
+        .isNotNegative()
+        .isLessThan(pathString.indexOf(nodeTool.toString()));
+  }
+
+  @Test
+  void testCorepackPrecedenceToolBinPrecedesBundlingRuntimeBinForBothLookupAndPathString() throws IOException {
+    // arrange
+    IdeTestContext context = newContext("find-binary", "project/workspaces", true);
+    Path corepackTool = context.getSoftwarePath().resolve("corepack");
+    Files.createDirectories(corepackTool.resolve("bin"));
+    Files.writeString(corepackTool.resolve("bin/corepack"), "pristine-corepack");
+    Path nodeTool = context.getSoftwarePath().resolve("node");
+    Files.createDirectories(nodeTool);
+    Files.writeString(nodeTool.resolve("corepack"), "node-bundled-corepack");
+    SystemPath systemPath =
+        new SystemPath(context, "", context.getIdeRoot(), context.getSoftwarePath(), ';', new ArrayList<>());
+    Path pristineCorepack = corepackTool.resolve("bin").resolve("corepack");
+    Path bundledCorepack = nodeTool.resolve("corepack");
+
+    // act & assert
+    assertThat(systemPath.findBinary(Path.of("corepack")))
+        .isEqualTo(pristineCorepack)
+        .isNotEqualTo(bundledCorepack);
+    String pathString = systemPath.toString();
+    assertThat(pathString.indexOf(corepackTool.resolve("bin").toString()))
+        .isNotNegative()
+        .isLessThan(pathString.indexOf(nodeTool.toString()));
+  }
+
+  @Test
+  void testDartPrecedesFlutterBundledDartForBothLookupAndPathString() throws IOException {
+    // arrange - flutter bundles its own dart inside software/flutter/bin, so without an explicit order it would shadow the pristine dart
+    // copyForMutation=true: this test creates files, so it must work on a scratch copy (in target/), never the committed fixtures
+    IdeTestContext context = newContext("find-binary", "project/workspaces", true);
+    Path dartTool = context.getSoftwarePath().resolve("dart");
+    Files.createDirectories(dartTool.resolve("bin"));
+    Files.writeString(dartTool.resolve("bin/dart"), "pristine-dart");
+    Path flutterTool = context.getSoftwarePath().resolve("flutter");
+    Files.createDirectories(flutterTool.resolve("bin"));
+    Files.writeString(flutterTool.resolve("bin/dart"), "flutter-bundled-dart");
+    SystemPath systemPath = new SystemPath(context, "", context.getIdeRoot(), context.getSoftwarePath(), ';', new ArrayList<>());
+    Path pristine = dartTool.resolve("bin").resolve("dart");
+    Path bundled = flutterTool.resolve("bin").resolve("dart");
+
+    // act & assert - findBinary resolves the pristine dart, not the flutter-bundled one
+    assertThat(systemPath.findBinary(Path.of("dart"))).isEqualTo(pristine).isNotEqualTo(bundled);
+    // act & assert - the pristine dart bin is also placed before the flutter dir in the PATH string
+    String pathString = systemPath.toString();
+    assertThat(pathString.indexOf(dartTool.resolve("bin").toString()))
+        .isNotNegative().isLessThan(pathString.indexOf(flutterTool.toString()));
   }
 
   @Test

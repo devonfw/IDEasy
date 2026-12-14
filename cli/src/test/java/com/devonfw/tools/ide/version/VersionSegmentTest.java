@@ -187,4 +187,21 @@ class VersionSegmentTest extends Assertions {
     assertThat(v899.isLess(v999)).isTrue();
   }
 
+  @Test
+  void testVersionParseMode() {
+
+    // arrange
+    String version = "b1";
+
+    // act
+    VersionSegment b1 = VersionSegment.of(version);
+    VersionSegment beta1 = VersionSegment.of(version, VersionParseMode.BETA);
+    VersionSegment build1 = VersionSegment.of(version, VersionParseMode.BUILD);
+
+    // assert
+    assertThat(b1.getPhase()).isSameAs(VersionPhase.BETA_OR_BUILD);
+    assertThat(beta1.getPhase()).isSameAs(VersionPhase.BETA);
+    assertThat(build1.getPhase()).isSameAs(VersionPhase.BUILD);
+  }
+
 }
