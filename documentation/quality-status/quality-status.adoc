@@ -20,7 +20,7 @@ image::quality-status-images/issue-assignment.svg[Pie chart: assigned vs unassig
 image::quality-status-images/issue-types.svg[Pie chart: issue type distribution,width=100%]
 
 
-_Generated: 2026-12-07 18:09 UTC_
+_Generated: 2026-12-15 00:10 UTC_
 
 
 == Operating System Status Files
@@ -29,7 +29,7 @@ Issues are assigned to operating systems based on their labels:
 `windows`, `linux`, or `macOS`.
 
 Issues without an operating system label are treated as cross-platform.
-*A total of 197 cross-platform issues* are documented centrally in this document and are therefore not repeated in the operating system specific files.
+*A total of 195 cross-platform issues* are documented centrally in this document and are therefore not repeated in the operating system specific files.
 
 The detailed tool status is split into one generated file per operating system.
 
@@ -58,11 +58,49 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 | Issue | Summary
 2+^a| [[cross-platform-0-10-days]] *0-10 days*
 
-| link:https://github.com/devonfw/IDEasy/issues/2963[#2963]
-| Ability to provide mode for version parsing to resolve ambiguous phase identifi…
+| link:https://github.com/devonfw/IDEasy/issues/2983[#2983]
+| Gralde support is unable to determine project version
+
+| link:https://github.com/devonfw/IDEasy/issues/2982[#2982]
+| Ability to expose get/set version feature of build-tools
+
+| link:https://github.com/devonfw/IDEasy/issues/2981[#2981]
+| ide release not working properly
+
+| link:https://github.com/devonfw/IDEasy/issues/2980[#2980]
+| Introduce commandlet alias support
+
+| link:https://github.com/devonfw/IDEasy/issues/2979[#2979]
+| `ide shell`: show candidate descriptions and flag descriptions in the completio…
+
+| link:https://github.com/devonfw/IDEasy/issues/2978[#2978]
+| Auto-completion: several defects in candidate lists and option/value completion
+
+| link:https://github.com/devonfw/IDEasy/issues/2977[#2977]
+| `ide shell`: Tab-completion does nothing — the pre-filled `ide ` prefix reaches…
+
+| link:https://github.com/devonfw/IDEasy/issues/2976[#2976]
+| No folder suggestions for --project=~/ in auto-completion
+
+| link:https://github.com/devonfw/IDEasy/issues/2974[#2974]
+| Improve nightly build reliability
+
+| link:https://github.com/devonfw/IDEasy/issues/2973[#2973]
+| Add a README to the documentation directory
+
+| link:https://github.com/devonfw/IDEasy/issues/2970[#2970]
+| Fix invalid YARN_HOME environment variable in Yarn commandlet
+
+| link:https://github.com/devonfw/IDEasy/issues/2969[#2969]
+| Replace commit-hook
+
+| link:https://github.com/devonfw/IDEasy/issues/2966[#2966]
+| Cleanup annonymous class from CheckCommandlet
 
 | link:https://github.com/devonfw/IDEasy/issues/2962[#2962]
 | Refactor CI/CD Workflows to Centralize Maven Build and Deployment Logic
+
+2+^a| [[cross-platform-11-30-days]] *11-30 days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2961[#2961]
 | ide settings XML namespace detection broke
@@ -79,14 +117,8 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 | link:https://github.com/devonfw/IDEasy/issues/2953[#2953]
 | Add new GUI design guidelines to the IDEasy Repository
 
-| link:https://github.com/devonfw/IDEasy/issues/2951[#2951]
-| Add toggle button CSS style
-
 | link:https://github.com/devonfw/IDEasy/issues/2948[#2948]
 | Evaluate RichTextFX `StyleClassedTextArea` as replacement for the console `List…
-
-| link:https://github.com/devonfw/IDEasy/issues/2946[#2946]
-| `ide gui` silently fails to open the GUI because the exec plugin kills it when…
 
 | link:https://github.com/devonfw/IDEasy/issues/2945[#2945]
 | integration-tests.yml should not reference workflow by name
@@ -94,25 +126,14 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 | link:https://github.com/devonfw/IDEasy/issues/2943[#2943]
 | Allow filter of console logs
 
-| link:https://github.com/devonfw/IDEasy/issues/2942[#2942]
-| Add ScalaCli commandlet (install/run via ide scala-cli)
-
-2+^a| [[cross-platform-11-30-days]] *11-30 days*
-
 | link:https://github.com/devonfw/IDEasy/issues/2936[#2936]
 | Install Ansible collections via IDEasy
 
 | link:https://github.com/devonfw/IDEasy/issues/2933[#2933]
 | Add a feedback notification to the GUI
 
-| link:https://github.com/devonfw/IDEasy/issues/2931[#2931]
-| main re-exports UV_PROJECT_ENVIRONMENT for the per-project python venv
-
 | link:https://github.com/devonfw/IDEasy/issues/2930[#2930]
 | create an all-tests-dev.sh script
-
-| link:https://github.com/devonfw/IDEasy/issues/2928[#2928]
-| Implement incremental processing for GitHub-based URL updaters
 
 | link:https://github.com/devonfw/IDEasy/issues/2926[#2926]
 | ToolConfigTabTest prints BufferOverflowException
@@ -140,9 +161,6 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 
 | link:https://github.com/devonfw/IDEasy/issues/2913[#2913]
 | GUI should centrally manage dirty state of tab dialogs
-
-| link:https://github.com/devonfw/IDEasy/issues/2912[#2912]
-| GUI Tool Config is removing properties from settings
 
 | link:https://github.com/devonfw/IDEasy/issues/2910[#2910]
 | Adapt Mvn commandlet to instantiate settings.xml as normal template
@@ -192,8 +210,7 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 | link:https://github.com/devonfw/IDEasy/issues/2876[#2876]
 | Adapt bash prompt for IDEasy
 
-| link:https://github.com/devonfw/IDEasy/issues/2870[#2870]
-| Ability to check all repositories
+2+^a| [[cross-platform-31-60-days]] *31-60 days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2869[#2869]
 | Detect ecosystem and suggest according gitignores
@@ -222,16 +239,11 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 | link:https://github.com/devonfw/IDEasy/issues/2843[#2843]
 | Support more Gradle version setups in ide release
 
-| link:https://github.com/devonfw/IDEasy/issues/2840[#2840]
-| Extract MSI installer scripts into a seperate file
-
 | link:https://github.com/devonfw/IDEasy/issues/2839[#2839]
 | Cleanup bugreport redundancy with status commandlet
 
 | link:https://github.com/devonfw/IDEasy/issues/2837[#2837]
 | GUI: generic handling of already open tabs
-
-2+^a| [[cross-platform-31-60-days]] *31-60 days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2819[#2819]
 | Consolidate the shared *PROPERTIES setup into IdeaBasedIdeToolCommandlet
@@ -240,7 +252,7 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 | Generic pre-release filter in GithubUrlReleaseUpdater
 
 | link:https://github.com/devonfw/IDEasy/issues/2813[#2813]
-| Automatically move tickets with failed PR checks back to "In Progress"
+| Automatically move failed PR back to "In Progress"
 
 | link:https://github.com/devonfw/IDEasy/issues/2812[#2812]
 | Workflow automation for PR labels, red CI and stale board items
@@ -253,9 +265,6 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 
 | link:https://github.com/devonfw/IDEasy/issues/2809[#2809]
 | Copy labels from the linked issue to the pull request
-
-| link:https://github.com/devonfw/IDEasy/issues/2807[#2807]
-| Preconfigure Python interpreter for PyCharm
 
 | link:https://github.com/devonfw/IDEasy/issues/2805[#2805]
 | Update the `reconcile-assignees` workflow to request `ide-writers` when a PR is…
@@ -362,6 +371,8 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 | link:https://github.com/devonfw/IDEasy/issues/2686[#2686]
 | Add integration tests for version/edition getters, setters, check
 
+2+^a| [[cross-platform-61-90-days]] *61-90 days*
+
 | link:https://github.com/devonfw/IDEasy/issues/2682[#2682]
 | Integration test epic
 
@@ -382,8 +393,6 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 
 | link:https://github.com/devonfw/IDEasy/issues/2627[#2627]
 | Installing corepack replaces the yarn launcher installed by IDEasy
-
-2+^a| [[cross-platform-61-90-days]] *61-90 days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2591[#2591]
 | Share agent skills in the repository and close gaps in AGENTS.md
@@ -412,9 +421,6 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 | link:https://github.com/devonfw/IDEasy/issues/2535[#2535]
 | Cleanup ide-settings
 
-| link:https://github.com/devonfw/IDEasy/issues/2531[#2531]
-| JetBreains: store metadata (.intellij) out of workspace
-
 | link:https://github.com/devonfw/IDEasy/issues/2528[#2528]
 | Simplify GitContext test infrastructure by consolidating mocks
 
@@ -430,14 +436,10 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 | link:https://github.com/devonfw/IDEasy/issues/2516[#2516]
 | Add commandlet for pnpm (`pnpm`)
 
-| link:https://github.com/devonfw/IDEasy/issues/2513[#2513]
-| Add commandlet for Ansible (`ansible` / `ansible-playbook`)
-
-| link:https://github.com/devonfw/IDEasy/issues/2512[#2512]
-| Add commandlet for Pandoc (`pandoc`)
-
 | link:https://github.com/devonfw/IDEasy/issues/2511[#2511]
 | Add commandlet for Helidon CLI (`helidon`)
+
+2+^a| [[cross-platform-90plus-days]] *90+ days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2485[#2485]
 | Improve styling of tabs
@@ -465,8 +467,6 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 
 | link:https://github.com/devonfw/IDEasy/issues/2439[#2439]
 | Implement PopUps, PopUp base classes, PopUpFactory for the GUI
-
-2+^a| [[cross-platform-90plus-days]] *90+ days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2407[#2407]
 | Automate Microsoft Store Submission for IDEasy
@@ -519,9 +519,6 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 | link:https://github.com/devonfw/IDEasy/issues/2265[#2265]
 | MainView status progress bar not displaying correctly when indeterminate
 
-| link:https://github.com/devonfw/IDEasy/issues/2257[#2257]
-| Refactor CI/CD Workflows and Improve Release Documentation
-
 | link:https://github.com/devonfw/IDEasy/issues/2256[#2256]
 | Integrate SonarCloud analysis into GitHub workflows
 
@@ -542,9 +539,6 @@ image::quality-status-images/functional-labels.svg[Bar chart: most common functi
 
 | link:https://github.com/devonfw/IDEasy/issues/2142[#2142]
 | Move IDE-specific metada (.intellij, .vscode) out of workspace
-
-| link:https://github.com/devonfw/IDEasy/issues/2111[#2111]
-| Add user documentation for GUI
 
 | link:https://github.com/devonfw/IDEasy/issues/2097[#2097]
 | Configure IDE Plugins in Tool Configuration Tree in the GUI
