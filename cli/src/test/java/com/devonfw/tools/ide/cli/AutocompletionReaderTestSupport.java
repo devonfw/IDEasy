@@ -8,6 +8,7 @@
  */
 package com.devonfw.tools.ide.cli;
 
+// CHECKSTYLE:OFF Slf4jLogging (JLine logs via JUL, so the test has to configure the JUL logger)
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -19,6 +20,7 @@ import java.util.function.BiFunction;
 import java.util.logging.ConsoleHandler;
 import java.util.logging.Handler;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import org.jline.reader.Candidate;
 import org.jline.reader.EndOfFileException;
@@ -30,6 +32,7 @@ import org.jline.terminal.impl.DumbTerminal;
 import org.junit.jupiter.api.BeforeEach;
 
 import com.devonfw.tools.ide.context.AbstractIdeContextTest;
+// CHECKSTYLE:ON Slf4jLogging
 
 /**
  * Provides support for reader and completion tests. Inspired by jline3
@@ -53,8 +56,7 @@ public abstract class AutocompletionReaderTestSupport extends AbstractIdeContext
 
     Handler ch = new ConsoleHandler();
     ch.setLevel(Level.FINEST);
-    // JLine logs via JUL, so the test has to configure the JUL logger (fully qualified instead of imported)
-    java.util.logging.Logger logger = java.util.logging.Logger.getLogger("org.jline");
+    Logger logger = Logger.getLogger("org.jline");
     logger.addHandler(ch);
     // Set the handler log level
     logger.setLevel(Level.INFO);

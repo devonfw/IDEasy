@@ -59,6 +59,19 @@
       <property name="influenceFormat" value="0"/>
     </module>
 
+    <!--
+      Block suppression of the Slf4jLogging rule (java.util.logging.Logger import). Wrap the import(s) and give a reason:
+        // CHECKSTYLE:OFF Slf4jLogging (why this import is legitimate here)
+        import java.util.logging.Logger;
+        // CHECKSTYLE:ON Slf4jLogging
+      The reason in brackets is mandatory, the OFF comment without it does not suppress anything.
+    -->
+    <module name="SuppressionCommentFilter">
+      <property name="offCommentFormat" value="CHECKSTYLE:OFF Slf4jLogging \(.+\)"/>
+      <property name="onCommentFormat" value="CHECKSTYLE:ON Slf4jLogging"/>
+      <property name="idFormat" value="Slf4jLogging"/>
+    </module>
+
     <!-- No star imports (coding-conventions: "no star imports are used") -->
     <module name="AvoidStarImport"/>
     <module name="RedundantImport"/>
@@ -89,7 +102,7 @@
 
     <!-- No System.out / System.err (coding-conventions: "No System output").
          id "SystemOut" is the handle used to suppress justified exceptions, e.g.
-         a trailing "// checkstyle:ignore SystemOut - reason" or the log-package filter below. -->
+         a trailing "// checkstyle:ignore SystemOut - reason". -->
     <module name="RegexpSinglelineJava">
       <property name="id" value="SystemOut"/>
       <property name="format" value="System\.(out|err)\."/>

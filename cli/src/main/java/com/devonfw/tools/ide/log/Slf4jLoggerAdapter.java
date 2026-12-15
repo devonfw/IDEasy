@@ -1,6 +1,8 @@
 package com.devonfw.tools.ide.log;
 
+// CHECKSTYLE:OFF Slf4jLogging (This is a logger adapter that needs to access JUL)
 import java.util.List;
+import java.util.logging.Logger;
 
 import org.slf4j.Marker;
 import org.slf4j.event.Level;
@@ -9,6 +11,7 @@ import org.slf4j.helpers.AbstractLogger;
 import org.slf4j.spi.LoggingEventAware;
 
 import com.devonfw.tools.ide.context.IdeStartContextImpl;
+// CHECKSTYLE:ON Slf4jLogging
 
 /**
  * Implementation of SLF4J {@link AbstractLogger} for IDEasy.
@@ -21,8 +24,7 @@ public class Slf4jLoggerAdapter extends AbstractLogger implements LoggingEventAw
 
   private final boolean internal;
 
-  // this adapter bridges SLF4J to JUL, so it is the one place that uses the JUL logger (fully qualified instead of imported)
-  private java.util.logging.Logger julLogger;
+  private Logger julLogger;
 
   /**
    * The constructor.
@@ -33,7 +35,7 @@ public class Slf4jLoggerAdapter extends AbstractLogger implements LoggingEventAw
 
     this.name = name;
     this.internal = name.startsWith(IDEASY_PACKAGE_PREFIX);
-    this.julLogger = java.util.logging.Logger.getLogger(name);
+    this.julLogger = Logger.getLogger(name);
   }
 
   @Override
