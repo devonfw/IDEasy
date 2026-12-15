@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -12,10 +14,13 @@ import org.slf4j.LoggerFactory;
 
 import com.devonfw.tools.ide.common.Tag;
 import com.devonfw.tools.ide.context.IdeContext;
+import com.devonfw.tools.ide.io.FileAccess;
+import com.devonfw.tools.ide.process.EnvironmentContext;
 import com.devonfw.tools.ide.process.ProcessContext;
 import com.devonfw.tools.ide.process.ProcessMode;
 import com.devonfw.tools.ide.process.ProcessResult;
 import com.devonfw.tools.ide.step.Step;
+import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.plugin.ToolPluginDescriptor;
 
 /**
@@ -31,6 +36,18 @@ public class IdeaBasedIdeToolCommandlet extends AbstractIdeToolCommandlet {
   private static final String VM_ARGS_ENV_SUFFIX = "_VM_ARGS";
 
   private static final String VM_OPTIONS_ENV_SUFFIX = "_VM_OPTIONS";
+
+  private static final String PROPERTIES_ENV_SUFFIX = "_PROPERTIES";
+
+  private static final String IDEA_CONFIG_PATH_KEY = "idea.config.path";
+  private static final String IDEA_LOG_CONSOLE_KEY = "idea.log.console";
+  private static final String IDEA_LOG_PATH_KEY = "idea.log.path";
+  private static final String IDEA_PLUGINS_PATH_KEY = "idea.plugins.path";
+  private static final String IDEA_SYSTEM_PATH_KEY = "idea.system.path";
+  private static final String IDEA_NO_SPLASH_KEY = "nosplash";
+
+  /** The name of the out-of-workspace config folder, kept in line with VSCode's {@code $IDE_HOME/.ide/«ide»/«workspace»/config}. */
+  private static final String CONFIG_FOLDER = "config";
 
   /**
    * The constructor.
@@ -62,6 +79,27 @@ public class IdeaBasedIdeToolCommandlet extends AbstractIdeToolCommandlet {
       step.error("Failed to install plugin {} ({}): exit code was {}", plugin.name(), plugin.id(), result.getExitCode());
       return false;
     }
+  }
+
+  @Override
+  public void configureWorkspace() {
+    super.configureWorkspace();
+    createIdeConfigurationFile();
+  }
+
+  @Override
+  public Map<Path, Path> getWorkspaceRedirects(Path workspaceFolder) {
+
+    // the settings still provide the JetBrains metadata templates (e.g. .intellij/config) in the legacy location inside the workspace
+    return Map.of(workspaceFolder.resolve("." + this.tool), getIdeMetadataPath());
+  }
+
+  /**
+   * @return the {@link Path} to the out-of-workspace config folder at {@code $IDE_HOME/.ide/«ide»/«workspace»/config} used for {@code idea.config.path}.
+   */
+  private Path getIdeMetadataConfigPath() {
+
+    return getIdeMetadataPath().resolve(CONFIG_FOLDER);
   }
 
   /**
@@ -192,5 +230,63 @@ public class IdeaBasedIdeToolCommandlet extends AbstractIdeToolCommandlet {
   private boolean isSameJvmKey(String a, String b) {
 
     return extractJvmOptionsKey(a).equals(extractJvmOptionsKey(b));
+  }
+
+  @Override
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+
+    // an explicit --project launch opens an external folder that IDEasy must not write into, so instead of the generated configuration file
+    // point at the opened folder's own configuration file (see {@link #getOpenPath()}); without the flag the generated file is used
+    Path propertiesFilePath = (this.project.getValue() != null) ? getOpenPath().resolve(getConfigurationFileName()) : getConfigurationFilePath();
+
+    String pathVariableKey = getIdeProductPrefix().toUpperCase(Locale.ROOT) + PROPERTIES_ENV_SUFFIX;
+    environmentContext.withEnvVar(pathVariableKey, propertiesFilePath.toString());
+  }
+
+  /**
+   * @return the name of the IDE configuration file (e.g. {@code idea.properties}) that IDEasy generates at {@link #getConfigurationFilePath()}.
+   */
+  public String getConfigurationFileName() {
+
+    return getIdeProductPrefix() + ".properties";
+  }
+
+  /**
+   * @return the {@link Path} to the generated IDE configuration file (e.g. {@code idea.properties}). It is kept out of the workspace in
+   *     {@link #getIdeMetadataPath()} (see #2531), consistent with the generated {@code .vmoptions} file, and is passed to the IDE via the
+   *     {@code «PREFIX»_PROPERTIES} environment variable for the default launch; a launch with an explicit {@code --project} folder points at the
+   *     opened folder's own configuration file instead (see {@link #setEnvironment(EnvironmentContext, ToolInstallation, boolean)}).
+   */
+  protected Path getConfigurationFilePath() {
+
+    return getIdeMetadataPath().resolve(getConfigurationFileName());
+  }
+
+
+  private String getFormattedPath(Path path) {
+
+    return path.toString().replace("\\", "/");
+  }
+
+  private void createIdeConfigurationFile() {
+
+    Path configurationFilePath = getConfigurationFilePath();
+    Path configFolderPath = getIdeMetadataConfigPath();
+    FileAccess fileAccess = context.getFileAccess();
+
+    final Map<String, String> standardConfiguration = Map.of(
+        IDEA_LOG_CONSOLE_KEY, "false",
+        IDEA_LOG_PATH_KEY, getFormattedPath(context.getIdeHome().resolve("." + tool).resolve("system").resolve("log")),
+        // same version-specific folder as the -Didea.plugins.path of the generated .vmoptions (see #1548), also used if no .vmoptions can be generated
+        IDEA_PLUGINS_PATH_KEY, getFormattedPath(getPluginsInstallationPath()),
+        IDEA_SYSTEM_PATH_KEY, getFormattedPath(context.getIdeHome().resolve("." + tool).resolve("system")),
+        IDEA_NO_SPLASH_KEY, "true",
+        IDEA_CONFIG_PATH_KEY, getFormattedPath(configFolderPath)
+    );
+
+    Properties properties = new Properties();
+    properties.putAll(standardConfiguration);
+    fileAccess.writeProperties(properties, configurationFilePath, true);
   }
 }
