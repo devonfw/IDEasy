@@ -77,8 +77,13 @@ See also our latest video https://vimeo.com/808368450/88d4af9d18[devon ide updat
 
 == Documentation
 
+To https://github.com/search?q=repo%3Adevonfw%2FIDEasy%20path%3Adocumentation%2F&type=code[search the documentation on GitHub], sign in and add a command, variable, or error message after the search filters.
+For example, add `"PKIX path building failed"` to find help with certificate errors.
+You can also search `IDEasy.pdf` included with your release.
+
 * link:documentation/features.adoc[Features]
 * link:documentation/setup.adoc[Download & Setup]
+* link:documentation/project.adoc[Create a project]
 * link:documentation/usage.adoc[Usage]
 * link:documentation/configuration.adoc[Configuration]
 * link:documentation/structure.adoc[Structure]
@@ -86,6 +91,10 @@ See also our latest video https://vimeo.com/808368450/88d4af9d18[devon ide updat
 * link:documentation/variables.adoc[Variables]
 * link:documentation/settings.adoc[Settings]
 * link:documentation/advanced-tooling.adoc[Advanced-tooling]
+* link:documentation/ai.adoc[Artificial Intelligence]
+* link:documentation/plugin.adoc[Plugins]
+* link:documentation/repository.adoc[Repository integration]
+* link:documentation/IDEasy-support.adoc[Support]
 * link:documentation/[Documentation]
 * link:https://github.com/devonfw/IDEasy/discussions[FAQs]
 

@@ -65,6 +65,15 @@ public abstract class AbstractCommandlet extends AbstractParameterizedFunction i
   }
 
   /**
+   * @return {@code true} if this is an internal commandlet that cannot be invoked by end-users directly and is not visible in the help, {@code false}
+   *     otherwise.
+   */
+  public boolean isInternal() {
+
+    return false;
+  }
+
+  /**
    * @param nameOrAlias the potential {@link Property#getName() name} or {@link Property#getAlias() alias} of the requested {@link Property}.
    * @return the requested {@link Property property} or {@code null} if not found.
    */
