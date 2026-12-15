@@ -136,7 +136,9 @@ public class Gui extends AbstractCommandlet {
         "-Dexec.executable=" + execExecutable,
         "-Dexec.classpathScope=compile",
         "-Dexec.args=" + execArgs(guiLanguage),
-        "-Dexec.async=true"
+        "-Dexec.async=true",
+        // otherwise the exec plugin destroys the GUI in a shutdown hook as soon as this Maven JVM exits
+        "-Dexec.asyncDestroyOnShutdown=false"
     ));
 
     if (IdeVersion.isLocalDevBuild()) {
