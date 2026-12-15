@@ -51,6 +51,9 @@ public class CommandletProperty extends Property<AbstractCommandlet> {
   protected void completeValue(String arg, IdeContext context, AbstractCommandlet commandlet, CompletionCandidateCollector collector) {
 
     for (AbstractCommandlet cmd : context.getCommandletManager().getCommandlets()) {
+      if (cmd.isInternal()) {
+        continue;
+      }
       String cmdName = cmd.getName();
       if (cmdName.startsWith(arg)) {
         collector.add(cmdName, null, null, cmd);
@@ -62,6 +65,9 @@ public class CommandletProperty extends Property<AbstractCommandlet> {
   public AbstractCommandlet parse(String valueAsString, IdeContext context) {
 
     AbstractCommandlet commandlet = context.getCommandletManager().getCommandlet(valueAsString);
+    if ((commandlet != null) && commandlet.isInternal()) {
+      commandlet = null;
+    }
     if (commandlet == null) {
       throw new IllegalArgumentException(valueAsString);
     }

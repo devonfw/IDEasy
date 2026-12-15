@@ -7,41 +7,34 @@ import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 
-import java.io.IOException;
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import com.devonfw.tools.ide.url.model.folder.UrlRepository;
 import com.devonfw.tools.ide.url.updater.AbstractUrlUpdaterTest;
-import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
-import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 
 /**
  * Test of {@link DartUrlUpdater}.
  */
-@WireMockTest
 class DartUrlUpdaterTest extends AbstractUrlUpdaterTest {
 
   @Test
-  void testDartUrlUpdaterCreatesDownloadUrlsAndChecksums(@TempDir Path tempDir, WireMockRuntimeInfo wmRuntimeInfo) throws IOException {
+  void testDartUrlUpdaterCreatesDownloadUrlsAndChecksums() {
 
     // given
     Path testDir = PATH_INTEGRATION_TEST.resolve("DartUrlUpdater");
     // the objects list API that enumerates the stable release folders (urlPathEqualTo ignores the query string)
     stubFor(get(urlPathEqualTo("/storage/v1/b/dart-archive/o")).willReturn(
-        aResponse().withStatus(200).withBody(readAndResolve(testDir.resolve("release-list.json"), wmRuntimeInfo))));
+        aResponse().withStatus(200).withBody(readAndResolve(testDir.resolve("release-list.json"), getWmRuntimeInfo()))));
     stubFor(any(urlMatching("/channels/stable/release/[\\d.]+/sdk/dartsdk-(linux|macos|windows)-(x64|arm64)-release\\.zip")).willReturn(
         aResponse().withStatus(200).withBody(DOWNLOAD_CONTENT)));
 
-    UrlRepository urlRepository = UrlRepository.load(tempDir);
-    DartUrlUpdater updater = new DartUrlUpdater(wmRuntimeInfo.getHttpBaseUrl());
+    DartUrlUpdater updater = new DartUrlUpdater(getWmRuntimeInfo().getHttpBaseUrl());
     // when
-    update(updater, urlRepository);
+    update(updater);
 
     // then
-    Path dartEditionPath = tempDir.resolve("dart").resolve("dart");
+    Path dartEditionPath = getTempDir().resolve("dart").resolve("dart");
     // every supported stable release of the listing is recorded, so DART_VERSION can be pinned
     assertUrlVersionDart(dartEditionPath.resolve("3.0.0"));
     assertUrlVersionDart(dartEditionPath.resolve("3.13.4"));
@@ -59,8 +52,8 @@ class DartUrlUpdaterTest extends AbstractUrlUpdaterTest {
   }
 
   /**
-   * Test of {@link DartUrlUpdater#mapVersion(String)}: the {@code latest} alias, every folder that is not a dotted {@code x.y.z} version, and every
-   * release below the minimum version {@code 3.0.0} are skipped (returning {@code null}) while a supported stable release is returned unchanged.
+   * Test of {@link DartUrlUpdater#mapVersion(String)}: the {@code latest} alias, every folder that is not a dotted {@code x.y.z} version, and every release
+   * below the minimum version {@code 3.0.0} are skipped (returning {@code null}) while a supported stable release is returned unchanged.
    */
   @Test
   void testDartUrlUpdaterMapVersion() {

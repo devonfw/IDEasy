@@ -155,6 +155,9 @@ public final class HelpCommandlet extends AbstractCommandlet {
     Args commandlets = new Args();
     Args toolcommandlets = new Args();
     for (AbstractCommandlet cmd : this.context.getCommandletManager().getCommandlets()) {
+      if (cmd.isInternal()) {
+        continue;
+      }
       String key = cmd.getName();
       KeywordProperty keyword = cmd.getFirstKeyword();
       if (keyword != null) {
