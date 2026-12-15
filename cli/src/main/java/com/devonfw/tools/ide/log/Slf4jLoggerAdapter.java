@@ -1,7 +1,6 @@
 package com.devonfw.tools.ide.log;
 
 import java.util.List;
-import java.util.logging.Logger;
 
 import org.slf4j.Marker;
 import org.slf4j.event.Level;
@@ -22,7 +21,8 @@ public class Slf4jLoggerAdapter extends AbstractLogger implements LoggingEventAw
 
   private final boolean internal;
 
-  private Logger julLogger;
+  // this adapter bridges SLF4J to JUL, so it is the one place that uses the JUL logger (fully qualified instead of imported)
+  private java.util.logging.Logger julLogger;
 
   /**
    * The constructor.
@@ -33,7 +33,7 @@ public class Slf4jLoggerAdapter extends AbstractLogger implements LoggingEventAw
 
     this.name = name;
     this.internal = name.startsWith(IDEASY_PACKAGE_PREFIX);
-    this.julLogger = Logger.getLogger(name);
+    this.julLogger = java.util.logging.Logger.getLogger(name);
   }
 
   @Override
@@ -99,12 +99,12 @@ public class Slf4jLoggerAdapter extends AbstractLogger implements LoggingEventAw
 
     boolean colored = isColored();
     if (colored) {
-      System.err.print(IdeLogLevel.ERROR.getEndColor());
-      System.err.print(IdeLogLevel.ERROR.getStartColor());
+      System.err.print(IdeLogLevel.ERROR.getEndColor()); // checkstyle:ignore SystemOut - the logger itself reports invalid log messages
+      System.err.print(IdeLogLevel.ERROR.getStartColor()); // checkstyle:ignore SystemOut - the logger itself reports invalid log messages
     }
-    System.err.println(message);
+    System.err.println(message); // checkstyle:ignore SystemOut - the logger itself reports invalid log messages
     if (colored) {
-      System.err.print(IdeLogLevel.ERROR.getEndColor());
+      System.err.print(IdeLogLevel.ERROR.getEndColor()); // checkstyle:ignore SystemOut - the logger itself reports invalid log messages
     }
   }
 

@@ -19,7 +19,6 @@ import java.util.function.BiFunction;
 import java.util.logging.ConsoleHandler;
 import java.util.logging.Handler;
 import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import org.jline.reader.Candidate;
 import org.jline.reader.EndOfFileException;
@@ -54,7 +53,8 @@ public abstract class AutocompletionReaderTestSupport extends AbstractIdeContext
 
     Handler ch = new ConsoleHandler();
     ch.setLevel(Level.FINEST);
-    Logger logger = Logger.getLogger("org.jline");
+    // JLine logs via JUL, so the test has to configure the JUL logger (fully qualified instead of imported)
+    java.util.logging.Logger logger = java.util.logging.Logger.getLogger("org.jline");
     logger.addHandler(ch);
     // Set the handler log level
     logger.setLevel(Level.INFO);
