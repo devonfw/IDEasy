@@ -205,8 +205,10 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
     if (isTest()) {
       configureJavaUtilLogging(null);
     }
-    this.commandletManager = new CommandletManagerImpl(this);
+    // the file access must be initialised first: the commandlet manager constructs all commandlets below,
+    // and a commandlet that needs the file access during its own construction would otherwise see null
     this.fileAccess = new FileAccessImpl(this);
+    this.commandletManager = new CommandletManagerImpl(this);
     String userHomeProperty = getSystem().getProperty("user.home");
     if (userHomeProperty != null) {
       this.userHome = Path.of(userHomeProperty);
