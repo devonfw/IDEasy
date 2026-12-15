@@ -1,5 +1,14 @@
 name: Stale board digest
 
+# Posts a weekday Teams digest of issues and PRs that have been inactive
+# in the configured IDEasy board lanes for more than the specified number of days.
+# Manual runs default to a dry run without posting to Teams.
+# Requires ACTION_PUSH_TOKEN with read access to the organization's Projects
+# and TEAMS_WEBHOOK_URL to post the digest.
+# Optional repository variables:
+#   STALE_BOARD_DAYS  - Inactivity threshold in days (default: 7).
+#   STALE_BOARD_LANES - Comma-separated board status names (default: 🏗 In progress,Team Review).
+
 on:
   workflow_dispatch:
     inputs:
