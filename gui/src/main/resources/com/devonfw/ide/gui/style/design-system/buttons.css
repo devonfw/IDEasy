@@ -1,0 +1,33 @@
+.toggle-button {
+
+  -fx-background-color: #FFFFFF;
+  -fx-background-radius: 5px;
+  -fx-background-insets: 0;
+  -fx-border-color: #C9D4DB;
+  -fx-border-radius: 5px;
+  -fx-border-width: 2px;
+  -fx-padding: 6 10 6 10;
+}
+
+.toggle-button:hover {
+
+  -fx-background-color: #F2F4F5;
+}
+
+.toggle-button:selected {
+
+  -fx-background-color: linear-gradient(to bottom, #B4B4B4, #D4D4D4);
+  -fx-border-color: #9A9A9A;
+  -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.4), 6, 0.0, 0.0, 1.0);
+}
+
+.toggle-button:selected:hover {
+
+  -fx-background-color: linear-gradient(to bottom, #A8A8A8, #C8C8C8);
+}
+
+.toggle-button:focused {
+
+  -fx-focus-color: transparent;
+  -fx-faint-focus-color: transparent;
+}
