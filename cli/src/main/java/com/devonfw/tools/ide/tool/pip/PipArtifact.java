@@ -3,6 +3,7 @@ package com.devonfw.tools.ide.tool.pip;
 import java.util.Objects;
 
 import com.devonfw.tools.ide.tool.repository.SoftwareArtifact;
+import com.devonfw.tools.ide.version.VersionParseMode;
 
 /**
  * Simple type representing a pip/PyPI artifact.
@@ -16,9 +17,10 @@ public final class PipArtifact extends SoftwareArtifact {
    *
    * @param name the {@link #getName() name}.
    * @param version the {@link #getVersion() version}.
+   * @param versionParseMode the {@link #getVersionParseMode() version parse mode}.
    */
-  public PipArtifact(String name, String version) {
-    super(version);
+  public PipArtifact(String name, String version, VersionParseMode versionParseMode) {
+    super(version, versionParseMode);
     this.name = requireNotEmpty(name, "name");
   }
 
@@ -38,7 +40,19 @@ public final class PipArtifact extends SoftwareArtifact {
     if (this.version.equals(newVersion)) {
       return this;
     }
-    return new PipArtifact(this.name, newVersion);
+    return new PipArtifact(this.name, newVersion, this.versionParseMode);
+  }
+
+  /**
+   * @param newVersionParseMode the new value of {@link #getVersionParseMode()}.
+   * @return a new {@link PipArtifact} with the given {@link VersionParseMode}.
+   */
+  public PipArtifact withVersionParseMode(VersionParseMode newVersionParseMode) {
+
+    if (this.versionParseMode == newVersionParseMode) {
+      return this;
+    }
+    return new PipArtifact(this.name, this.version, newVersionParseMode);
   }
 
   @Override

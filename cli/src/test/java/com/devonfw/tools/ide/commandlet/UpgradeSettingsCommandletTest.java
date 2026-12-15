@@ -1,6 +1,9 @@
 package com.devonfw.tools.ide.commandlet;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 
 import org.junit.jupiter.api.Test;
 
@@ -35,14 +38,89 @@ class UpgradeSettingsCommandletTest extends AbstractIdeContextTest {
     verifyUpdateWorkspaceTemplates();
   }
 
-  private void verifyUpdateProperties() {
+  /**
+   * Tests that {@link UpgradeSettingsCommandlet} removes the obsolete JetBrains properties templates (e.g. {@code idea.properties}) from the settings since
+   * IDEasy now generates these files itself outside of the workspace (see #2531).
+   */
+  @Test
+  void testRemovesObsoleteJetBrainsPropertiesTemplates() {
 
+    // arrange
+    UpgradeSettingsCommandlet upgradeSettingsCommandlet = new UpgradeSettingsCommandlet(this.context);
+    Path settings = UPGRADE_SETTINGS_PATH.resolve(IdeContext.FOLDER_SETTINGS);
+
+    // act
+    upgradeSettingsCommandlet.run();
+
+    // assert
+    assertThat(settings.resolve("intellij/workspace/update/idea.properties")).doesNotExist();
+    assertThat(settings.resolve("android-studio/workspace/setup/studio.properties")).doesNotExist();
+    assertThat(settings.resolve("pycharm/workspace/update/pycharm.properties")).doesNotExist();
+    // other templates next to them are kept
+    assertThat(settings.resolve("intellij/workspace/update/user.properties")).exists();
+  }
+
+  /**
+   * Tests upgrading settings without a templates or legacy devon folder.
+   *
+   * @throws IOException if deleting the test directories fails.
+   */
+  @Test
+  void testUpdateSettingsWithoutTemplates() throws IOException {
+    // arrange
+    Path settingsPath = UPGRADE_SETTINGS_PATH.resolve(IdeContext.FOLDER_SETTINGS);
+
+    deleteDirectory(settingsPath.resolve("templates"));
+    deleteDirectory(settingsPath.resolve("devon"));
+
+    UpgradeSettingsCommandlet upgradeSettingsCommandlet = new UpgradeSettingsCommandlet(context);
+    Path workspaceTemplate = settingsPath.resolve("workspace/testVariableSyntax.txt");
+
+    // act
+    upgradeSettingsCommandlet.run();
+
+    // assert
+    assertThat(workspaceTemplate).exists().content()
+        .contains("$[IDE_HOME]")
+        .contains("$[MVN_VERSION]")
+        .doesNotContain("${IDE_HOME}")
+        .doesNotContain("${MVN_VERSION}");
+
+    assertThat(settingsPath.resolve("ide.properties")).exists().content()
+        .contains("IDE_VARIABLE_SYNTAX_LEGACY_SUPPORT_ENABLED=false");
+
+    assertThat(settingsPath.resolve(CustomToolsMapper.get().getStandardFilename())).exists();
+  }
+
+  private void deleteDirectory(Path directory) throws IOException {
+    if (Files.notExists(directory)) {
+      return;
+    }
+
+    try (var paths = Files.walk(directory)) {
+      for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+        Files.delete(path);
+      }
+    }
+  }
+
+  private void verifyUpdateProperties() {
     assertThat(UPGRADE_SETTINGS_PATH.resolve("home/.ide/ide.properties")).exists();
-    assertThat(UPGRADE_SETTINGS_PATH.resolve("settings/ide.properties")).exists().content().contains("INTELLIJ_EDITION=ultimate")
-        .doesNotContain("INTELLIJ_EDITION_TYPE").contains("IDE_VARIABLE_SYNTAX_LEGACY_SUPPORT_ENABLED=false");
+
+    assertThat(UPGRADE_SETTINGS_PATH.resolve("settings/ide.properties"))
+        .exists()
+        .content()
+        .contains("INTELLIJ_EDITION=ultimate")
+        .doesNotContain("INTELLIJ_EDITION_TYPE")
+        .contains("IDE_VARIABLE_SYNTAX_LEGACY_SUPPORT_ENABLED=false");
+
     assertThat(UPGRADE_SETTINGS_PATH.resolve("workspaces/main/ide.properties")).exists();
-    //assert that file content was changed
-    assertThat(UPGRADE_SETTINGS_PATH.resolve("conf/ide.properties")).exists().content().contains("MVN_VERSION=test");
+
+    // assert that file content was changed
+    assertThat(UPGRADE_SETTINGS_PATH.resolve("conf/ide.properties"))
+        .exists()
+        .content()
+        .contains("MVN_VERSION=test");
 
     // devon.properties have been deleted (moved to backup)
     assertThat(UPGRADE_SETTINGS_PATH.resolve("home/devon.properties")).doesNotExist();
@@ -84,6 +162,20 @@ class UpgradeSettingsCommandletTest extends AbstractIdeContextTest {
     //assert
     assertThat(UPGRADE_SETTINGS_PATH.resolve("settings/workspace/testVariableSyntax.txt")).exists().content().contains("$[IDE_HOME]").contains("$[MVN_VERSION]")
         .contains("$[IDE_HOME]/conf/mvn/settings.xml").doesNotContain("${IDE_HOME}").doesNotContain("${MVN_VERSION}");
+
+    Path jsonWorkspaceTemplate = UPGRADE_SETTINGS_PATH.resolve(
+        "settings/vscode/workspace/update/.vscode/settings.json");
+
+    assertThat(jsonWorkspaceTemplate).exists().content()
+        .contains("/*")
+        .contains("* Keep the configured JDK in sync")
+        .contains("* with the IDEasy Java installation.")
+        .contains("*/")
+        .contains("$[IDE_HOME]/software/java")
+        .contains("// enable automatic formatting")
+        .contains("\"editor.formatOnSave\"")
+        .doesNotContain("${IDE_HOME}");
+
     verifyLoggingOfXmlFiles();
   }
 

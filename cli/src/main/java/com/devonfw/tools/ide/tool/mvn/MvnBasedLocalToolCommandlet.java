@@ -25,7 +25,7 @@ public abstract class MvnBasedLocalToolCommandlet extends AbstractLocalToolComma
   public MvnBasedLocalToolCommandlet(IdeContext context, String tool, MvnArtifact artifact, Set<Tag> tags) {
 
     super(context, tool, tags);
-    this.artifact = artifact;
+    this.artifact = artifact.withVersionParseMode(getVersionParseMode());
   }
 
   /**

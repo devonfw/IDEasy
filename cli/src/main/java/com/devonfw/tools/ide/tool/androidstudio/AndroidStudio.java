@@ -5,16 +5,15 @@ import java.util.Set;
 
 import com.devonfw.tools.ide.common.Tag;
 import com.devonfw.tools.ide.context.IdeContext;
-import com.devonfw.tools.ide.process.EnvironmentContext;
 import com.devonfw.tools.ide.process.ProcessContext;
 import com.devonfw.tools.ide.step.Step;
-import com.devonfw.tools.ide.tool.ToolInstallation;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ide.IdeaBasedIdeToolCommandlet;
 import com.devonfw.tools.ide.tool.ide.IdeaPluginDownloader;
 import com.devonfw.tools.ide.tool.plugin.ToolPluginDescriptor;
 
 /**
- * {@link AbstractIdeToolCommandlet} for <a href="https://developer.android.com/studio">AndroidStudio</a>.
+ * {@link IdeToolCommandlet} for <a href="https://developer.android.com/studio">AndroidStudio</a>.
  */
 public class AndroidStudio extends IdeaBasedIdeToolCommandlet {
 
@@ -57,15 +56,8 @@ public class AndroidStudio extends IdeaBasedIdeToolCommandlet {
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
-
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
-    // point at the opened folder's own studio.properties
-    environmentContext.withEnvVar("STUDIO_PROPERTIES", getOpenPath().resolve("studio.properties").toString());
-  }
-
-  @Override
-  public boolean installPlugin(ToolPluginDescriptor plugin, Step step, ProcessContext pc) {
+  public boolean installPlugin(ToolPluginDescriptor plugin, Step step, ToolInstallRequest request) {
+    ProcessContext pc = request.getProcessContext();
     IdeaPluginDownloader ideaPluginDownloader = new IdeaPluginDownloader(this.context, this);
     return ideaPluginDownloader.installPlugin(plugin, step, pc);
   }

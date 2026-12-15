@@ -65,7 +65,7 @@ public class UrlMetadata implements AbstractUrlMetadata {
     if (urlsPath == null) {
       urlsPath = Paths.get("urls");
     }
-    return new UrlRepository(urlsPath);
+    return new UrlRepository(urlsPath, context);
   }
 
   /**

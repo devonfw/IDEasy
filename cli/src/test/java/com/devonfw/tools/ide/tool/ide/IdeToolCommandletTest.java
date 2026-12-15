@@ -51,7 +51,12 @@ class IdeToolCommandletTest extends AbstractIdeContextTest {
     assertThat(context.getTestStartContext().getEntries()).extracting(IdeLogEntry::message)
         .containsOnlyOnce("Start: Configuring workspace main for IDE intellij");
     assertThat(workspace.resolve(".editorconfig")).exists();
-    assertThat(workspace.resolve(".intellij/config/idea.key")).exists();
+    // the JetBrains config is kept out of the workspace (see #2531)
+    assertThat(context.getIdeHome().resolve(".ide").resolve("intellij").resolve(context.getWorkspaceName()).resolve("config/idea.key")).exists();
+    assertThat(workspace.resolve(".intellij/config/idea.key")).doesNotExist();
+    // ... and so is the generated idea.properties
+    assertThat(context.getIdeHome().resolve(".ide").resolve("intellij").resolve(context.getWorkspaceName()).resolve("idea.properties")).exists();
+    assertThat(workspace.resolve("idea.properties")).doesNotExist();
     assertThat(workspace.resolve("user.properties")).exists().content().contains("ijversion=2023.3.3");
   }
 
@@ -102,7 +107,7 @@ class IdeToolCommandletTest extends AbstractIdeContextTest {
     context.setSystemInfo(SystemInfoMock.of(os));
     Intellij intellij = context.getCommandletManager().getCommandlet(Intellij.class);
     intellij.install();
-    Path jdkTable = context.getWorkspacePath().resolve(".intellij/config/options/jdk.table.xml");
+    Path jdkTable = intellij.getIdeMetadataPath().resolve("config/options/jdk.table.xml");
     String sdkName = "additional-java";
     String sdkPath = "/application/component[@name='ProjectJdkTable']/jdk[name/@value='" + sdkName + "']";
     XmlAssert.assertThat(jdkTable).valueByXPath("count(" + sdkPath + ")").isEqualTo("0");

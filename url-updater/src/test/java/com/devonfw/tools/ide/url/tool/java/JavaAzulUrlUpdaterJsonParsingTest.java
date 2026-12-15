@@ -1,22 +1,19 @@
 package com.devonfw.tools.ide.url.tool.java;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import com.devonfw.tools.ide.os.OperatingSystem;
 import com.devonfw.tools.ide.os.SystemArchitecture;
-import com.devonfw.tools.ide.url.model.folder.UrlRepository;
 import com.devonfw.tools.ide.url.model.folder.UrlVersion;
+import com.devonfw.tools.ide.url.updater.AbstractUrlUpdaterTest;
 
 /**
  * Tests JSON response parsing in {@link JavaAzulUrlUpdater}.
  */
-class JavaAzulUrlUpdaterJsonParsingTest extends Assertions {
+class JavaAzulUrlUpdaterJsonParsingTest extends AbstractUrlUpdaterTest {
 
   @Test
   void shouldParseRootArrayResponse() throws Exception {
@@ -79,21 +76,20 @@ class JavaAzulUrlUpdaterJsonParsingTest extends Assertions {
   }
 
   @Test
-  void shouldNotThrowForJsonItemAddVersionPath(@TempDir Path tempDir) throws Exception {
+  void shouldNotThrowForJsonItemAddVersionPath() throws Exception {
 
     // given
     String response = "[{\"java_version\":[17,0,4],\"openjdk_build_number\":8}]";
     TestableJavaAzulUrlUpdater updater = new TestableJavaAzulUrlUpdater();
     JavaAzulJsonVersion jsonVersion = updater.parse(response).versions().getFirst();
-    UrlRepository repository = UrlRepository.load(tempDir);
-    UrlVersion urlVersion = repository.getOrCreateChild("java").getOrCreateChild("azul").getOrCreateChild("17.0.4_8");
+    UrlVersion urlVersion = getUrlRepository().getOrCreateChild("java").getOrCreateChild("azul").getOrCreateChild("17.0.4_8");
 
     // then
     assertThatNoException().isThrownBy(() -> updater.add(urlVersion, jsonVersion));
   }
 
   @Test
-  void shouldBuildUrlMatrixFromDownloadUrl(@TempDir Path tempDir) throws Exception {
+  void shouldBuildUrlMatrixFromDownloadUrl() throws Exception {
 
     // given
     String response = "[{\"java_version\":[17,0,14],\"openjdk_build_number\":7,"
@@ -101,7 +97,7 @@ class JavaAzulUrlUpdaterJsonParsingTest extends Assertions {
         + "\"os\":\"linux\",\"arch\":\"x86\",\"sha256_hash\":\"abc123\"}]";
     TestableJavaAzulUrlUpdater updater = new TestableJavaAzulUrlUpdater();
     JavaAzulJsonVersion jsonVersion = updater.parse(response).versions().getFirst();
-    UrlVersion urlVersion = UrlRepository.load(tempDir).getOrCreateChild("java").getOrCreateChild("azul").getOrCreateChild("17.0.14_7");
+    UrlVersion urlVersion = getUrlRepository().getOrCreateChild("java").getOrCreateChild("azul").getOrCreateChild("17.0.14_7");
 
     // when
     updater.add(urlVersion, jsonVersion);
@@ -119,14 +115,14 @@ class JavaAzulUrlUpdaterJsonParsingTest extends Assertions {
   }
 
   @Test
-  void shouldIgnoreMalformedDownloadUrl(@TempDir Path tempDir) throws Exception {
+  void shouldIgnoreMalformedDownloadUrl() throws Exception {
 
     // given
     String response =
         "[{\"java_version\":[17,0,14],\"openjdk_build_number\":7,\"download_url\":\"invalid\",\"os\":\"linux\",\"arch\":\"ppc64\"}]";
     TestableJavaAzulUrlUpdater updater = new TestableJavaAzulUrlUpdater();
     JavaAzulJsonVersion jsonVersion = updater.parse(response).versions().getFirst();
-    UrlVersion urlVersion = UrlRepository.load(tempDir).getOrCreateChild("java").getOrCreateChild("azul").getOrCreateChild("17.0.14_7");
+    UrlVersion urlVersion = getUrlRepository().getOrCreateChild("java").getOrCreateChild("azul").getOrCreateChild("17.0.14_7");
 
     // when
     updater.add(urlVersion, jsonVersion);
