@@ -15,10 +15,13 @@ import com.devonfw.tools.ide.context.IdeTestContext;
 import com.devonfw.tools.ide.context.ProcessContextTestImpl;
 import com.devonfw.tools.ide.os.SystemInfoMock;
 import com.devonfw.tools.ide.step.Step;
+import com.devonfw.tools.ide.tool.ToolEdition;
+import com.devonfw.tools.ide.tool.ToolEditionAndVersion;
 import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.plugin.ToolPluginDescriptor;
 import com.devonfw.tools.ide.tool.plugin.ToolPlugins;
 import com.devonfw.tools.ide.tool.python.Python;
+import com.devonfw.tools.ide.version.VersionIdentifier;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 
@@ -65,11 +68,17 @@ class PipBasedIdeToolCommandletTest extends AbstractIdeContextTest {
     ToolPluginDescriptor plugin = new ToolPluginDescriptor("testplugin", "TestPlugin", null, "1.0.0", true, null, null);
     Step step = context.newStep("Install plugin TestPlugin");
 
-    // act
-    step.run(() -> commandlet.installPlugin(plugin, step, new ProcessContextTestImpl(context)));
+    // act - the request is the tool install request propagated down from postInstall, so it carries the tool's requested edition
+    ToolInstallRequest request = new ToolInstallRequest(true);
+    request.setProcessContext(new ProcessContextTestImpl(context));
+    request.setRequested(new ToolEditionAndVersion(new ToolEdition(TOOL, null), VersionIdentifier.ofRequired("1.0.0")));
+    step.run(() -> commandlet.installPlugin(plugin, step, request));
 
     // assert
     assertThat(context).logAtSuccess().hasMessage("Successfully installed plugin: TestPlugin");
+    // the package manager request carries the tool install request propagated down from postInstall (the actual fix)
+    assertThat(commandlet.getLastPackageManagerRequest()).isNotNull();
+    assertThat(commandlet.getLastPackageManagerRequest().getToolInstallRequest()).isSameAs(request);
     assertThat(context).logAtSuccess().hasNoMessageContaining("Successfully ended step 'Install plugin TestPlugin");
   }
 
@@ -151,6 +160,27 @@ class PipBasedIdeToolCommandletTest extends AbstractIdeContextTest {
         assertThat(markerFile).exists();
       }
     }
+
+    // act - next run: the lock is gone, the markers left by the failed purge are the only record of the plugins that are still installed
+    List<ToolPluginDescriptor> uninstalledInSecondRun = new ArrayList<>();
+    List<ToolPluginDescriptor> installedInSecondRun = new ArrayList<>();
+    ExamplePipBasedIdeToolCommandlet secondCommandlet = newCommandlet(context, plugin -> {
+      uninstalledInSecondRun.add(plugin);
+      return true;
+    }, installedInSecondRun, false, first, locked, inactive);
+    secondCommandlet.getPluginManager().resetPlugins(new ToolInstallRequest(true));
+    secondCommandlet.getPluginManager().installPlugins(secondCommandlet.getPlugins().getPlugins(), new ToolInstallRequest(true));
+
+    // assert - every plugin that was not uninstalled by the failed run is uninstalled now, none is uninstalled twice
+    List<ToolPluginDescriptor> expectedUninstalledInSecondRun = new ArrayList<>(List.of(first, locked, inactive));
+    expectedUninstalledInSecondRun.removeAll(uninstalled);
+    assertThat(uninstalledInSecondRun).containsExactlyInAnyOrderElementsOf(expectedUninstalledInSecondRun);
+    assertThat(uninstalledInSecondRun).contains(locked);
+    // the active plugins are installed again, the inactive one is not
+    assertThat(installedInSecondRun).containsExactlyInAnyOrder(first, locked);
+    assertThat(commandlet.retrievePluginMarkerFilePath(first)).exists();
+    assertThat(commandlet.retrievePluginMarkerFilePath(locked)).exists();
+    assertThat(commandlet.retrievePluginMarkerFilePath(inactive)).doesNotExist();
   }
 
   private static ToolPluginDescriptor newPlugin(String name, boolean active) {
@@ -166,6 +196,21 @@ class PipBasedIdeToolCommandletTest extends AbstractIdeContextTest {
    */
   private ExamplePipBasedIdeToolCommandlet newCommandlet(IdeTestContext context, Predicate<ToolPluginDescriptor> uninstall,
       ToolPluginDescriptor... plugins) {
+
+    return newCommandlet(context, uninstall, new ArrayList<>(), true, plugins);
+  }
+
+  /**
+   * @param context the {@link IdeTestContext}.
+   * @param uninstall the {@link Predicate} simulating the uninstallation of a plugin (returns {@code true} on success).
+   * @param installed the {@link List} to which every plugin is added that gets installed.
+   * @param createMarkers {@code true} to create a marker file for each plugin, {@code false} to keep the markers that already exist (e.g. from a previous
+   *     run).
+   * @param plugins the configured {@link ToolPluginDescriptor plugins}.
+   * @return the {@link ExamplePipBasedIdeToolCommandlet}.
+   */
+  private ExamplePipBasedIdeToolCommandlet newCommandlet(IdeTestContext context, Predicate<ToolPluginDescriptor> uninstall,
+      List<ToolPluginDescriptor> installed, boolean createMarkers, ToolPluginDescriptor... plugins) {
 
     ToolPlugins toolPlugins = new ToolPlugins() {
       {
@@ -186,10 +231,19 @@ class PipBasedIdeToolCommandletTest extends AbstractIdeContextTest {
 
         return uninstall.test(plugin);
       }
+
+      @Override
+      public boolean installPlugin(ToolPluginDescriptor plugin, Step step, ToolInstallRequest request) {
+
+        installed.add(plugin);
+        return true;
+      }
     };
-    for (ToolPluginDescriptor plugin : plugins) {
-      commandlet.createPluginMarkerFile(plugin);
-      assertThat(commandlet.retrievePluginMarkerFilePath(plugin)).exists();
+    if (createMarkers) {
+      for (ToolPluginDescriptor plugin : plugins) {
+        commandlet.createPluginMarkerFile(plugin);
+        assertThat(commandlet.retrievePluginMarkerFilePath(plugin)).exists();
+      }
     }
     return commandlet;
   }
