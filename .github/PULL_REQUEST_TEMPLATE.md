@@ -38,6 +38,7 @@ our [DoD](https://github.com/devonfw/IDEasy/blob/main/documentation/contributing
 Have you added a new `«tool»` as commandlet? There are the following additional checks:
 
 - [ ] The tool can be installed automatically (during setup via settings) or via the commandlet call
+- [ ] If this commandlet requires a UrlUpdater, the UrlUpdater PR has already been merged and its result is available in ide-urls (UrlUpdater-first rule, see [Creating New Commandlets](https://github.com/devonfw/IDEasy/blob/main/documentation/contributing/commandlet.adoc))
 - [ ] The tool is isolated in its IDEasy project, see [Sandbox Principle](https://github.com/devonfw/IDEasy/blob/main/documentation/sandbox.adoc)
 - [ ] The new tool is added to the table of tools in [LICENSE.asciidoc](https://github.com/devonfw/IDEasy/blob/main/documentation/LICENSE.adoc)
 - [ ] The new commandlet is a [command-wrapper](https://github.com/devonfw/IDEasy/blob/main/documentation/cli.adoc#command-wrapper) for `«tool»`
