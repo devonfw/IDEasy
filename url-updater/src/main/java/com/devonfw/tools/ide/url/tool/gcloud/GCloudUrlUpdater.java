@@ -22,7 +22,7 @@ public class GCloudUrlUpdater extends JsonUrlUpdater<GCloudJsonVersion, GCloudJs
    */
   public GCloudUrlUpdater() {
 
-    super(DOWNLOAD_BASE_URL, DOWNLOAD_BASE_URL);
+    this(DOWNLOAD_BASE_URL);
   }
 
   /**
