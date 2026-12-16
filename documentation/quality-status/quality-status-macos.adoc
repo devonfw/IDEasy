@@ -9,13 +9,13 @@ Automatically generated open issue overview for macOS.
 
 link:quality-status.adoc[Back to overview]
 
-*Total Issues:* 201
+*Total Issues:* 199
 
 * OS-specific: 3
 
 * Multi-OS: 1
 
-* Cross-platform: 197
+* Cross-platform: 195
 
 == macOS Specific Issues
 
@@ -30,7 +30,7 @@ link:quality-status.adoc[Back to overview]
 | link:https://github.com/devonfw/IDEasy/issues/2706[#2706]
 | Improve Plist file generation on macOS
 
-2+^| *61-90 days*
+2+^| *90+ days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2468[#2468]
 | Global tool commandlets ignore edition for name/version detection (Windows regi…
@@ -44,7 +44,7 @@ link:quality-status.adoc[Back to overview]
 [%header, cols="^1,7"]
 |===
 | Issue | Summary
-2+^| *61-90 days*
+2+^| *90+ days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2464[#2464]
 | Add unit tests for `OperatingSystem`

@@ -11,17 +11,25 @@ link:quality-status.adoc[Back to overview]
 
 *Total Issues:* 201
 
-* OS-specific: 3
+* OS-specific: 5
 
 * Multi-OS: 1
 
-* Cross-platform: 197
+* Cross-platform: 195
 
 == Linux Specific Issues
 
 [%header, cols="^1,7"]
 |===
 | Issue | Summary
+2+^| *0-10 days*
+
+| link:https://github.com/devonfw/IDEasy/issues/2991[#2991]
+| Rancher Desktop CLI error does not trigger
+
+| link:https://github.com/devonfw/IDEasy/issues/2988[#2988]
+| Ansible install fails when python is missing
+
 2+^| *31-60 days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2726[#2726]
@@ -44,7 +52,7 @@ link:quality-status.adoc[Back to overview]
 [%header, cols="^1,7"]
 |===
 | Issue | Summary
-2+^| *61-90 days*
+2+^| *90+ days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2464[#2464]
 | Add unit tests for `OperatingSystem`
