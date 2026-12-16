@@ -62,8 +62,9 @@ public class IdeaBasedIdeToolCommandlet extends AbstractIdeToolCommandlet {
   }
 
   @Override
-  public boolean installPlugin(ToolPluginDescriptor plugin, final Step step, ProcessContext pc) {
+  public boolean installPlugin(ToolPluginDescriptor plugin, final Step step, ToolInstallRequest request) {
 
+    ProcessContext pc = request.getProcessContext();
     // In case of plugins with a custom repo url
     boolean customRepo = plugin.url() != null;
     List<String> args = new ArrayList<>();

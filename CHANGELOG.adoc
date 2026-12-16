@@ -7,6 +7,8 @@ This file documents all notable changes to https://github.com/devonfw/IDEasy[IDE
 Release with new features and bugfixes:
 
 * https://github.com/devonfw/IDEasy/issues/2891[#2891]: Scope tool environment variables so exported variables (like npm_config_prefix) are not inherited by unrelated tool processes
+* https://github.com/devonfw/IDEasy/issues/2792[#2792]: ide upgrade --mode=snapshot reports successful installation although no newer version is available
+* https://github.com/devonfw/IDEasy/issues/2741[#2741]: Track plugin installation with the real install context
 
 The full list of changes for this release can be found in https://github.com/devonfw/IDEasy/milestone/55?closed=1[milestone 2027.01.001].
 
@@ -16,6 +18,7 @@ ATTENTION: For issue #2531 you need to run `ide upgrade` followed by `ide update
 
 Release with new features and bugfixes:
 
+* https://github.com/devonfw/IDEasy/issues/2849[#2849]: Fix usability issues with new github bugreport feature
 * https://github.com/devonfw/IDEasy/issues/2531[#2531]: JetBrains IDEs: Metadata is now stored outside of workspace. IDEasy now dynamically generates the IDE's .properties configuration file dynamically on each startup and a properties file from the settings repository is ignored from now on.
 * https://github.com/devonfw/IDEasy/issues/2513[#2513]: Add commandlet for Ansible (ansible / ansible-playbook)
 * https://github.com/devonfw/IDEasy/issues/2946[#2946]: `ide gui` silently fails to open the GUI because the exec plugin kills it when Maven exits
