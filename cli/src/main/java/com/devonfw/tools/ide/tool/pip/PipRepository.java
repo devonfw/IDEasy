@@ -1,6 +1,7 @@
 package com.devonfw.tools.ide.tool.pip;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.json.JsonMapping;
@@ -23,6 +24,12 @@ public class PipRepository extends ArtifactToolRepository<PipArtifact, PipArtifa
 
   /** The {@link #getId() repository ID}. */
   public static final String ID = "pip";
+
+  /**
+   * PEP 440 pre-release suffixes ({@code aN}, {@code bN}, {@code rcN}, {@code devN}) preceded by a digit or a dot (e.g. "12.0.0b1", "1.0.dev5"), so
+   * pre-releases are not accidentally resolved as latest version.
+   */
+  private static final Pattern PRE_RELEASE = Pattern.compile("(?:\\d|\\.)(?:a|b|rc|dev)\\d*$");
 
   /**
    * The constructor.
