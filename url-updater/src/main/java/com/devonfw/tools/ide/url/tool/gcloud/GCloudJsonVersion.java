@@ -3,7 +3,7 @@ package com.devonfw.tools.ide.url.tool.gcloud;
 import com.devonfw.tools.ide.json.JsonVersionItem;
 
 /**
- * JSON data object for the Google Cloud CLI version. Only the root version is mapped; component metadata is ignored.
+ * A Google Cloud CLI version extracted from an archive prefix such as {@code google-cloud-sdk-590.0.1-}.
  */
 public record GCloudJsonVersion(String version) implements JsonVersionItem {
 
