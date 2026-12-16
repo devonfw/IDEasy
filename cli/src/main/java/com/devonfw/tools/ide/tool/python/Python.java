@@ -193,7 +193,6 @@ public class Python extends AbstractLocalToolCommandlet {
       return;
     }
     environmentContext.withEnvVar("VIRTUAL_ENV", venvPath.toString());
-    environmentContext.withEnvVar("UV_PROJECT_ENVIRONMENT", venvPath.toString());
     environmentContext.withPathEntry(venvPath.resolve("bin"));
   }
 

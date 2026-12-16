@@ -18,7 +18,7 @@ public class VersionSegment implements VersionObject<VersionSegment> {
   /** The maximum {@link #getNumber() number} the {@link #getDigits() digits} are clamped to when they overflow the {@code int} range. */
   public static final int MAX_NUMBER = Integer.MAX_VALUE;
 
-  private static final VersionSegment EMPTY = new VersionSegment("", "", "", "");
+  private static final VersionSegment EMPTY = new VersionSegment("", "", "", "", VersionParseMode.DEFAULT);
 
   private final String separator;
 
@@ -56,13 +56,27 @@ public class VersionSegment implements VersionObject<VersionSegment> {
    */
   VersionSegment(String separator, String letters, String digits, String pattern) {
 
+    this(separator, letters, digits, pattern, VersionParseMode.DEFAULT);
+  }
+
+  /**
+   * The constructor.
+   *
+   * @param separator the {@link #getSeparator() separator}.
+   * @param letters the {@link #getLettersString() letters}.
+   * @param digits the {@link #getDigits() digits}.
+   * @param pattern the {@link #getPattern() pattern}.
+   * @param mode the {@link VersionParseMode}.
+   */
+  VersionSegment(String separator, String letters, String digits, String pattern, VersionParseMode mode) {
+
     super();
     this.separator = separator;
     boolean isAnyPattern = PATTERN_MATCH_ANY_VERSION.equals(pattern);
     if (isAnyPattern && letters.isEmpty()) {
       this.letters = VersionLetters.UNSTABLE;
     } else {
-      this.letters = VersionLetters.of(letters);
+      this.letters = VersionLetters.of(letters, mode);
     }
     if (!pattern.isEmpty() && !isAnyPattern
         && !PATTERN_MATCH_ANY_STABLE_VERSION.equals(pattern)) {
@@ -501,6 +515,12 @@ public class VersionSegment implements VersionObject<VersionSegment> {
   }
 
   @Override
+  public int hashCode() {
+
+    return Objects.hash(this.digits, this.letters, this.pattern);
+  }
+
+  @Override
   public boolean equals(Object obj) {
 
     if (obj == this) {
@@ -539,11 +559,16 @@ public class VersionSegment implements VersionObject<VersionSegment> {
 
   static VersionSegment of(String version) {
 
+    return of(version, VersionParseMode.DEFAULT);
+  }
+
+  static VersionSegment of(String version, VersionParseMode mode) {
+
     CharReader reader = new CharReader(version);
     VersionSegment start = null;
     VersionSegment current = null;
     while (reader.hasNext()) {
-      VersionSegment segment = parseSegment(reader);
+      VersionSegment segment = parseSegment(reader, mode);
       if (current == null) {
         start = segment;
       } else {
@@ -554,13 +579,13 @@ public class VersionSegment implements VersionObject<VersionSegment> {
     return start;
   }
 
-  private static VersionSegment parseSegment(CharReader reader) {
+  private static VersionSegment parseSegment(CharReader reader, VersionParseMode mode) {
 
     String separator = reader.readSeparator();
     String letters = reader.readLetters();
     String digits = reader.readDigits();
     String pattern = reader.readPattern();
-    return new VersionSegment(separator, letters, digits, pattern);
+    return new VersionSegment(separator, letters, digits, pattern, mode);
   }
 
 }
