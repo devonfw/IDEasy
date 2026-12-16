@@ -7,6 +7,7 @@ This file documents all notable changes to https://github.com/devonfw/IDEasy[IDE
 Release with new features and bugfixes:
 
 * https://github.com/devonfw/IDEasy/issues/2850[#2850]: Fixed a `NullPointerException` when creating a project in an existing directory if that directory is located directly below the root of a file system (the backup of the existing project failed)
+* https://github.com/devonfw/IDEasy/issues/2849[#2849]: Fix usability issues with new github bugreport feature
 * https://github.com/devonfw/IDEasy/issues/2792[#2792]: ide upgrade --mode=snapshot reports successful installation although no newer version is available
 * https://github.com/devonfw/IDEasy/issues/2741[#2741]: Track plugin installation with the real install context
 
