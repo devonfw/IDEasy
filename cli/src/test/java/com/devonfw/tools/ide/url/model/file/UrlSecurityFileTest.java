@@ -10,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.devonfw.tools.ide.context.AbstractIdeTestContext;
 import com.devonfw.tools.ide.context.IdeContext;
+import com.devonfw.tools.ide.context.IdeTestContext;
 import com.devonfw.tools.ide.os.SystemArchitecture;
 import com.devonfw.tools.ide.os.SystemInfoImpl;
 import com.devonfw.tools.ide.url.model.AbstractUrlModelTest;
@@ -41,7 +42,8 @@ class UrlSecurityFileTest extends AbstractUrlModelTest {
    */
   private UrlEdition newTempEdition(Path tempDir) throws IOException {
 
-    UrlEdition edition = new UrlRepository(tempDir).getOrCreateChild("test-tool").getOrCreateChild("test-edition");
+    AbstractIdeTestContext context = new IdeTestContext();
+    UrlEdition edition = new UrlRepository(tempDir, context).getOrCreateChild("test-tool").getOrCreateChild("test-edition");
     Files.createDirectories(edition.getPath());
     return edition;
   }

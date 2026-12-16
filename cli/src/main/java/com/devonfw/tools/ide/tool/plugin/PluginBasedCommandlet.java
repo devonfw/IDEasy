@@ -4,10 +4,10 @@ import static com.devonfw.tools.ide.version.VersionIdentifier.MINOR_SEGMENT;
 
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Set;
 
 import com.devonfw.tools.ide.commandlet.Commandlet;
 import com.devonfw.tools.ide.context.IdeContext;
-import com.devonfw.tools.ide.process.ProcessContext;
 import com.devonfw.tools.ide.step.Step;
 import com.devonfw.tools.ide.tool.LocalToolCommandlet;
 import com.devonfw.tools.ide.tool.ToolInstallRequest;
@@ -113,14 +113,25 @@ public interface PluginBasedCommandlet extends LocalToolCommandlet {
   }
 
   /**
+   * @param plugins the configured {@link ToolPluginDescriptor plugins} used to detect undefined entries.
+   * @return the {@link Set} of plugin names to additionally install, taken from the tool-specific {@code «TOOL»_EXTRA_PLUGINS} variable (see
+   *     {@link PluginManager#getExtraPlugins(Collection)}). The default implementation is shared by all plugin-capable tools.
+   */
+  default Set<String> getExtraPlugins(Collection<ToolPluginDescriptor> plugins) {
+
+    return getPluginManager().getExtraPlugins(plugins);
+  }
+
+  /**
    * Installs the given active plugins and handles the inactive ones. The default implementation is shared by all plugin-capable tools.
    *
    * @param plugins the {@link Collection} of {@link ToolPluginDescriptor plugins} to install.
-   * @param pc the {@link ProcessContext} to use.
+   * @param request the {@link ToolInstallRequest} of the tool installation that triggers the plugin installation (carries the
+   *     {@link com.devonfw.tools.ide.process.ProcessContext} and the real install context, e.g. for the CVE check).
    */
-  default void installPlugins(Collection<ToolPluginDescriptor> plugins, ProcessContext pc) {
+  default void installPlugins(Collection<ToolPluginDescriptor> plugins, ToolInstallRequest request) {
 
-    getPluginManager().installPlugins(plugins, pc);
+    getPluginManager().installPlugins(plugins, request);
   }
 
   /**
@@ -128,10 +139,10 @@ public interface PluginBasedCommandlet extends LocalToolCommandlet {
    *
    * @param plugin the {@link ToolPluginDescriptor} to install.
    * @param step the {@link Step} for the plugin installation.
-   * @param pc the {@link ProcessContext} to use.
+   * @param request the {@link ToolInstallRequest} of the tool installation that triggers the plugin installation.
    * @return {@code true} if the installation of the plugin succeeded, {@code false} if not.
    */
-  boolean installPlugin(ToolPluginDescriptor plugin, Step step, ProcessContext pc);
+  boolean installPlugin(ToolPluginDescriptor plugin, Step step, ToolInstallRequest request);
 
   /**
    * Ensures that the tool itself is installed and then installs the plugin.
