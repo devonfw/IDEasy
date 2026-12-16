@@ -5,6 +5,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.devonfw.tools.ide.tool.repository.SoftwareArtifact;
+import com.devonfw.tools.ide.version.VersionParseMode;
 
 /**
  * Simple type representing a maven artifact.
@@ -29,14 +30,19 @@ public class MvnArtifact extends SoftwareArtifact {
   /** {@link #getFilename() Filename} for artifact metadata with version information. */
   public static final String MAVEN_METADATA_XML = "maven-metadata.xml";
 
+  /** XML tag {@value}. */
   public static final String XML_TAG_VERSIONING = "versioning";
 
+  /** XML tag {@value}. */
   public static final String XML_TAG_SNAPSHOT_VERSIONS = "snapshotVersions";
 
+  /** XML tag {@value}. */
   public static final String XML_TAG_SNAPSHOT_VERSION = "snapshotVersion";
 
+  /** XML tag {@value}. */
   public static final String XML_TAG_CLASSIFIER = "classifier";
 
+  /** XML tag {@value}. */
   public static final String XML_TAG_EXTENSION = "extension";
 
   private static final Pattern SNAPSHOT_VERSION_PATTERN = Pattern.compile("-\\d{8}\\.\\d{6}-\\d+");
@@ -88,11 +94,25 @@ public class MvnArtifact extends SoftwareArtifact {
    * @param classifier the {@link #getClassifier() classifier}.
    */
   public MvnArtifact(String groupId, String artifactId, String version, String type, String classifier) {
-    this(groupId, artifactId, version, type, classifier, null);
+    this(groupId, artifactId, version, type, classifier, VersionParseMode.DEFAULT);
   }
 
-  MvnArtifact(String groupId, String artifactId, String version, String type, String classifier, String filename) {
-    super(version);
+  /**
+   * The constructor.
+   *
+   * @param groupId the {@link #getGroupId() group ID}.
+   * @param artifactId the {@link #getArtifactId() artifact ID}.
+   * @param version the {@link #getVersion() version}.
+   * @param type the {@link #getType() type}.
+   * @param classifier the {@link #getClassifier() classifier}.
+   * @param versionParseMode the #getF
+   */
+  public MvnArtifact(String groupId, String artifactId, String version, String type, String classifier, VersionParseMode versionParseMode) {
+    this(groupId, artifactId, version, type, classifier, versionParseMode, null);
+  }
+
+  MvnArtifact(String groupId, String artifactId, String version, String type, String classifier, VersionParseMode versionParseMode, String filename) {
+    super(version, versionParseMode);
     this.groupId = requireNotEmpty(groupId, "groupId");
     this.artifactId = requireNotEmpty(artifactId, "artifactId");
     this.classifier = notNull(classifier);
@@ -123,7 +143,7 @@ public class MvnArtifact extends SoftwareArtifact {
     if (this.version.equals(newVersion)) {
       return this;
     }
-    return new MvnArtifact(this.groupId, this.artifactId, newVersion, this.type, this.classifier, this.filename);
+    return new MvnArtifact(this.groupId, this.artifactId, newVersion, this.type, this.classifier, this.versionParseMode, this.filename);
   }
 
   /**
@@ -142,7 +162,7 @@ public class MvnArtifact extends SoftwareArtifact {
     if (this.classifier.equals(newClassifier)) {
       return this;
     }
-    return new MvnArtifact(this.groupId, this.artifactId, this.version, this.type, newClassifier, this.filename);
+    return new MvnArtifact(this.groupId, this.artifactId, this.version, this.type, newClassifier, this.versionParseMode, this.filename);
   }
 
   /**
@@ -161,7 +181,19 @@ public class MvnArtifact extends SoftwareArtifact {
     if (this.type.equals(newType)) {
       return this;
     }
-    return new MvnArtifact(this.groupId, this.artifactId, this.version, newType, this.classifier, this.filename);
+    return new MvnArtifact(this.groupId, this.artifactId, this.version, newType, this.classifier, this.versionParseMode, this.filename);
+  }
+
+  /**
+   * @param newVersionParseMode the new value of {@link #getVersionParseMode()}.
+   * @return a new {@link MvnArtifact} with the given {@link VersionParseMode}.
+   */
+  public MvnArtifact withVersionParseMode(VersionParseMode newVersionParseMode) {
+
+    if (this.versionParseMode == newVersionParseMode) {
+      return this;
+    }
+    return new MvnArtifact(this.groupId, this.artifactId, this.version, this.type, this.classifier, newVersionParseMode, this.filename);
   }
 
   /**
@@ -188,7 +220,7 @@ public class MvnArtifact extends SoftwareArtifact {
     if (Objects.equals(this.filename, newFilename)) {
       return this;
     }
-    return new MvnArtifact(this.groupId, this.artifactId, this.version, this.type, this.classifier, newFilename);
+    return new MvnArtifact(this.groupId, this.artifactId, this.version, this.type, this.classifier, this.versionParseMode, newFilename);
   }
 
   /**
@@ -275,6 +307,9 @@ public class MvnArtifact extends SoftwareArtifact {
     return this.downloadUrl;
   }
 
+  /**
+   * @return the maven base URL for downloading artifacts.
+   */
   public String getMvnBaseUrl() {
     return isSnapshot() ? MvnRepository.MAVEN_SNAPSHOTS : MvnRepository.MAVEN_CENTRAL;
   }
