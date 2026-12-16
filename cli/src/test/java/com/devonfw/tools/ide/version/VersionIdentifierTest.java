@@ -375,19 +375,51 @@ class VersionIdentifierTest extends Assertions {
   }
 
   /** Test of {@link VersionIdentifier#isStable()}. */
-  @Test
-  void testIsStable() {
+  @ParameterizedTest
+  // arrange
+  @ValueSource(strings = { "2025.01.002", "8u412b08", "*" })
+  void testIsStable(String version) {
 
-    assertThat(VersionIdentifier.ofRequired("2025.01.002").isStable()).isTrue();
-    assertThat(VersionIdentifier.ofRequired("8u412b08").isStable()).isTrue();
-    assertThat(VersionIdentifier.ofRequired("1.0-rc1").isStable()).isFalse();
-    assertThat(VersionIdentifier.ofRequired("1.0-alpha1.rc2").isStable()).isFalse();
-    assertThat(VersionIdentifier.LATEST.isStable()).isTrue();
-    assertThat(VersionIdentifier.LATEST_UNSTABLE.isStable()).isFalse();
-    assertThat(VersionIdentifier.ofRequired("1.0-SNAPSHOT").isStable()).isFalse();
-    assertThat(VersionIdentifier.ofRequired("2025.03.001-SNAPSHOT").isStable()).isFalse();
-    assertThat(VersionIdentifier.ofRequired("1.0-beta-SNAPSHOT").isStable()).isFalse();
-    assertThat(VersionIdentifier.ofRequired("1.2.3-SNAPSHOT").isStable()).isFalse();
+    // act
+    VersionIdentifier vid = VersionIdentifier.ofRequired(version);
+    boolean stable = vid.isStable();
+
+    // assert
+    assertThat(stable).as("Version " + version + " is stable").isTrue();
+  }
+
+  /** Test of {@link VersionIdentifier#isStable()}. */
+  @ParameterizedTest
+  // arrange
+  @ValueSource(strings = { "1.0-rc1", "1.0-alpha1.rc2", "*!", "1.0-SNAPSHOT", "2025.03.001-SNAPSHOT", "1.0-beta-SNAPSHOT", "1.2.3-SNAPSHOT", "12.0.0b1" })
+  void testIsUnstable(String version) {
+
+    // act
+    VersionIdentifier vid = VersionIdentifier.ofRequired(version, VersionParseMode.BETA);
+    boolean stable = vid.isStable();
+
+    // assert
+    assertThat(stable).as("Version " + version + " is unstable").isFalse();
+  }
+
+  @Test
+  void testVersionParseMode() {
+
+    // arrange
+    String version = "1.0b1";
+
+    // act
+    VersionIdentifier v10b1 = VersionIdentifier.ofRequired(version);
+    VersionIdentifier v10beta1 = VersionIdentifier.ofRequired(version, VersionParseMode.BETA);
+    VersionIdentifier v10build1 = VersionIdentifier.ofRequired(version, VersionParseMode.BUILD);
+
+    // assert
+    assertThat(v10b1.getDevelopmentPhase().getPhase()).isSameAs(VersionPhase.NONE);
+    assertThat(v10b1.isStable()).isTrue();
+    assertThat(v10beta1.getDevelopmentPhase().getPhase()).isSameAs(VersionPhase.BETA);
+    assertThat(v10beta1.isStable()).isFalse();
+    assertThat(v10build1.getDevelopmentPhase().getPhase()).isSameAs(VersionPhase.NONE);
+    assertThat(v10build1.isStable()).isTrue();
   }
 
   /** Test of {@link VersionIdentifier#resolveVersionPattern(GenericVersionRange, List)} - exact version found. */

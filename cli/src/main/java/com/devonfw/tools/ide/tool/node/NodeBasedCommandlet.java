@@ -1,11 +1,11 @@
 package com.devonfw.tools.ide.tool.node;
 
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Set;
 
 import com.devonfw.tools.ide.common.Tag;
 import com.devonfw.tools.ide.context.IdeContext;
+import com.devonfw.tools.ide.tool.AbstractLocalToolCommandlet;
 import com.devonfw.tools.ide.tool.AbstractToolCommandlet;
 import com.devonfw.tools.ide.tool.PackageManagerBasedLocalToolCommandlet;
 import com.devonfw.tools.ide.tool.PackageManagerRequest;
@@ -16,9 +16,6 @@ import com.devonfw.tools.ide.tool.PackageManagerRequest;
  * @param <P> type of the {@link AbstractToolCommandlet} acting as {@link #getPackageManagerClass() package manager}.
  */
 public abstract class NodeBasedCommandlet<P extends AbstractToolCommandlet> extends PackageManagerBasedLocalToolCommandlet<P> {
-
-  /** File name of the {@link #findBuildDescriptor(Path) build descriptor} . */
-  public static final String PACKAGE_JSON = "package.json";
 
   /**
    * The constructor.
@@ -65,16 +62,4 @@ public abstract class NodeBasedCommandlet<P extends AbstractToolCommandlet> exte
     return "--help";
   }
 
-  /**
-   * @param directory the {@link Path} to the build directory.
-   * @return the build descriptor file ({@value #PACKAGE_JSON}) or {@code null} if not found.
-   */
-  public Path findBuildDescriptor(Path directory) {
-
-    Path buildDescriptor = directory.resolve(PACKAGE_JSON);
-    if (Files.exists(buildDescriptor)) {
-      return buildDescriptor;
-    }
-    return null;
-  }
 }
