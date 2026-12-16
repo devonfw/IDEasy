@@ -8,6 +8,7 @@ import com.devonfw.tools.ide.cli.CliArguments;
 import com.devonfw.tools.ide.common.Tag;
 import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.IdeTestContext;
+import com.devonfw.tools.ide.os.SystemInfoMock;
 
 /**
  * Test of {@link ScalaCli}.
@@ -97,6 +98,26 @@ class ScalaCliTest extends AbstractIdeContextTest {
     assertInstalled(context);
     // the mock binary echoes the executed command, so a successful execution of the installed binary is observable in the log
     assertThat(context).logAtInfo().hasMessageContaining("scala-cli --version");
+  }
+
+  /**
+   * Tests that the Windows zip payload (scala-cli-*.zip containing the entry {@code scala-cli.exe}) is extracted and normalized to the
+   * launcher-expected binary name. The mock repository serves the OS-specific fixture {@code windows/content.scala-cli.zip} when the system info
+   * is Windows, so this covers the {@code extractZip} branch of the payload normalization which the gzip-only tests cannot reach.
+   */
+  @Test
+  void testScalaCliInstallSucceedsFromZipPayloadOnWindows() {
+
+    IdeTestContext context = newContext(SCALA_CLI_PROJECT);
+    context.setSystemInfo(SystemInfoMock.of("windows"));
+    ScalaCli scalaCli = new ScalaCli(context);
+
+    scalaCli.install();
+
+    // the zip branch must extract the entry scala-cli.exe from the zip (not just the gzip fixture) - the OS-specific windows/ fixture is used
+    assertThat(context.getSoftwarePath().resolve("scala/.ide.software.version")).exists().hasContent(SCALA_CLI_VERSION);
+    assertThat(context.getSoftwarePath().resolve("scala").resolve("scala-cli.exe")).exists();
+    assertThat(context).logAtSuccess().hasMessageContaining("Successfully installed scala in version " + SCALA_CLI_VERSION);
   }
 
   private void assertInstalled(IdeTestContext context) {

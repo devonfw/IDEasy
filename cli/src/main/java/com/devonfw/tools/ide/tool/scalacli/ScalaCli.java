@@ -71,6 +71,11 @@ public class ScalaCli extends AbstractLocalToolCommandlet {
     } else {
       gunzipInto(downloadedToolFile, target);
     }
+    if (Files.notExists(target)) {
+      // fail the install instead of letting makeExecutable silently log a warning: a payload whose entry name changed would otherwise only
+      // break when the tool is launched later on
+      throw new IllegalStateException("Failed to extract binary " + binaryName + " from " + downloadedToolFile);
+    }
     this.context.getFileAccess().makeExecutable(target);
   }
 
