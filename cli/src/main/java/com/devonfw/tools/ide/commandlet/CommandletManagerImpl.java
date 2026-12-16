@@ -73,6 +73,7 @@ import com.devonfw.tools.ide.tool.ollama.Ollama;
 import com.devonfw.tools.ide.tool.pandoc.Pandoc;
 import com.devonfw.tools.ide.tool.pgadmin.PgAdmin;
 import com.devonfw.tools.ide.tool.pip.Pip;
+import com.devonfw.tools.ide.tool.pnpm.Pnpm;
 import com.devonfw.tools.ide.tool.pycharm.Pycharm;
 import com.devonfw.tools.ide.tool.python.Python;
 import com.devonfw.tools.ide.tool.quarkus.Quarkus;
@@ -184,6 +185,7 @@ public class CommandletManagerImpl implements CommandletManager {
     add(new Pandoc(context));
     add(new PgAdmin(context));
     add(new Pip(context));
+    add(new Pnpm(context));
     add(new Pycharm(context));
     add(new Python(context));
     add(new Quarkus(context));
