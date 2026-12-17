@@ -22,13 +22,17 @@
   -fx-border-color: -ideasy-workspace-control-border;
   -fx-border-radius: 10px;
   -fx-background-radius: 10px;
+  -fx-background-insets: 0;
 }
 
 .launchButton:hover {
 
-  -fx-border-color: -ideasy-primary-color;
-  -fx-background-color: -ideasy-primary-color;
-  -fx-text-fill: -ideasy-on-primary-color;
+  -fx-background-color: -ideasy-workspace-chrome;
+}
+
+.launchButton:pressed {
+
+  -fx-background-color: -ideasy-workspace-control-border;
 }
 
 .workspaceElement {
