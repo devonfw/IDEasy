@@ -56,12 +56,6 @@ public class MvndUrlUpdater extends GithubUrlReleaseUpdater {
   }
 
   @Override
-  protected boolean acceptGithubPreReleases() {
-
-    return true;
-  }
-
-  @Override
   public String mapVersion(String version) {
 
     String mappedVersion = super.mapVersion(version);
