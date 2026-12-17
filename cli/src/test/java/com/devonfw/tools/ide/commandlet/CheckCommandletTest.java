@@ -1,20 +1,29 @@
 package com.devonfw.tools.ide.commandlet;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.devonfw.tools.ide.cli.CliException;
 import com.devonfw.tools.ide.commandlet.check.CheckCommandlet;
+import com.devonfw.tools.ide.commandlet.check.ecosystem.Ecosystem;
+import com.devonfw.tools.ide.commandlet.check.ecosystem.EcosystemDetector;
 import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.context.IdeTestContext;
+import com.devonfw.tools.ide.io.FileAccess;
 import com.devonfw.tools.ide.log.IdeLogEntry;
 
 /**
@@ -164,6 +173,8 @@ public class CheckCommandletTest extends AbstractIdeContextTest {
     newGitRepo(repoA);
     newGitRepo(repoB);
     newGitRepo(settings);
+    Files.writeString(repoA.resolve("pom.xml"), "<project/>");
+    Files.writeString(repoA.resolve("Main.java"), "class Main {}");
 
     Path cwd = repoA;
     IdeTestContext context = newContext(cwd);
@@ -177,6 +188,7 @@ public class CheckCommandletTest extends AbstractIdeContextTest {
     assertThat(repoA.resolve(".gitignore")).exists();
     assertThat(repoB.resolve(".gitignore")).exists();
     assertThat(settings.resolve(".gitignore")).doesNotExist();
+    assertThat(Files.readAllLines(repoA.resolve(".gitignore"))).contains("target/", "release.properties", "*.class");
   }
 
   /**
@@ -245,6 +257,86 @@ public class CheckCommandletTest extends AbstractIdeContextTest {
     assertThat(repo.resolve(".gitignore")).exists();
     assertThat(context).logAtInfo().hasMessage("Found 1 repository root(s) to check.");
   }
+
+  /**
+   * Test that detected ecosystems contribute their recommended patterns to the .gitignore check.
+   */
+  @Test
+  void testCheckReportsMissingPatternsForDetectedEcosystems(@TempDir Path tempDir) throws IOException {
+
+    Files.createDirectory(tempDir.resolve(".git"));
+    Path sourceFolder = Files.createDirectories(tempDir.resolve("src"));
+    Files.writeString(tempDir.resolve("pom.xml"), "<project/>");
+    Files.writeString(sourceFolder.resolve("Main.java"), "class Main {}");
+    Files.writeString(sourceFolder.resolve("app.js"), "");
+    Files.writeString(sourceFolder.resolve("app.ts"), "");
+    Files.writeString(sourceFolder.resolve("app.py"), "");
+    Files.writeString(tempDir.resolve(".gitignore"), ".*\n!.gitignore\ntarget/\n");
+    IdeTestContext context = newContext(tempDir);
+    CheckCommandlet check = context.getCommandletManager().getCommandlet(CheckCommandlet.class);
+
+    assertThrows(CliException.class, check::run);
+
+    assertThat(context).logAtInfo().hasMessageContaining("Detected ecosystem Java.");
+    assertThat(context).logAtInfo().hasMessageContaining("Detected ecosystem JavaScript.");
+    assertThat(context).logAtInfo().hasMessageContaining("Detected ecosystem TypeScript.");
+    assertThat(context).logAtInfo().hasMessageContaining("Detected ecosystem Python.");
+    assertThat(context).logAtInfo().hasMessageContaining("Detected ecosystem Maven.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"*.class\" in .gitignore.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"node_modules/\" in .gitignore.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"__pycache__/\" in .gitignore.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"*.pyc\" in .gitignore.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"*.pyo\" in .gitignore.");
+    assertThat(context).logAtWarning().hasMessageContaining("Missing rule \"release.properties\" in .gitignore.");
+  }
+
+  /**
+   * Test that {@code ide check --fix} adds patterns recommended for detected ecosystems.
+   */
+  @Test
+  void testFixAddsPatternsForDetectedEcosystems(@TempDir Path tempDir) throws IOException {
+
+    Files.createDirectory(tempDir.resolve(".git"));
+    Files.writeString(tempDir.resolve("pom.xml"), "<project/>");
+    Files.writeString(tempDir.resolve("Main.java"), "class Main {}");
+    IdeTestContext context = newContext(tempDir);
+    CheckCommandlet check = context.getCommandletManager().getCommandlet(CheckCommandlet.class);
+    check.fix.setValue(true);
+
+    check.run();
+
+    List<String> lines = Files.readAllLines(tempDir.resolve(".gitignore"));
+    assertThat(lines).contains(".*", "!.gitignore", "target/", "release.properties", "*.class", "*.jar", "*.hprof", "*.war", "*.ear");
+
+    check.fix.setValue(false);
+    check.run();
+    assertThat(context).logAtSuccess().hasMessage("No issues found.");
+  }
+
+  /**
+   * Test that ecosystem detection stops traversing once all supported ecosystems have been found.
+   */
+  @Test
+  void testEcosystemDetectionStopsAfterFindingAllSupportedEcosystems(@TempDir Path tempDir) throws IOException {
+
+    Path javaFile = Files.createFile(tempDir.resolve("Example.java"));
+    Path javascriptFile = Files.createFile(tempDir.resolve("app.js"));
+    Path typescriptFile = Files.createFile(tempDir.resolve("app.ts"));
+    Path pythonFile = Files.createFile(tempDir.resolve("app.py"));
+    Path mavenFile = Files.createFile(tempDir.resolve("pom.xml"));
+    Path unvisitedDirectory = Files.createDirectory(tempDir.resolve("unvisited"));
+
+    FileAccess fileAccess = org.mockito.Mockito.mock(FileAccess.class);
+    when(fileAccess.listChildren(eq(tempDir), any()))
+        .thenReturn(List.of(javaFile, javascriptFile, typescriptFile, pythonFile, mavenFile, unvisitedDirectory));
+
+    Set<Ecosystem> detected = EcosystemDetector.detect(tempDir, fileAccess);
+
+    assertThat(detected).extracting(Ecosystem::getName)
+        .containsExactlyInAnyOrder("Java", "JavaScript", "TypeScript", "Python", "Maven");
+    verify(fileAccess, never()).listChildren(eq(unvisitedDirectory), any());
+  }
+
 
   /**
    * Creates a fake git repository at the given directory (i.e. creates the directory along with a {@code .git} sub-directory).
