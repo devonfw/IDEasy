@@ -190,6 +190,13 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
   private CliSuggester cliSuggester;
 
   /**
+   * The completion warnings collected during the current {@link #complete(CliArguments, CompletionCandidateCollector, boolean) auto-completion}.
+   * They are drained by the {@code complete} commandlet to stderr (see
+   * <a href="https://github.com/devonfw/IDEasy/issues/2915">#2915</a>) because logging is suppressed for that processable-output commandlet.
+   */
+  private final List<String> completionWarnings = new ArrayList<>();
+
+  /**
    * The constructor.
    *
    * @param startContext the {@link IdeStartContextImpl}.
@@ -556,6 +563,40 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
       this.pythonRepository = createPythonRepository();
     }
     return this.pythonRepository;
+  }
+
+  @Override
+  public void addCompletionWarning(String message) {
+
+    this.completionWarnings.add(message);
+  }
+
+  /**
+   * Removes and returns all {@link #addCompletionWarning(String) completion warnings} collected so far. Called by the {@code complete} commandlet to
+   * emit them to stderr (see <a href="https://github.com/devonfw/IDEasy/issues/2915">#2915</a>).
+   *
+   * @return the drained {@link List} of warning messages.
+   */
+  public List<String> drainCompletionWarnings() {
+
+    List<String> warnings = new ArrayList<>(this.completionWarnings);
+    this.completionWarnings.clear();
+    return warnings;
+  }
+
+  /**
+   * Formats a {@link #addCompletionWarning(String) completion warning} as a {@link IdeLogLevel#WARNING}, or plain in {@link #isNoColorsMode() no-colors
+   * mode}.
+   *
+   * @param message the warning message.
+   * @return the formatted message.
+   */
+  public String formatCompletionWarning(String message) {
+
+    if (isNoColorsMode()) {
+      return message;
+    }
+    return IdeLogLevel.WARNING.getStartColor() + message + IdeLogLevel.WARNING.getEndColor();
   }
 
   @Override

@@ -266,6 +266,22 @@ public interface IdeContext extends IdeStartContext {
   }
 
   /**
+   * Emits a warning that the user should see because auto-completion cannot offer (sufficient) suggestions for the current input (see
+   * <a href="https://github.com/devonfw/IDEasy/issues/2915">#2915</a>). Logging is suppressed for the {@code ide complete} commandlet (processable
+   * output), so this is the only channel to inform the user, e.g. that a dependency tool must be installed first.
+   * <p>
+   * In the non-interactive completion case the warning must reach the user via stderr of the {@code ide complete} process (stdout carries the
+   * suggestions and must stay clean). In the interactive case (e.g. {@code ide shell}) the context renders the warning through its own logging
+   * instead.
+   *
+   * @param message the warning message for the user.
+   */
+  default void addCompletionWarning(String message) {
+
+    AbstractIdeContext.LOG.warn(message);
+  }
+
+  /**
    * Asks the user for a single string input.
    *
    * @param message The information message to display.
