@@ -40,4 +40,23 @@ public class StringUtil {
     return out;
   }
 
+  /**
+   * Checks whether a string starts with a given prefix, ignoring the case of both.
+   *
+   * @param string the string to check, or {@code null}.
+   * @param prefix the prefix to look for, or {@code null}.
+   * @return {@code true} if {@code string} starts with {@code prefix} ignoring the case, {@code false} otherwise. A {@code null} string never matches, an empty
+   *         prefix matches every string.
+   */
+  public static boolean startsWithIgnoreCase(String string, String prefix) {
+
+    if ((string == null) || (prefix == null)) {
+      return false;
+    }
+    if (prefix.isEmpty()) {
+      return true;
+    }
+    return string.length() >= prefix.length() && string.regionMatches(true, 0, prefix, 0, prefix.length());
+  }
+
 }

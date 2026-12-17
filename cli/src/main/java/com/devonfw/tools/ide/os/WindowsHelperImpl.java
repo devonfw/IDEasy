@@ -3,7 +3,6 @@ package com.devonfw.tools.ide.os;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +13,7 @@ import com.devonfw.tools.ide.log.IdeLogLevel;
 import com.devonfw.tools.ide.process.ProcessErrorHandling;
 import com.devonfw.tools.ide.process.ProcessMode;
 import com.devonfw.tools.ide.process.ProcessResult;
+import com.devonfw.tools.ide.util.StringUtil;
 
 /**
  * Implementation of {@link WindowsHelper}.
@@ -181,7 +181,7 @@ public class WindowsHelperImpl implements WindowsHelper {
    */
   private static boolean hasAppNameWithSuffix(String displayName, String appName) {
 
-    return displayName.toLowerCase(Locale.ROOT).startsWith(appName.toLowerCase(Locale.ROOT) + " ");
+    return StringUtil.startsWithIgnoreCase(displayName, appName + " ");
   }
 
   /**
