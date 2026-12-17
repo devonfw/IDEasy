@@ -3,7 +3,6 @@
     "windows",
     "win32",
     "win64",
-    "microsoft windows"
   ],
   "macOS": [
     "macos",
@@ -26,8 +25,8 @@
     "amazon web services"
   ],
   "az": [
-    "azure cli",
-    "az cli"
+    "azure",
+    "az"
   ],
   "bash": [
     "bash",
@@ -121,6 +120,7 @@
   "mvn": [
     "maven",
     "mvn",
+    "mvnd",
     "mvnw"
   ],
   "native-image": [
@@ -225,6 +225,7 @@
   "vscode": [
     "vscode",
     "vs code",
+    "code.exe",
     "visual studio code"
   ],
   "yarn": [
