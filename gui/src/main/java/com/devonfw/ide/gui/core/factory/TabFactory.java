@@ -21,6 +21,7 @@ public class TabFactory {
   private final GuiStateManager guiStateManager;
   private final CommandletService commandletService;
   private final EventBus eventBus;
+  private final IdeLauncherTab launcherTab;
 
   /**
    * Creates the factory.
@@ -31,6 +32,7 @@ public class TabFactory {
     this.guiStateManager = Objects.requireNonNull(guiStateManager);
     this.commandletService = Objects.requireNonNull(guiStateManager.getCommandletService());
     this.eventBus = Objects.requireNonNull(guiStateManager.getEventBus());
+    this.launcherTab = new IdeLauncherTab(guiStateManager);
   }
 
 
@@ -49,14 +51,23 @@ public class TabFactory {
    * Opens (or focuses) the IDE launcher tab.
    */
   public void openLauncherTab() {
-    open(new IdeLauncherTab(guiStateManager));
+    open(this.launcherTab);
   }
 
   /**
    * Opens the tool configuration tab.
    */
   public void openToolConfigTab() {
-    open(new ToolConfigTab(this.guiStateManager));
+    openToolConfigTab(null);
+  }
+
+  /**
+   * Opens the project tool configuration with the requested tool selected.
+   *
+   * @param toolName the tool to bring into view, or {@code null} for the default view.
+   */
+  public void openToolConfigTab(String toolName) {
+    open(new ToolConfigTab(this.guiStateManager, toolName));
   }
 
   private void open(TabComponent tabComponent) {

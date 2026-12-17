@@ -59,6 +59,14 @@ public interface IdeToolCommandlet extends LocalToolCommandlet {
   }
 
   /**
+   * @return the marker whose modification time records the last launch of this IDE in the current workspace. Absent until the first launch.
+   */
+  default Path getLastLaunchFile() {
+
+    return getIdeMetadataPath().resolve("last-launch");
+  }
+
+  /**
    * Imports the repository specified by the given {@link Path} into the IDE managed by this {@link IdeToolCommandlet}.
    *
    * @param repositoryPath the {@link Path} to the repository directory to import.

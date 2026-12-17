@@ -37,6 +37,7 @@ import com.devonfw.tools.ide.property.ToolArgumentsProperty;
 import com.devonfw.tools.ide.security.ToolVersionChoice;
 import com.devonfw.tools.ide.security.ToolVulnerabilities;
 import com.devonfw.tools.ide.step.Step;
+import com.devonfw.tools.ide.tool.ide.IdeToolCommandlet;
 import com.devonfw.tools.ide.tool.repository.ToolRepository;
 import com.devonfw.tools.ide.url.model.file.json.Cve;
 import com.devonfw.tools.ide.url.model.file.json.ToolDependency;
@@ -302,7 +303,17 @@ public abstract class AbstractToolCommandlet extends AbstractCommandlet implemen
     }
     configureToolBinary(pc, processMode);
     configureToolArgs(pc, processMode, args);
-    return pc.run(processMode);
+    ProcessResult result = pc.run(processMode);
+    if ((this instanceof IdeToolCommandlet ide) && (processMode != null) && processMode.isBackground() && result.isSuccessful()) {
+      Path marker = ide.getLastLaunchFile();
+      try {
+        this.context.getFileAccess().mkdirs(marker.getParent());
+        this.context.getFileAccess().touch(marker);
+      } catch (IllegalStateException e) {
+        LOG.warn("Could not record IDE launch at {}", marker, e);
+      }
+    }
+    return result;
   }
 
   /**
