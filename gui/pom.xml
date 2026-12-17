@@ -17,6 +17,9 @@
   <properties>
     <mainClass>com.devonfw.ide.gui.AppLauncher</mainClass>
     <javafx.maven.plugin.version>0.0.8</javafx.maven.plugin.version>
+    <!-- JUnit tags to run and to skip; the screenshots profile flips them so it runs only the screenshot tests. -->
+    <gui.test.groups></gui.test.groups>
+    <gui.test.excludedGroups>screenshot</gui.test.excludedGroups>
   </properties>
 
   <dependencies>
@@ -127,6 +130,14 @@
         </configuration>
       </plugin>
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <groups>${gui.test.groups}</groups>
+          <excludedGroups>${gui.test.excludedGroups}</excludedGroups>
+        </configuration>
+      </plugin>
+      <plugin>
         <groupId>org.openjfx</groupId>
         <artifactId>javafx-maven-plugin</artifactId>
         <version>${javafx.maven.plugin.version}</version>
@@ -146,4 +157,18 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <!--
+        Renders the main GUI screens headless and saves them as PNGs to target/screenshots (GuiScreenshotTest).
+        Kept out of the regular test run; see "GUI screenshots" in AGENTS.md for how to run it.
+      -->
+      <id>screenshots</id>
+      <properties>
+        <gui.test.groups>screenshot</gui.test.groups>
+        <gui.test.excludedGroups></gui.test.excludedGroups>
+      </properties>
+    </profile>
+  </profiles>
 </project>

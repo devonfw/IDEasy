@@ -36,6 +36,23 @@ https://github.com/devonfw/ide-settings.
   folder of interest (e.g. the `cli` folder, i.e. the `ide-cli` Maven module).
 - All integration tests can be executed via the script `cli/src/test/all-tests.sh`.
 
+## GUI Screenshots
+
+To see what the GUI looks like (e.g. before and after changing FXML or CSS), render it instead of
+picturing it from the stylesheets:
+
+- Run `mvn -Pscreenshots test` in the `gui` folder. `GuiScreenshotTest` renders the main screens
+  headless and writes PNGs to `gui/target/screenshots/`; open them with your image-reading tool.
+- If that fails because `ide-cli` is not in the local Maven repository, run from the repo root:
+  `mvn -pl gui -am -Pscreenshots -Dtest=GuiScreenshotTest -Dsurefire.failIfNoSpecifiedTests=false test`
+- The test carries the JUnit tag `screenshot`, which `gui/pom.xml` excludes from every regular test
+  run. It only runs with the `screenshots` profile.
+- To capture another screen or state, add a test method to `GuiScreenshotTest`.
+- Rendering is software-only, so font rendering may differ slightly from the real app; colors,
+  layout and spacing are reliable.
+- The tool configuration is captured without a project: selecting one makes the GUI clone the
+  complete ide-urls repository from GitHub.
+
 ## Development Harness (cheap → expensive)
 
 Run the tiers covering your change proactively — cheap ones constantly, expensive ones before commit
