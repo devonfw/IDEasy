@@ -36,6 +36,9 @@ public final class EcosystemDetector {
   private static void scan(Path directory, FileAccess fileAccess, Set<Ecosystem> detected) {
 
     for (Path child : fileAccess.listChildren(directory, path -> true)) {
+      if (detected.containsAll(SUPPORTED_ECOSYSTEMS)) {
+        return;
+      }
       if (Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS)) {
         if (!child.getFileName().toString().equals(GitContext.GIT_FOLDER)) {
           scan(child, fileAccess, detected);

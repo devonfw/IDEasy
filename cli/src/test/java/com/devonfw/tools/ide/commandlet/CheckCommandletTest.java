@@ -1,20 +1,29 @@
 package com.devonfw.tools.ide.commandlet;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.devonfw.tools.ide.cli.CliException;
 import com.devonfw.tools.ide.commandlet.check.CheckCommandlet;
+import com.devonfw.tools.ide.commandlet.check.ecosystem.Ecosystem;
+import com.devonfw.tools.ide.commandlet.check.ecosystem.EcosystemDetector;
 import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.context.IdeTestContext;
+import com.devonfw.tools.ide.io.FileAccess;
 import com.devonfw.tools.ide.log.IdeLogEntry;
 
 /**
@@ -303,6 +312,31 @@ public class CheckCommandletTest extends AbstractIdeContextTest {
     check.run();
     assertThat(context).logAtSuccess().hasMessage("No issues found.");
   }
+
+  /**
+   * Test that ecosystem detection stops traversing once all supported ecosystems have been found.
+   */
+  @Test
+  void testEcosystemDetectionStopsAfterFindingAllSupportedEcosystems(@TempDir Path tempDir) throws IOException {
+
+    Path javaFile = Files.createFile(tempDir.resolve("Example.java"));
+    Path javascriptFile = Files.createFile(tempDir.resolve("app.js"));
+    Path typescriptFile = Files.createFile(tempDir.resolve("app.ts"));
+    Path pythonFile = Files.createFile(tempDir.resolve("app.py"));
+    Path mavenFile = Files.createFile(tempDir.resolve("pom.xml"));
+    Path unvisitedDirectory = Files.createDirectory(tempDir.resolve("unvisited"));
+
+    FileAccess fileAccess = org.mockito.Mockito.mock(FileAccess.class);
+    when(fileAccess.listChildren(eq(tempDir), any()))
+        .thenReturn(List.of(javaFile, javascriptFile, typescriptFile, pythonFile, mavenFile, unvisitedDirectory));
+
+    Set<Ecosystem> detected = EcosystemDetector.detect(tempDir, fileAccess);
+
+    assertThat(detected).extracting(Ecosystem::getName)
+        .containsExactlyInAnyOrder("Java", "JavaScript", "TypeScript", "Python", "Maven");
+    verify(fileAccess, never()).listChildren(eq(unvisitedDirectory), any());
+  }
+
 
   /**
    * Creates a fake git repository at the given directory (i.e. creates the directory along with a {@code .git} sub-directory).
