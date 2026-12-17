@@ -10,6 +10,8 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.devonfw.tools.ide.context.IdeContext;
+import com.devonfw.tools.ide.context.IdeContextConsole;
 import com.devonfw.tools.ide.url.model.folder.UrlRepository;
 import com.devonfw.tools.ide.url.model.folder.UrlVersion;
 import com.devonfw.tools.ide.url.model.report.UrlFinalReport;
@@ -60,8 +62,10 @@ import com.devonfw.tools.ide.url.tool.npm.NpmUrlUpdater;
 import com.devonfw.tools.ide.url.tool.obsidian.ObsidianUrlUpdater;
 import com.devonfw.tools.ide.url.tool.oc.OcUrlUpdater;
 import com.devonfw.tools.ide.url.tool.ollama.OllamaUrlUpdater;
+import com.devonfw.tools.ide.url.tool.pandoc.PandocUrlUpdater;
 import com.devonfw.tools.ide.url.tool.pgadmin.PgAdminUrlUpdater;
 import com.devonfw.tools.ide.url.tool.pip.PipUrlUpdater;
+import com.devonfw.tools.ide.url.tool.pnpm.PnpmUrlUpdater;
 import com.devonfw.tools.ide.url.tool.pycharm.PycharmUrlUpdater;
 import com.devonfw.tools.ide.url.tool.quarkus.QuarkusUrlUpdater;
 import com.devonfw.tools.ide.url.tool.ruby.RubyJdxUrlUpdater;
@@ -105,7 +109,8 @@ public class UpdateManager extends AbstractProcessorWithTimeout {
       new JenkinsUrlUpdater(), new JmcUrlUpdater(), new KotlincUrlUpdater(), new KubeLinterUrlUpdater(), new KotlincNativeUrlUpdater(),
       new LazyDockerUrlUpdater(), new MicronautUrlUpdater(),
       new MvnUrlUpdater(), new MvndUrlUpdater(), new NgUrlUpdater(), new NodeUrlUpdater(), new NpmUrlUpdater(),
-      new ObsidianUrlUpdater(), new OcUrlUpdater(), new OllamaUrlUpdater(), new PgAdminUrlUpdater(), new PipUrlUpdater(),
+      new ObsidianUrlUpdater(), new OcUrlUpdater(), new OllamaUrlUpdater(), new PandocUrlUpdater(), new PgAdminUrlUpdater(),
+      new PipUrlUpdater(), new PnpmUrlUpdater(),
       new PycharmUrlUpdater(), new QuarkusUrlUpdater(), new RubyUrlUpdater(), new RubyJdxUrlUpdater(), new RustUrlUpdater(),
       new SnykUrlUpdater(), new DockerRancherDesktopUrlUpdater(), new ScalaCliUrlUpdater(), new SonarUrlUpdater(),
       new SquirrelSqlUrlUpdater(), new SoapUiUrlUpdater(), new TerraformUrlUpdater(), new TomcatUrlUpdater(), new UvUrlUpdater(),
@@ -121,7 +126,8 @@ public class UpdateManager extends AbstractProcessorWithTimeout {
    */
   public UpdateManager(Path pathToRepository, Path pathToStatusRepository, UrlFinalReport urlFinalReport, Instant expirationTime) {
 
-    this.urlRepository = UrlRepository.load(pathToRepository);
+    IdeContext context = new IdeContextConsole();
+    this.urlRepository = UrlRepository.load(pathToRepository, context);
     this.statusRepositoryPath = pathToStatusRepository;
     this.urlFinalReport = urlFinalReport;
     setExpirationTime(expirationTime);
