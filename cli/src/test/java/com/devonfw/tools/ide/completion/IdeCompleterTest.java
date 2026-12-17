@@ -102,7 +102,10 @@ class IdeCompleterTest extends AutocompletionReaderTestSupport {
   void testIdeCompleterPreventsOptionsAfterCommandWithMinus() {
 
     this.reader.setCompleter(newCompleter());
-    assertBuffer("get-version --configured ", new TestBuffer("get-version -").tab().tab());
+    // "get-version" has two options (--configured and --installed), both matching a bare "-": completing offers them, so a single Tab extends to their
+    // common prefix "--" instead of silently auto-inserting one option (previously only the first option was offered, so it got auto-inserted)
+    assertBuffer("get-version --", new TestBuffer("get-version -").tab());
+    // a trailing space means a new (empty) word is being completed, where no option is inserted
     assertBuffer("get-version - ", new TestBuffer("get-version - ").tab().tab());
 
   }

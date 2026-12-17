@@ -1737,18 +1737,23 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
       boolean matchValue = !isMatchingDeclaredOptions(currentArgument, arguments);
       if (!matchValue) {
         if (currentArgument.isCompletion()) {
+          // offer ALL declared options matching the current word (e.g. a bare "--" offers every option name). The option value (if any) is carried on
+          // the same completion argument, so the cursor is advanced only once, after all options have been offered - advancing per option would
+          // consume it and no further option could be completed.
           Iterator<Property<?>> optionIterator = optionProperties.iterator();
+          boolean anyOptionMatched = false;
           while (optionIterator.hasNext()) {
             Property<?> option = optionIterator.next();
-            boolean success = option.apply(arguments, this, cmd, collector);
-            if (success) {
+            if (option.apply(arguments, this, cmd, collector)) {
+              anyOptionMatched = true;
               optionIterator.remove();
-              arguments.next();
             }
           }
-          // a completion option that matched no declared option was not consumed - complete it as a value instead,
-          // so a tool commandlet still offers its own tool-argument candidates (no infinite re-processing).
-          matchValue = (arguments.current() == currentArgument);
+          if (anyOptionMatched) {
+            arguments.next(); // move past the completion argument
+          }
+          // if no declared option matched, complete the word as a value instead (e.g. tool arguments of a tool commandlet)
+          matchValue = !anyOptionMatched;
         } else {
           Property<?> option = cmd.getOption(currentArgument.get());
           if (option != null) {

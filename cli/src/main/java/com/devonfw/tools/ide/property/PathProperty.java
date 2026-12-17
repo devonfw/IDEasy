@@ -108,15 +108,21 @@ public class PathProperty extends Property<Path> {
   protected void completeValue(String arg, IdeContext context, AbstractCommandlet commandlet, CompletionCandidateCollector collector) {
 
     Path path = Path.of(arg);
-    Path parent = path.getParent();
-    //set a default parent directory when unable to obtain the parent directory
-    if (parent == null) {
-      parent = Path.of(".");
+    // an existing directory is descended into (its children are offered); a non-existing or partial path is completed in its parent folder
+    if (Files.isDirectory(path)) {
+      completeValuesFromFolder(path, "", context, commandlet, collector);
     }
-    Path fileName = path.getFileName();
-    // an empty value (a bare option like "--project=" being completed) has no file name - complete all entries of the parent folder
-    String filename = (fileName != null) ? fileName.toString() : "";
-    completeValuesFromFolder(parent, filename, context, commandlet, collector);
+    else {
+      Path parent = path.getParent();
+      //set a default parent directory when unable to obtain the parent directory
+      if (parent == null) {
+        parent = Path.of(".");
+      }
+      Path fileName = path.getFileName();
+      // an empty value (a bare option like "--project=" being completed) has no file name - complete all entries of the parent folder
+      String filename = (fileName != null) ? fileName.toString() : "";
+      completeValuesFromFolder(parent, filename, context, commandlet, collector);
+    }
   }
 
   /**
@@ -130,13 +136,24 @@ public class PathProperty extends Property<Path> {
       CompletionCandidateCollector collector) {
 
     if (Files.isDirectory(folder)) {
-      try (Stream<Path> children = Files.list(folder)) {
+      try (Stream<Path> children = listFolder(folder)) {
         children.filter(child -> isValidPath(child, filename))
             .forEach(child -> collector.add(getPathForCompletion(child, context, commandlet), null, this, commandlet));
       } catch (IOException e) {
-        throw new IllegalStateException(e);
+        // an unreadable folder must not crash the completion (non-zero exit, no output): degrade gracefully and warn the user (#2915)
+        context.addCompletionWarning("Cannot read folder " + folder + " for auto-completion: " + e.getMessage());
       }
     }
+  }
+
+  /**
+   * @param folder the {@link Path} to the folder to list.
+   * @return the {@link Stream} of the folder's children.
+   * @throws IOException if the folder cannot be read.
+   */
+  protected Stream<Path> listFolder(Path folder) throws IOException {
+
+    return Files.list(folder);
   }
 
   /**
@@ -153,11 +170,16 @@ public class PathProperty extends Property<Path> {
   private boolean isValidPath(Path path, String filename) {
 
     if (isPathRequiredToBeFile() && !Files.isRegularFile(path)) {
-      return false; // isnt this wrong? How can I use completion to complete a file in a sub-folder?
+      return false;
     } else if (isPathRequiredToBeFolder() && !Files.isDirectory(path)) {
       return false;
     }
-    return path.getFileName().toString().startsWith(filename);
+    // hidden (dot) entries are filtered out unless the user explicitly completes a name starting with a dot
+    String name = path.getFileName().toString();
+    if (name.startsWith(".") && !filename.startsWith(".")) {
+      return false;
+    }
+    return name.startsWith(filename);
   }
 
 }

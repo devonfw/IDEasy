@@ -7,6 +7,7 @@ This file documents all notable changes to https://github.com/devonfw/IDEasy[IDE
 Release with new features and bugfixes:
 
 * https://github.com/devonfw/IDEasy/issues/2915[#2915]: Auto-completion now gives feedback to the user when it cannot provide suggestions, e.g. when auto-completing Python versions without `uv` being installed.
+* https://github.com/devonfw/IDEasy/issues/2978[#2978]: Auto-completion: several defects in candidate lists and option/value completion fixed - a trailing slash now descends into the folder, hidden (dot) entries are filtered out, `~` is expanded, a bare `--` offers all options of the commandlet, and an unreadable folder degrades gracefully with a warning.
 
 == 2026.12.001
 

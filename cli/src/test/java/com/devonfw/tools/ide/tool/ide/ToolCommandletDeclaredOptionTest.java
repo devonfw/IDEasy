@@ -1,5 +1,6 @@
 package com.devonfw.tools.ide.tool.ide;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -103,6 +104,46 @@ class ToolCommandletDeclaredOptionTest extends AbstractIdeContextTest {
     // We only require a candidate starting with "--project" (not an exact match) so a future improvement of the
     // auto-completion that appends the equals sign (e.g. "--project=") to guide the user does not turn this test red.
     assertThat(candidates).anySatisfy(c -> assertThat(c).startsWith("--project"));
+  }
+
+  /**
+   * Tests that completing a bare {@code --} offers <em>all</em> of the commandlet's declared options, not just the first one (previously the option-completion
+   * loop consumed the shared completion argument after the first match, so only the first option name was ever offered and the shell auto-inserted it).
+   */
+  @Test
+  void testCompleteBareDashOffersAllDeclaredOptions() {
+
+    // arrange
+    IdeTestContext context = newContext("intellij");
+    String[] argsArray = { "intellij", "--" };
+    CliArguments args = CliArguments.ofCompletion(argsArray);
+    // act
+    List<String> candidates = context.complete(args, new CompletionCandidateCollectorDefault(context), false)
+        .stream().map(CompletionCandidate::text).toList();
+    // assert - every declared option of intellij is offered (both --project and --force-plugin-reinstall), not only the first
+    assertThat(candidates).contains("--project", "--force-plugin-reinstall");
+  }
+
+  /**
+   * Tests that a {@code ~/}-prefixed {@code --project=} value is expanded against the user home during auto-completion, mirroring the CLI parse behavior
+   * (the shell does not expand {@code ~} inside {@code --project=<value>}, so the property resolves it): {@code ide complete intellij --project=~/} must
+   * offer the children of the home directory.
+   */
+  @Test
+  void testCompleteDeclaredOptionExpandsTildeInPassthroughRegion() throws Exception {
+
+    // arrange - a mock user home with a visible sub-folder, so the expanded tilde has something to offer
+    IdeTestContext context = newContext("intellij");
+    Path mockHome = Files.createTempDirectory("ideasy-tilde-home");
+    Files.createDirectory(mockHome.resolve("my-project"));
+    context.setUserHome(mockHome);
+    String[] argsArray = { "intellij", "--project=~/" };
+    CliArguments args = CliArguments.ofCompletion(argsArray);
+    // act
+    List<String> candidates = context.complete(args, new CompletionCandidateCollectorDefault(context), false)
+        .stream().map(CompletionCandidate::text).toList();
+    // assert - the home's child is offered via the expanded --project= value
+    assertThat(candidates).anySatisfy(c -> assertThat(c).startsWith("--project=").endsWith("/my-project"));
   }
 
   /**
