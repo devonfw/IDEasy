@@ -5,6 +5,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.any;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 
 import java.nio.file.Path;
 
@@ -25,7 +26,7 @@ class MvndUrlUpdaterTest extends AbstractUrlUpdaterTest {
   void testMvndJsonUrlUpdaterCreatesDownloadUrlsAndChecksums() {
 
     // arrange
-    stubFor(get(urlMatching("/repos/apache/maven-mvnd/releases")).willReturn(
+    stubFor(get(urlPathMatching("/repos/apache/maven-mvnd/releases")).willReturn(
         aResponse().withStatus(200).withBody(getJsonBody())));
 
     stubFor(any(urlMatching("/maven/mvnd/.*\\.zip")).willReturn(aResponse().withStatus(200).withBody(DOWNLOAD_CONTENT)));
@@ -46,7 +47,7 @@ class MvndUrlUpdaterTest extends AbstractUrlUpdaterTest {
   void testMvndJsonUrlUpdaterFilterOldVersions() {
 
     // arrange
-    stubFor(get(urlMatching("/repos/apache/maven-mvnd/releases")).willReturn(
+    stubFor(get(urlPathMatching("/repos/apache/maven-mvnd/releases")).willReturn(
         aResponse().withStatus(200).withBody(getJsonBody())));
 
     stubFor(any(urlMatching("/maven/mvnd/.*\\.zip")).willReturn(aResponse().withStatus(200).withBody(DOWNLOAD_CONTENT)));
@@ -68,7 +69,7 @@ class MvndUrlUpdaterTest extends AbstractUrlUpdaterTest {
   void testMvndJsonUrlUpdaterAcceptsReleaseCandidate() {
 
     // arrange
-    stubFor(get(urlMatching("/repos/apache/maven-mvnd/releases")).willReturn(
+    stubFor(get(urlPathMatching("/repos/apache/maven-mvnd/releases")).willReturn(
         aResponse().withStatus(200).withBody(getJsonBody())));
 
     stubFor(any(urlMatching("/maven/mvnd/.*\\.zip")).willReturn(aResponse().withStatus(200).withBody(DOWNLOAD_CONTENT)));
