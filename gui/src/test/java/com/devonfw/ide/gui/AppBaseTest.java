@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 
 import javafx.concurrent.Task;
 import javafx.concurrent.Worker.State;
+import javafx.css.PseudoClass;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -24,7 +25,10 @@ import javafx.scene.control.SplitPane.Divider;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
 import javafx.stage.Stage;
 
 import org.assertj.core.api.Assertions;
@@ -540,5 +544,68 @@ public class AppBaseTest extends UIBasedApplicationTest {
     assertThat(tabPane.getTabs().getFirst().getUserData()).as("The opened tab should be the IDE launcher").isEqualTo("tab.ide_launcher");
     assertThat(welcomePane.isVisible()).as("The welcome pane should be hidden again once a tab is open").isFalse();
 
+  }
+
+  /**
+   * The color tokens of the design system are looked-up colors that JavaFX silently ignores when they cannot be resolved. This test guards that they are
+   * resolved in the main window, i.e. that the design system stylesheet is loaded and the feature stylesheets reference existing tokens.
+   */
+  @Test
+  void testDesignSystemColorsAreApplied() {
+
+    assertThat(backgroundColorOf(welcomePane)).as("welcome pane uses workspace/canvas").isEqualTo(Color.web("#F3F6F8"));
+    assertThat(backgroundColorOf(FxHelper.lookup(mainWindow, ".navigationPanel"))).as("sidebar uses sidebar/background")
+        .isEqualTo(Color.web("#15222C"));
+    assertThat(statusText.getTextFill()).as("status text uses text-color:on-light/secondary").isEqualTo(Color.web("#5A6A75"));
+  }
+
+  /**
+   * Secondary buttons follow the button palette of the design system: workspace/surface by default, workspace/chrome when hovered and workspace/control-border
+   * when pressed, always with a workspace/control-border outline.
+   */
+  @Test
+  void testLaunchButtonUsesSecondaryButtonColors() {
+
+    openLauncherTab();
+
+    assertButtonColors(this.intellijOpen, "default", "#FFFFFF");
+    setPseudoClass(this.intellijOpen, "hover", true);
+    assertButtonColors(this.intellijOpen, "hovered", "#E9EEF1");
+    setPseudoClass(this.intellijOpen, "pressed", true);
+    assertButtonColors(this.intellijOpen, "pressed", "#C9D4DB");
+    assertThat(this.intellijOpen.getTextFill()).as("button text uses text-color:on-light/primary").isEqualTo(Color.web("#1B2730"));
+  }
+
+  /** Toggle buttons use the colors of secondary buttons, the selected state looks like a pressed button even while it is hovered. */
+  @Test
+  void testToggleButtonUsesSecondaryButtonColors() {
+
+    assertButtonColors(this.consolePaneToggleButton, "default", "#FFFFFF");
+    setPseudoClass(this.consolePaneToggleButton, "hover", true);
+    assertButtonColors(this.consolePaneToggleButton, "hovered", "#E9EEF1");
+    interact(() -> this.consolePaneToggleButton.fire());
+    waitForFxEvents();
+    assertButtonColors(this.consolePaneToggleButton, "selected and hovered", "#C9D4DB");
+    setPseudoClass(this.consolePaneToggleButton, "hover", false);
+    assertButtonColors(this.consolePaneToggleButton, "selected", "#C9D4DB");
+  }
+
+  private void setPseudoClass(Region region, String pseudoClass, boolean active) {
+
+    interact(() -> {
+      region.pseudoClassStateChanged(PseudoClass.getPseudoClass(pseudoClass), active);
+      region.applyCss();
+    });
+  }
+
+  private static void assertButtonColors(Region button, String state, String backgroundColor) {
+
+    assertThat(backgroundColorOf(button)).as("background of %s button", state).isEqualTo(Color.web(backgroundColor));
+    assertThat(button.getBorder().getStrokes().getLast().getTopStroke()).as("border of %s button", state).isEqualTo(Color.web("#C9D4DB"));
+  }
+
+  private static Paint backgroundColorOf(Region region) {
+
+    return region.getBackground().getFills().getLast().getFill();
   }
 }
