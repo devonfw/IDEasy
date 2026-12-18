@@ -23,7 +23,9 @@ jobs:
           done
       - name: Run shell function tests
         shell: bash
-        run: bash cli/src/test/functions-test.sh
+        run: |
+          bash cli/src/test/functions-test.sh
+          bash git-hooks/test-harness.sh
       - name: Set up JDK
         uses: actions/setup-java@v5
         with:
@@ -36,7 +38,7 @@ jobs:
         run: |
           mvn -B -ntp -Dstyle.color=always spotless:check
       - name: Static analysis (Checkstyle, changed files only)
-        # Mirrors the pre-commit hook: lint only the Java files this PR changed
+        # Like the pre-push hook, lint only the Java files this PR changed
         # (merge-base with origin/main), so legacy code is not retro-flagged.
         run: |
           CHANGED=$(git diff --name-only --diff-filter=ACM origin/main...HEAD -- '*.java')
