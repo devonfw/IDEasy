@@ -154,7 +154,6 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
        !github.event.pull_request.draft)
-    needs: copy-labels
     uses: ./.github/workflows/check-pr-labels.yml
     with:
       pull-request-number: ${{ github.event.pull_request.number }}
