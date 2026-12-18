@@ -4,7 +4,9 @@
 harness_fail() { echo "[harness] $*" >&2; exit 1; }
 
 harness_cleanup() {
+  local rc=$?
   rm -rf -- "$HARNESS_DIR"
+  exit $rc
 }
 
 harness_init() {
