@@ -81,6 +81,25 @@ class NativePackageManagerTest {
   }
 
   @Test
+  void testZypperInteractiveInstallCommand() {
+    NativePackage np = new NativePackage(
+        NativePackageManager.ZYPPER,
+        List.of("pkg1"),
+        List.of(),
+        List.of(
+            "sudo zypper addrepo https://example.com/repo.repo"),
+        null,
+        true);
+
+    var cmd = NativePackageManager.ZYPPER.install(np, "1.0.0");
+
+    assertThat(cmd.packageManager()).isEqualTo(NativePackageManager.ZYPPER);
+    assertThat(cmd.commands()).containsExactly(
+        "sudo zypper addrepo https://example.com/repo.repo",
+        "sudo zypper install pkg1=1.0.0");
+  }
+
+  @Test
   void testZypperUninstallCommand() {
     NativePackage np = new NativePackage(
         NativePackageManager.ZYPPER,
