@@ -85,6 +85,29 @@ class IdeCompleterTest extends AutocompletionReaderTestSupport {
   }
 
   /**
+   * Tests that completion works when the line is prepopulated with the {@code "ide "} prefix exactly like {@code ide shell} does (the prefix is not a
+   * commandlet, so it must not reach the completion logic, see {@link com.devonfw.tools.ide.commandlet.ShellCommandlet}).
+   */
+  @Test
+  void testIdeCompleterThirdLayerVersionsWithPrefilledIdePrefix() {
+
+    IdeTestContext ideContext = newContext(PROJECT_BASIC, null, false);
+    this.reader.setCompleter(new IdeCompleter(ideContext));
+    assertBufferWithPrefill("ide install mvn 3.2.1", new TestBuffer("install mvn ").tab().tab(), "ide ");
+  }
+
+  /**
+   * Tests that first-level completion (commandlet names) works with the prepopulated {@code "ide "} prefix, i.e. commandlet names are suggested although the
+   * buffer starts with the prefix.
+   */
+  @Test
+  void testIdeCompleterFirstLevelWithPrefilledIdePrefix() {
+
+    this.reader.setCompleter(newCompleter());
+    assertBufferWithPrefill("ide helm", new TestBuffer("he").tab().tab(), "ide ");
+  }
+
+  /**
    * Test that 2nd level completion of undefined commandlet has no effect.
    */
   @Test
