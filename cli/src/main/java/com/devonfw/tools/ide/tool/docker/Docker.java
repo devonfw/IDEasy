@@ -1,6 +1,7 @@
 package com.devonfw.tools.ide.tool.docker;
 
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -149,10 +150,24 @@ public class Docker extends GlobalToolCommandlet {
   }
 
   private void validateDockerDesktopDistroSupport() {
-    if (isDockerDesktopEditionConfigured() && this.context.getSystemInfo().isLinux() && !isPackageManagerAvailable(NativePackageManager.APT)) {
-      throw new CliException("Docker Desktop cannot be installed on this Linux distribution: "
-          + "apt is required but not available. Please install Docker Desktop manually.");
+    if (isDockerDesktopEditionConfigured() && this.context.getSystemInfo().isLinux()) {
+      return;
     }
+    for (NativePackage nativePackage : getNativePackages()) {
+      if (isPackageManagerAvailable(nativePackage.getPackageManager())) {
+        return;
+      }
+    }
+    throw new CliException("Could not install " + this.tool + " (edition " + EDITION_DOCKER + "): none of the "
+        + "supported package managers (" + getSupportedPackageManagerNames() + ") is available on this system.");
+  }
+
+  private String getSupportedPackageManagerNames() {
+    Set<String> names = new LinkedHashSet<>();
+    for (NativePackage nativePackage : getNativePackages()) {
+      names.add(nativePackage.getPackageManager().getBinaryName());
+    }
+    return String.join(", ", names);
   }
 
   private void downloadDebPackageStepAndSetPackagePath(VersionIdentifier resolvedVersion) {

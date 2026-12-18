@@ -5,6 +5,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -150,16 +151,15 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
       // if a global tool implements getNativePackages() to return at least one NativePackage, then we will install this way.
       List<PackageManagerCommand> commands = getInstallPackageManagerCommands(resolvedVersion);
       if (!commands.isEmpty()) {
-        boolean newInstallation = runWithPackageManager(request.isSilent(), commands, NativePackageAction.INSTALL);
+        boolean successfullyInstalled = runWithPackageManager(request.isSilent(), commands, NativePackageAction.INSTALL);
 
         VersionIdentifier installedVersion = getInstalledVersion();
-        if ((installedVersion == null) && !newInstallation) {
-          throw new CliException("Could not install " + this.tool + " on this system: no supported package "
-              + "manager could install it and none is currently installed. Please install it manually.");
+        if ((installedVersion == null) && !successfullyInstalled) {
+          throw new CliException(buildNativePackageFailureMessage(NativePackageAction.INSTALL) + ". Please install it manually");
         }
 
         Path rootDir = getInstallationPath(getConfiguredEdition(), installedVersion);
-        return createToolInstallation(rootDir, installedVersion, newInstallation, request.getProcessContext(),
+        return createToolInstallation(rootDir, installedVersion, successfullyInstalled, request.getProcessContext(),
             request.isAdditionalInstallation());
       }
     }
@@ -233,6 +233,26 @@ public abstract class GlobalToolCommandlet extends AbstractToolCommandlet {
     } finally {
       fileAccess.delete(tmpDir);
     }
+  }
+
+  private String buildNativePackageFailureMessage(NativePackageAction action) {
+    Set<String> declared = new LinkedHashSet<>();
+    Set<String> available = new LinkedHashSet<>();
+
+    for (NativePackage nativePackage : getNativePackages()) {
+      NativePackageManager pm = nativePackage.getPackageManager();
+      declared.add(pm.getBinaryName());
+      if (isPackageManagerAvailable(pm)) {
+        available.add(pm.getBinaryName());
+      }
+    }
+    String edition = getConfiguredEdition();
+    if (available.isEmpty()) {
+      return "Could not " + action.getAction() + " " + this.tool + " (edition " + edition + "): no supported "
+          + "package manager (" + String.join(", ", declared) + ") is available";
+    }
+    return "Could not " + action.getAction() + " " + this.tool + " (edition " + edition + "): the package manager ("
+        + String.join(", ", declared) + ") failed and the tool is not currently installed";
   }
 
   private void runPrivilegedCommands(List<List<String>> commands) {
