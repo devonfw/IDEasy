@@ -3,7 +3,6 @@ package com.devonfw.tools.ide.commandlet.cleanup;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -12,11 +11,10 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.devonfw.tools.ide.cli.CliException;
 import com.devonfw.tools.ide.commandlet.AbstractCommandlet;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.log.IdeLogLevel;
-import com.devonfw.tools.ide.property.StringProperty;
+import com.devonfw.tools.ide.property.DurationProperty;
 import com.devonfw.tools.ide.step.Step;
 import com.devonfw.tools.ide.tool.mvn.MvnRepository;
 import com.devonfw.tools.ide.tool.repository.ToolRepository;
@@ -31,8 +29,8 @@ public class CleanupCommandlet extends AbstractCommandlet {
   /** The default retention period of stale files. Stale files are considered stale after 1 year (365 days) of inactivity. */
   public static final Duration DEFAULT_RETENTION_DELAY = Duration.ofDays(365);
 
-  /** The {@link StringProperty} of the {@code --retention-delay} option. */
-  private final StringProperty retentionDelayOption;
+  /** The {@link DurationProperty} of the {@code --retention-delay} option. */
+  private final DurationProperty retentionDelayOption;
 
   /**
    * Constructor.
@@ -43,7 +41,7 @@ public class CleanupCommandlet extends AbstractCommandlet {
 
     super(context);
     addKeyword(getName());
-    this.retentionDelayOption = add(new StringProperty("--retention-delay", false, null));
+    this.retentionDelayOption = add(new DurationProperty("--retention-delay", false, null));
   }
 
   @Override
@@ -63,7 +61,7 @@ public class CleanupCommandlet extends AbstractCommandlet {
 
     LOG.debug("Start cleanup commandlet");
 
-    Duration retentionDelay = getRetentionDelay();
+    Duration retentionDelay = this.retentionDelayOption.getValueOrDefault(DEFAULT_RETENTION_DELAY);
 
     InstalledSoftware installedSoftware = new InstalledSoftware();
 
@@ -91,34 +89,6 @@ public class CleanupCommandlet extends AbstractCommandlet {
     }
 
     LOG.debug("Finished cleanup commandlet");
-  }
-
-  /**
-   * Determines the retention delay to use.
-   *
-   * @return the retention delay, {@link #DEFAULT_RETENTION_DELAY} if the {@code --retention-delay} option was not provided.
-   * @throws CliException if the provided value is not a valid, positive ISO-8601 time-based duration.
-   */
-  private Duration getRetentionDelay() {
-
-    String value = this.retentionDelayOption.getValueAsString();
-    if (value == null) {
-      return DEFAULT_RETENTION_DELAY;
-    }
-    Duration retentionDelay;
-    try {
-      retentionDelay = Duration.parse(value);
-    } catch (DateTimeParseException e) {
-      throw new CliException(
-          "Invalid value '" + value + "' for --retention-delay. Please provide a time-based ISO-8601 duration such as P30D or PT2H30M.",
-          e);
-    }
-    // A zero or negative retention delay would mark every file as stale and delete them all, so it is rejected.
-    if (retentionDelay.isZero() || retentionDelay.isNegative()) {
-      throw new CliException(
-          "Invalid value '" + value + "' for --retention-delay. Please provide a positive time-based ISO-8601 duration such as P30D or PT2H30M.");
-    }
-    return retentionDelay;
   }
 
   /**
