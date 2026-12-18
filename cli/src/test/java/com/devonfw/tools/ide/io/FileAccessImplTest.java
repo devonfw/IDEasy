@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
@@ -645,6 +644,88 @@ class FileAccessImplTest extends AbstractIdeContextTest {
     assertThat(fileAccess.toRealPath(link)).isEqualTo(realPath(tempDir.resolve("file")));
   }
 
+  /**
+   * Tests that a TAR with a hard-link entry whose linkName is stored as a path relative to the ARCHIVE ROOT (instead of relative to the directory of the link)
+   * is extracted correctly. This is the layout produced by Node.js's tar library, e.g. used for pnpm archives, where a link entry
+   * {@code dist/node_modules/which/LICENSE} stores the linkName {@code dist/node_modules/nopt/LICENSE}.
+   */
+  @Test
+  void testUntarWithHardLinkWithRootRelativeTarget(@TempDir Path tempDir) throws IOException {
+
+    // arrange
+    IdeTestContext context = new IdeTestContext();
+    Path archiveDir = tempDir.resolve("archive");
+    Files.createDirectories(archiveDir);
+    Path tarGz = archiveDir.resolve("hardlink_root_relative.tar.gz");
+    assertThat(tarGz).doesNotExist();
+    try (GzipCompressorOutputStream gzipOut = new GzipCompressorOutputStream(Files.newOutputStream(tarGz));
+        TarArchiveOutputStream tarOut = new TarArchiveOutputStream(gzipOut)) {
+
+      TarArchiveEntry target = new TarArchiveEntry("dist/node_modules/nopt/LICENSE");
+      byte[] content = "hi\n".getBytes();
+      target.setSize(content.length);
+      tarOut.putArchiveEntry(target);
+      tarOut.write(content);
+      tarOut.closeArchiveEntry();
+
+      TarArchiveEntry linkEntry = new TarArchiveEntry("dist/node_modules/which/LICENSE", (byte) TarArchiveEntry.LF_LINK);
+      linkEntry.setLinkName("dist/node_modules/nopt/LICENSE");
+      tarOut.putArchiveEntry(linkEntry);
+      tarOut.closeArchiveEntry();
+    }
+
+    // act
+    context.getFileAccess().extractTar(tarGz, tempDir.resolve("installation"), TarCompression.GZ);
+
+    // assert
+    Path installation = tempDir.resolve("installation");
+    Path targetFile = installation.resolve("dist/node_modules/nopt/LICENSE");
+    Path hardLink = installation.resolve("dist/node_modules/which/LICENSE");
+    assertThat(targetFile).hasContent("hi\n");
+    assertThat(hardLink).hasContent("hi\n");
+    // the hard link must point to the target file inside the installation, not to a doubled path
+    assertThat(Files.isSameFile(hardLink, targetFile)).isTrue();
+  }
+
+  /**
+   * Test of {@link FileAccessImpl#extractTar(Path, Path, TarCompression)} with a TAR containing a hard-link entry whose linkName follows the POSIX convention
+   * and is relative to the directory containing the link.
+   */
+  @Test
+  void testUntarWithHardLinkWithDirectoryRelativeTarget(@TempDir Path tempDir) throws IOException {
+
+    // arrange
+    IdeTestContext context = new IdeTestContext();
+    Path archiveDir = tempDir.resolve("archive");
+    Files.createDirectories(archiveDir);
+    Path tarGz = archiveDir.resolve("hardlink_directory_relative.tar.gz");
+    try (GzipCompressorOutputStream gzipOut = new GzipCompressorOutputStream(Files.newOutputStream(tarGz));
+        TarArchiveOutputStream tarOut = new TarArchiveOutputStream(gzipOut)) {
+
+      TarArchiveEntry target = new TarArchiveEntry("bin/node");
+      byte[] content = "node".getBytes();
+      target.setSize(content.length);
+      tarOut.putArchiveEntry(target);
+      tarOut.write(content);
+      tarOut.closeArchiveEntry();
+
+      TarArchiveEntry linkEntry = new TarArchiveEntry("lib/node", (byte) TarArchiveEntry.LF_LINK);
+      linkEntry.setLinkName("../bin/node");
+      tarOut.putArchiveEntry(linkEntry);
+      tarOut.closeArchiveEntry();
+    }
+
+    // act
+    context.getFileAccess().extractTar(tarGz, tempDir.resolve("installation"), TarCompression.GZ);
+
+    // assert
+    Path installation = tempDir.resolve("installation");
+    Path targetFile = installation.resolve("bin/node");
+    Path hardLink = installation.resolve("lib/node");
+    assertThat(hardLink).hasContent("node");
+    assertThat(Files.isSameFile(hardLink, targetFile)).isTrue();
+  }
+
   @Test
   void testUnzipWithSymbolicLink(@TempDir(cleanup = CleanupMode.NEVER) Path tempDir) {
 
@@ -969,7 +1050,7 @@ class FileAccessImplTest extends AbstractIdeContextTest {
     FileAccessImpl fileAccess = new FileAccessImpl(context);
     Path downloadedTgz = tempDir.resolve("downloaded.tgz");
     fileAccess.touch(downloadedTgz);
-    try (GzipCompressorOutputStream gzipOut = new GzipCompressorOutputStream(Files.newOutputStream(downloadedTgz, StandardOpenOption.WRITE));
+    try (GzipCompressorOutputStream gzipOut = new GzipCompressorOutputStream(Files.newOutputStream(downloadedTgz));
         TarArchiveOutputStream tarOut = new TarArchiveOutputStream(gzipOut)) {
 
       // Create a subfolder entry

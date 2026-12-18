@@ -972,7 +972,8 @@ public class FileAccessImpl extends HttpDownloader implements FileAccess {
         ArchiveInputStream<?> ais = unpacker.apply(is);
         IdeProgressBar pb = this.context.newProgressbarForExtracting(getFileSize(file))) {
 
-      final Path root = targetDir.toAbsolutePath().normalize();
+      mkdirs(targetDir);
+      final Path root = targetDir.toRealPath();
 
       ArchiveEntry entry = ais.getNextEntry();
       while (entry != null) {
@@ -991,10 +992,15 @@ public class FileAccessImpl extends HttpDownloader implements FileAccess {
           } else {
             Path parent = entryPath.getParent();
             String sourcePathString = tae.getLinkName();
-            Path absoluteSource = resolveRelativePathSecure(parent.resolve(sourcePathString).normalize(), root, sourcePathString);
             // symlink: preserve the raw target so chained links resolve once the bundle is fully extracted.
             // hardlink: pass the resolved absolute source - createHardLink requires an existing file.
-            Path linkSource = linkType == PathLinkType.SYMBOLIC_LINK ? Path.of(sourcePathString) : absoluteSource;
+            Path linkSource;
+            if (linkType == PathLinkType.SYMBOLIC_LINK) {
+              resolveRelativePathSecure(parent.resolve(sourcePathString).normalize(), root, sourcePathString);
+              linkSource = Path.of(sourcePathString);
+            } else {
+              linkSource = resolveHardLinkTarget(parent, sourcePathString, root);
+            }
             links.add(new PathLink(linkSource, entryPath, linkType));
             mkdirs(parent);
           }
@@ -1019,6 +1025,28 @@ public class FileAccessImpl extends HttpDownloader implements FileAccess {
     } catch (Exception e) {
       throw new IllegalStateException("Failed to extract " + file + " to " + targetDir, e);
     }
+  }
+
+  /**
+   * Resolves the target of a hard-link entry of a TAR archive.
+   * <p>
+   * Per POSIX convention the linkName of a hard link is relative to the directory containing the link. Some archivers (e.g. the Node.js tar library used by
+   * pnpm) store it relative to the archive root instead. Such root-relative linkNames always start from the archive root (e.g. {@code bin/node} for a link at
+   * {@code lib/node}), which would never exist relative to a nested link's directory; for those the target is resolved against the archive root.
+   *
+   * @param parent the directory containing the hard link, must not be {@code null}.
+   * @param sourcePathString the linkName as stored in the archive.
+   * @param root the directory the archive is extracted to.
+   * @return the absolute {@link Path} of the hard-link target inside the extraction directory.
+   */
+  private Path resolveHardLinkTarget(Path parent, String sourcePathString, Path root) {
+    Path rootRelativeSource = root.resolve(sourcePathString).normalize();
+    if (!parent.equals(root) && !Files.exists(rootRelativeSource) && Files.exists(parent.resolve(sourcePathString).normalize())) {
+      // linkName is relative to the link's directory (POSIX convention)
+      return resolveRelativePathSecure(parent.resolve(sourcePathString).normalize(), root, sourcePathString);
+    }
+    // default: linkName is relative to the archive root - and path traversal attacks are rejected here
+    return resolveRelativePathSecure(rootRelativeSource, root, sourcePathString);
   }
 
   private Path resolveRelativePathSecure(String entryName, Path root) {
