@@ -6,6 +6,8 @@ This file documents all notable changes to https://github.com/devonfw/IDEasy[IDE
 
 Release with new features and bugfixes:
 
+* https://github.com/devonfw/IDEasy/issues/2769[#2769]: Double-clicking an open button for an IDE in the GUI causes endless "Invalid answer" warnings in the console
+* https://github.com/devonfw/IDEasy/issues/2779[#2779]: macOS GUI Dock icon is oversized and misaligned with other application icons
 * https://github.com/devonfw/IDEasy/issues/2850[#2850]: Fixed a `NullPointerException` when creating a project in an existing directory if that directory is located directly below the root of a file system (the backup of the existing project failed)
 * https://github.com/devonfw/IDEasy/issues/2849[#2849]: Fix usability issues with new github bugreport feature
 * https://github.com/devonfw/IDEasy/issues/2792[#2792]: ide upgrade --mode=snapshot reports successful installation although no newer version is available
