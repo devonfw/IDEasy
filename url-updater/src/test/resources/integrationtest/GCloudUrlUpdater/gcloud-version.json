@@ -1,0 +1,9 @@
+{
+  "prefixes": [
+    "google-cloud-sdk-299.0.0-",
+    "google-cloud-sdk-300.0.0-",
+    "google-cloud-sdk-366.0.0-",
+    "google-cloud-sdk-367.0.0-",
+    "google-cloud-sdk-latest-"
+  ]
+}
