@@ -1,5 +1,6 @@
 package com.devonfw.tools.ide.log;
 
+// CHECKSTYLE:OFF Slf4jLogging (This is a logger adapter that needs to access JUL)
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -10,6 +11,7 @@ import org.slf4j.helpers.AbstractLogger;
 import org.slf4j.spi.LoggingEventAware;
 
 import com.devonfw.tools.ide.context.IdeStartContextImpl;
+// CHECKSTYLE:ON Slf4jLogging
 
 /**
  * Implementation of SLF4J {@link AbstractLogger} for IDEasy.
@@ -99,12 +101,12 @@ public class Slf4jLoggerAdapter extends AbstractLogger implements LoggingEventAw
 
     boolean colored = isColored();
     if (colored) {
-      System.err.print(IdeLogLevel.ERROR.getEndColor());
-      System.err.print(IdeLogLevel.ERROR.getStartColor());
+      System.err.print(IdeLogLevel.ERROR.getEndColor()); // checkstyle:ignore SystemOut - the logger itself reports invalid log messages
+      System.err.print(IdeLogLevel.ERROR.getStartColor()); // checkstyle:ignore SystemOut - the logger itself reports invalid log messages
     }
-    System.err.println(message);
+    System.err.println(message); // checkstyle:ignore SystemOut - the logger itself reports invalid log messages
     if (colored) {
-      System.err.print(IdeLogLevel.ERROR.getEndColor());
+      System.err.print(IdeLogLevel.ERROR.getEndColor()); // checkstyle:ignore SystemOut - the logger itself reports invalid log messages
     }
   }
 
