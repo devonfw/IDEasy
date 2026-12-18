@@ -10,6 +10,7 @@ import com.devonfw.tools.ide.context.CapturingProcessContextMock;
 import com.devonfw.tools.ide.context.IdeTestContext;
 import com.devonfw.tools.ide.os.SystemInfoMock;
 import com.devonfw.tools.ide.process.ProcessMode;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.claude.RecordingEnvironmentContext;
 import com.devonfw.tools.ide.tool.pip.PipBasedCommandlet;
@@ -79,7 +80,7 @@ class SpyderTest extends AbstractIdeContextTest {
     RecordingEnvironmentContext environmentContext = new RecordingEnvironmentContext();
 
     // act
-    commandlet.setEnvironment(environmentContext, installation, false);
+    commandlet.setEnvironment(environmentContext, installation, new ToolInstallRequest(false));
 
     // assert — SPYDER_CONFDIR points to workspace/.spyder-py3
     assertThat(environmentContext.set).containsEntry("SPYDER_CONFDIR", context.getWorkspacePath().resolve(".spyder-py3").toString());

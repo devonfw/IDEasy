@@ -110,9 +110,9 @@ public class Docker extends GlobalToolCommandlet {
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
 
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+    super.setEnvironment(environmentContext, toolInstallation, request);
     String docker = resolveCommand(this.tool);
     if ((docker != null) && !docker.equals(this.tool)) {
       environmentContext.withPathEntry(getRancherDesktopBinDir());

@@ -78,9 +78,9 @@ public class Aws extends AbstractLocalToolCommandlet {
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
 
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+    super.setEnvironment(environmentContext, toolInstallation, request);
     Path awsConfigDir = this.context.getConfPath().resolve("aws");
     environmentContext.withEnvVar("AWS_CONFIG_FILE", awsConfigDir.resolve("config").toString());
     environmentContext.withEnvVar("AWS_SHARED_CREDENTIALS_FILE", awsConfigDir.resolve("credentials").toString());

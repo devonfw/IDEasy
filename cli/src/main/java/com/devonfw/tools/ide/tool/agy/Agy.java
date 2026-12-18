@@ -124,8 +124,8 @@ public class Agy extends AbstractLocalToolCommandlet {
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
+    super.setEnvironment(environmentContext, toolInstallation, request);
     EnvironmentVariables variables = this.context.getVariables();
     for (String name : SCRUB_VARS) {
       if (isInheritedFromSystem(variables, name)) {

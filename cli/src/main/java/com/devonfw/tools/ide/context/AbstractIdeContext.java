@@ -73,6 +73,7 @@ import com.devonfw.tools.ide.property.Property;
 import com.devonfw.tools.ide.step.Step;
 import com.devonfw.tools.ide.step.StepImpl;
 import com.devonfw.tools.ide.tool.AbstractLocalToolCommandlet;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.custom.CustomToolRepository;
 import com.devonfw.tools.ide.tool.custom.CustomToolRepositoryImpl;
@@ -971,7 +972,7 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
           try {
             // for performance optimization, we do a hack here and assume that the installedVersion is never used by any setEnvironment method implementation.
             ToolInstallation toolInstallation = new ToolInstallation(toolPath, toolPath, tool.getToolBinPath(), VersionIdentifier.LATEST, false);
-            tool.setEnvironment(environmentContext, toolInstallation, false);
+            tool.setEnvironment(environmentContext, toolInstallation, new ToolInstallRequest(false));
           } catch (Exception e) {
             LOG.warn("Failed to set the environment variables of the installed tool {}.", tool.getName(), e);
           }

@@ -21,6 +21,7 @@ import com.devonfw.tools.ide.log.IdeLogEntry;
 import com.devonfw.tools.ide.log.IdeLogLevel;
 import com.devonfw.tools.ide.os.SystemInfo;
 import com.devonfw.tools.ide.os.SystemInfoMock;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.claude.RecordingEnvironmentContext;
 import com.devonfw.tools.ide.version.VersionIdentifier;
@@ -131,7 +132,7 @@ class AndroidStudioTest extends AbstractIdeContextTest {
     RecordingEnvironmentContext environmentContext = new RecordingEnvironmentContext();
 
     // act
-    commandlet.setEnvironment(environmentContext, installation, false);
+    commandlet.setEnvironment(environmentContext, installation, new ToolInstallRequest(false));
 
     // assert
     Path studioProperties = this.context.getIdeHome().resolve(IdeContext.FOLDER_DOT_IDE).resolve("android-studio").resolve(this.context.getWorkspaceName())

@@ -6,6 +6,7 @@ import com.devonfw.tools.ide.common.Tag;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.process.EnvironmentContext;
 import com.devonfw.tools.ide.tool.AbstractLocalToolCommandlet;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 
 /**
@@ -34,9 +35,9 @@ public class DotNet extends AbstractLocalToolCommandlet {
   public void setEnvironment(
       EnvironmentContext environmentContext,
       ToolInstallation toolInstallation,
-      boolean additionalInstallation) {
+      ToolInstallRequest request) {
 
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+    super.setEnvironment(environmentContext, toolInstallation, request);
     environmentContext.withEnvVar("DOTNET_ROOT", toolInstallation.linkDir().toString());
   }
 }

@@ -14,6 +14,7 @@ import com.devonfw.tools.ide.os.SystemInfo;
 import com.devonfw.tools.ide.os.SystemInfoImpl;
 import com.devonfw.tools.ide.os.SystemInfoMock;
 import com.devonfw.tools.ide.tool.AbstractPubCacheCommandlet;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.tool.claude.RecordingEnvironmentContext;
 import com.devonfw.tools.ide.version.VersionIdentifier;
@@ -98,7 +99,7 @@ class DartTest extends AbstractIdeContextTest {
     RecordingEnvironmentContext environmentContext = new RecordingEnvironmentContext();
 
     // act
-    dart.setEnvironment(environmentContext, installation, false);
+    dart.setEnvironment(environmentContext, installation, new ToolInstallRequest(false));
 
     // assert
     Path pubCachePath = context.getIdeHome().resolve(AbstractPubCacheCommandlet.PUB_CACHE_FOLDER);
