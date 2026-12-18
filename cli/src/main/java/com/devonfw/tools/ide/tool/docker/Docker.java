@@ -211,13 +211,16 @@ public class Docker extends GlobalToolCommandlet {
   @Override
   protected List<PackageManagerCommand> getUninstallPackageManagerCommands() {
 
+    String installedEdition = getInstalledEdition();
     if (this.context.getSystemInfo().isMac()) {
+      if (installedEdition == null) {
+        return List.of();
+      }
       // the cask of the installed edition has to be removed, regardless of which edition is configured
-      String cask = RANCHER_EDITION.equals(getInstalledEdition()) ? RANCHER_EDITION : DOCKER_EDITION;
+      String cask = RANCHER_EDITION.equals(installedEdition) ? RANCHER_EDITION : DOCKER_EDITION;
       return List.of(new NativePackage(NativePackageManager.BREW_CASK, List.of(cask)).uninstall());
     }
     // the packages of the installed edition have to be removed, regardless of which edition is configured
-    String installedEdition = getInstalledEdition();
     if (installedEdition == null) {
       return super.getUninstallPackageManagerCommands();
     }

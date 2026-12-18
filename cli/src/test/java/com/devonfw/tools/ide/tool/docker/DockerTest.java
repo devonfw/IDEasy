@@ -497,4 +497,27 @@ class DockerTest extends AbstractIdeContextTest {
         .extracting(PackageManagerCommand::commands).containsExactly(List.of("brew uninstall --cask docker"));
   }
 
+  /**
+   * Verifies that on macOS no Homebrew cask is uninstalled if no edition is installed.
+   */
+  @Test
+  void testUninstallCommandsOnMacAreEmptyIfNoEditionInstalled() {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_BASIC);
+    context.setSystemInfo(SystemInfoMock.MAC_X64);
+    Docker docker = new Docker(context) {
+      @Override
+      protected EditionAndVersion computeInstalledEditionAndVersion() {
+        return null;
+      }
+    };
+
+    // act
+    List<PackageManagerCommand> commands = docker.getUninstallPackageManagerCommands();
+
+    // assert
+    assertThat(commands).isEmpty();
+  }
+
 }
