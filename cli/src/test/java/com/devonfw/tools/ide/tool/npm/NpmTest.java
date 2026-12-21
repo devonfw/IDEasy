@@ -166,6 +166,29 @@ class NpmTest extends AbstractIdeContextTest {
   }
 
   /**
+   * Tests that {@link Npm#getOrCreateNpmConfigUserConfig()} creates the npm user configuration file {@code conf/npm/.npmrc} (and its parent folder) if it does
+   * not exist yet, so that the {@code NPM_CONFIG_USERCONFIG} variable can point to a writable file.
+   */
+  @Test
+  void testGetOrCreateNpmConfigUserConfigCreatesFile() {
+
+    // arrange
+    IdeTestContext context = newContext(PROJECT_NPM, (String) null, true);
+    Npm commandlet = new Npm(context);
+    Path npmrcPath = context.getConfPath().resolve("npm").resolve(".npmrc");
+    assertThat(Files.exists(npmrcPath)).isFalse();
+
+    // act
+    Path result = commandlet.getOrCreateNpmConfigUserConfig();
+
+    // assert
+    assertThat(result).isEqualTo(npmrcPath);
+    assertThat(Files.exists(npmrcPath)).isTrue();
+    // calling it again must be a no-op that returns the same file
+    assertThat(commandlet.getOrCreateNpmConfigUserConfig()).isEqualTo(npmrcPath);
+  }
+
+  /**
    * Tests that {@link Npm#cleanupGlobalPackagesFolder()} removes the per-project prefix once the package container no longer holds a package (e.g. after the
    * last global package was uninstalled) (see <a href="https://github.com/devonfw/IDEasy/issues/2381">issue #2381</a>).
    */

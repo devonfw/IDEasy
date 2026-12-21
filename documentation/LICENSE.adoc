@@ -79,6 +79,7 @@ The column `inclusion` indicates the way the component is included:
 |https://github.com/m-m-m/eclipse-templatevariables/[eclipse-templatevariables] |Optional|https://github.com/m-m-m/eclipse-templatevariables/blob/master/LICENSE.txt[Apache 2.0]
 |https://www.npmjs.com/package/corepack/[corepack] |Optional|https://github.com/nodejs/corepack/blob/main/LICENSE.md[MIT License]
 |https://yarnpkg.com/[yarnpkg] |Optional|https://github.com/yarnpkg/berry/blob/master/LICENSE.md[BSD 2-Clause License]
+|https://pnpm.io/[pnpm] |Optional|https://github.com/pnpm/pnpm/blob/main/LICENSE[MIT License]
 |https://cli.angular.io/[Angular CLI] (ng) |Optional|https://cli.angular.io/license.html[MIT]
 |http://groovy-lang.org/[Groovy]|Optional|https://github.com/apache/groovy/blob/master/LICENSE[Apache 2.0]
 |https://ant.apache.org/[Apache Ant]|Optional|https://github.com/apache/ant/blob/master/LICENSE[Apache 2.0]
