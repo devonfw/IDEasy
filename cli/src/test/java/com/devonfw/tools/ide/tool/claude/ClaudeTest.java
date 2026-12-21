@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.IdeTestContext;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.version.VersionIdentifier;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
@@ -61,7 +62,7 @@ class ClaudeTest extends AbstractIdeContextTest {
     RecordingEnvironmentContext ec = new RecordingEnvironmentContext();
 
     // act
-    claude.setEnvironment(ec, installation, false);
+    claude.setEnvironment(ec, installation, new ToolInstallRequest(false));
 
     // assert
     Path expectedConfigDir = context.getConfPath().resolve("claude");
@@ -88,7 +89,7 @@ class ClaudeTest extends AbstractIdeContextTest {
     RecordingEnvironmentContext ec = new RecordingEnvironmentContext();
 
     // act
-    claude.setEnvironment(ec, installation, false);
+    claude.setEnvironment(ec, installation, new ToolInstallRequest(false));
 
     // assert
     // ANTHROPIC_MODEL is defined in ide.properties, so the intentional value wins and it is not scrubbed

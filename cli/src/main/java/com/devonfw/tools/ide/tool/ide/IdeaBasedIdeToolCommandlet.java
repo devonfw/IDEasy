@@ -235,8 +235,8 @@ public class IdeaBasedIdeToolCommandlet extends AbstractIdeToolCommandlet {
   }
 
   @Override
-  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, boolean additionalInstallation) {
-    super.setEnvironment(environmentContext, toolInstallation, additionalInstallation);
+  public void setEnvironment(EnvironmentContext environmentContext, ToolInstallation toolInstallation, ToolInstallRequest request) {
+    super.setEnvironment(environmentContext, toolInstallation, request);
 
     // an explicit --project launch opens an external folder that IDEasy must not write into, so instead of the generated configuration file
     // point at the opened folder's own configuration file (see {@link #getOpenPath()}); without the flag the generated file is used
@@ -258,7 +258,7 @@ public class IdeaBasedIdeToolCommandlet extends AbstractIdeToolCommandlet {
    * @return the {@link Path} to the generated IDE configuration file (e.g. {@code idea.properties}). It is kept out of the workspace in
    *     {@link #getIdeMetadataPath()} (see #2531), consistent with the generated {@code .vmoptions} file, and is passed to the IDE via the
    *     {@code «PREFIX»_PROPERTIES} environment variable for the default launch; a launch with an explicit {@code --project} folder points at the
-   *     opened folder's own configuration file instead (see {@link #setEnvironment(EnvironmentContext, ToolInstallation, boolean)}).
+   *     opened folder's own configuration file instead (see {@link #setEnvironment(EnvironmentContext, ToolInstallation, ToolInstallRequest)}).
    */
   protected Path getConfigurationFilePath() {
 

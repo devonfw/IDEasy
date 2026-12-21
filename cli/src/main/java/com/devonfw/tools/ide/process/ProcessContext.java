@@ -113,9 +113,6 @@ public interface ProcessContext extends EnvironmentContext {
   }
 
   @Override
-  ProcessContext withEnvVar(String key, String value);
-
-  @Override
   ProcessContext withPathEntry(Path path);
 
   /**

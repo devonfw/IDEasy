@@ -17,6 +17,7 @@ import com.devonfw.tools.ide.environment.VariableSource;
 import com.devonfw.tools.ide.os.SystemInfoMock;
 import com.devonfw.tools.ide.os.WindowsPathSyntax;
 import com.devonfw.tools.ide.process.EnvironmentVariableCollectorContext;
+import com.devonfw.tools.ide.tool.ToolInstallRequest;
 import com.devonfw.tools.ide.tool.ToolInstallation;
 import com.devonfw.tools.ide.version.VersionIdentifier;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
@@ -199,12 +200,13 @@ public class PythonTest extends AbstractIdeContextTest {
         new VariableSource(EnvironmentVariablesType.WORKSPACE, null), WindowsPathSyntax.MSYS);
 
     // act
-    python.setEnvironment(environmentContext, toolInstallation, false);
+    python.setEnvironment(environmentContext, toolInstallation, new ToolInstallRequest(false));
 
     // assert - the project's packages point to a per-project virtual environment (see #352), not to the pristine interpreter
     assertThat(variables.get("VIRTUAL_ENV").getValue().replace('\\', '/')).endsWith("/.venv");
-    // UV_PROJECT_ENVIRONMENT must not be set: pointing uv at the IDEasy-managed venv breaks uv projects, see
-    // https://github.com/devonfw/IDEasy/issues/2701 and https://github.com/devonfw/IDEasy/issues/2972
+    assertThat(variables.get("VIRTUAL_ENV").isExport()).isFalse();
+    // assert - UV_PROJECT_ENVIRONMENT must not be set at all (neither exported nor local): exporting it would hijack the user's own uv projects (see #2701 /
+    // #2931 / #2972)
     assertThat(variables).doesNotContainKey("UV_PROJECT_ENVIRONMENT");
   }
 
