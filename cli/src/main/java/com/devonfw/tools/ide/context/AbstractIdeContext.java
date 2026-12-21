@@ -35,6 +35,7 @@ import com.devonfw.tools.ide.commandlet.CommandletManager;
 import com.devonfw.tools.ide.commandlet.CommandletManagerImpl;
 import com.devonfw.tools.ide.commandlet.ContextCommandlet;
 import com.devonfw.tools.ide.commandlet.EnvironmentCommandlet;
+import com.devonfw.tools.ide.commandlet.HelpCommandlet;
 import com.devonfw.tools.ide.commandlet.UpgradeCommandlet;
 import com.devonfw.tools.ide.commandlet.update.UpdateCommandlet;
 import com.devonfw.tools.ide.common.SystemPath;
@@ -1256,6 +1257,15 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
     if (current.isStart()) {
       arguments.next();
       current = arguments.current();
+    }
+    if (current.isEnd()) {
+      // No arguments given: show the help instead of treating the internal "«end»" sentinel as a command (#2996).
+      try {
+        this.commandletManager.getCommandlet(HelpCommandlet.class).run();
+      } catch (RuntimeException e) {
+        LOG.debug("Could not run help commandlet", e);
+      }
+      return ProcessResult.SUCCESS;
     }
     assert (this.currentStep == null);
     boolean supressStepSuccess = false;

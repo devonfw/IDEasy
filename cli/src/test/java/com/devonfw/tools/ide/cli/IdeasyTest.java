@@ -3,6 +3,7 @@ package com.devonfw.tools.ide.cli;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import com.devonfw.tools.ide.commandlet.AbstractCommandlet;
 import com.devonfw.tools.ide.context.AbstractIdeContextTest;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.context.IdeTestContext;
+import com.devonfw.tools.ide.log.IdeLogLevel;
 import com.devonfw.tools.ide.version.IdeVersion;
 
 /**
@@ -201,6 +203,99 @@ class IdeasyTest extends AbstractIdeContextTest {
     // assert
     assertThat(exitCode).isEqualTo(0);
     assertThat(context).logAtProcessable().hasMessage(IdeVersion.getVersionString());
+    assertThat(context).logAtError().hasNoMessageContaining("Unknown command");
+  }
+
+  /**
+   * Test that {@code ide} without arguments displays the help instead of an "Unknown command" error (regression test for issue #2996).
+   */
+  @Test
+  void testRunWithoutArgumentsDisplaysHelp() {
+
+    // arrange
+    IdeTestContext context = newContext(Path.of("/"));
+    Ideasy ideasy = new Ideasy(context);
+
+    // act
+    int exitCode = ideasy.run();
+
+    // assert
+    assertThat(exitCode).isEqualTo(0);
+    assertThat(context).logAtError().hasNoMessageContaining("Unknown command");
+    assertThat(context).log().hasNoMessageContaining("«end»");
+    assertThat(context).logAtInfo().hasMessageContaining("Available commandlets:");
+    assertThat(context).logAtInfo().hasMessageContaining("Available tool commandlets:");
+  }
+
+  /**
+   * Test that {@code ide} without arguments displays the same help as {@code ide --help} (regression test for issue #2996).
+   */
+  @Test
+  void testRunWithoutArgumentsEquivalentToHelpOption() {
+
+    // arrange
+    IdeTestContext contextNoArgs = newContext(Path.of("/"));
+    int exitCodeNoArgs = new Ideasy(contextNoArgs).run();
+    IdeTestContext contextHelp = newContext(Path.of("/"));
+    int exitCodeHelp = new Ideasy(contextHelp).run("--help");
+
+    // assert
+    assertThat(exitCodeNoArgs).isEqualTo(exitCodeHelp);
+    assertThat(exitCodeHelp).isEqualTo(0);
+    List<String> helpNoArgs = helpContent(contextNoArgs);
+    List<String> helpOption = helpContent(contextHelp);
+    assertThat(helpNoArgs).isNotEmpty();
+    assertThat(helpNoArgs).isEqualTo(helpOption);
+  }
+
+  /**
+   * @param context the {@link IdeTestContext}.
+   * @return the help content of the log, excluding the volatile version banner and {@code DEBUG} entries (the no-args help is printed before debug logging is
+   *     activated).
+   */
+  private List<String> helpContent(IdeTestContext context) {
+
+    return context.getTestStartContext().getEntries().stream()
+        .filter(entry -> (entry.level() != IdeLogLevel.DEBUG) && !entry.rawMessage().contains("Current version of IDE"))
+        .map(entry -> entry.level() + " " + entry.rawMessage())
+        .toList();
+  }
+
+  /**
+   * Test that a genuinely unknown command still produces the "Unknown command" error with a suggestion (regression guard for issue #2996).
+   */
+  @Test
+  void testUnknownCommandStillReportsError() {
+
+    // arrange
+    IdeTestContext context = newContext(Path.of("/"));
+    Ideasy ideasy = new Ideasy(context);
+
+    // act
+    int exitCode = ideasy.run("updtae");
+
+    // assert
+    assertThat(exitCode).isEqualTo(1);
+    assertThat(context).logAtError().hasMessageContaining("Unknown command");
+    assertThat(context).logAtInteraction().hasMessageContaining("Did you mean");
+  }
+
+  /**
+   * Test that {@code ide --help} keeps working after the fix for issue #2996.
+   */
+  @Test
+  void testHelpOptionStillWorks() {
+
+    // arrange
+    IdeTestContext context = newContext(Path.of("/"));
+    Ideasy ideasy = new Ideasy(context);
+
+    // act
+    int exitCode = ideasy.run("--help");
+
+    // assert
+    assertThat(exitCode).isEqualTo(0);
+    assertThat(context).logAtInfo().hasMessageContaining("Available commandlets:");
     assertThat(context).logAtError().hasNoMessageContaining("Unknown command");
   }
 
