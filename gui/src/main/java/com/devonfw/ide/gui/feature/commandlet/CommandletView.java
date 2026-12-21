@@ -52,7 +52,6 @@ public class CommandletView extends TabView {
   @FXML
   private void initialize() {
     this.commandlet.setEditable(true);
-    this.commandlet.disableProperty().bind(this.viewModel.isExecuteButtonDisabledProperty());
     this.commandlet.setItems(this.viewModel.getSuggestions());
 
     this.commandlet.getEditor().textProperty().addListener((_, _, text) -> {
@@ -67,11 +66,11 @@ public class CommandletView extends TabView {
       }
     });
 
-    this.parameters.disableProperty().bind(viewModel.isExecuteButtonDisabledProperty());
+    this.parameters.disableProperty().unbind();
     this.viewModel.getParameters().addListener((ListChangeListener<ParameterFieldModel>) _ -> rebuildParameterForm());
     rebuildParameterForm();
 
-    this.execute.disableProperty().bind(viewModel.isExecuteButtonDisabledProperty());
+    this.execute.disableProperty().bind(this.viewModel.isExecuteButtonDisabledProperty());
     this.execute.setOnAction(_ -> this.viewModel.execute());
   }
 

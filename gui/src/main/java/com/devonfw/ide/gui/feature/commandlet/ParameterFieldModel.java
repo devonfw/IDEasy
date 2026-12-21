@@ -2,7 +2,6 @@ package com.devonfw.ide.gui.feature.commandlet;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
@@ -161,5 +160,9 @@ public class ParameterFieldModel {
       arguments.add(current.toString());
     }
     return arguments;
+  }
+
+  public boolean isRequired() {
+    return this.required;
   }
 }

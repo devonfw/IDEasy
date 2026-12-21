@@ -4,7 +4,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -38,7 +39,7 @@ public class CommandletViewModel extends TabViewModel {
 
   private final List<String> allCommandlets = new ArrayList<>();
 
-  private final StringProperty query = new SimpleStringProperty();
+  private final StringProperty query = new SimpleStringProperty("");
 
   private final ObservableList<ParameterFieldModel> parameters = FXCollections.observableArrayList();
 
@@ -49,6 +50,8 @@ public class CommandletViewModel extends TabViewModel {
   private final GuiContextChangeListener contextChangeListener = _ -> load();
 
   private final ObservableList<String> suggestions = FXCollections.observableArrayList();
+
+  private final BooleanProperty requiredFieldsMissing = new SimpleBooleanProperty(false);
 
   /**
    * Creates the view model and loads the commandlets of the currently selected project.
@@ -61,9 +64,30 @@ public class CommandletViewModel extends TabViewModel {
     this.toolConfigurationService = this.guiStateManager.getToolConfigurationService();
 
     // The execute button stays disabled until a project/workspace is selected, mirroring the IDE launcher.
-    this.isExecuteButtonDisabled.bind(this.guiStateManager.workspaceSelectedProperty().not());
+    this.isExecuteButtonDisabled.bind(
+        this.guiStateManager.workspaceSelectedProperty().not()
+            .or(this.query.isEmpty())
+            .or(commandletIsUnknown())
+            .or(requiredFieldsMissing));
     this.guiStateManager.addGuiContextChangeListener(this.contextChangeListener);
     load();
+  }
+
+  private BooleanBinding commandletIsUnknown() {
+    return Bindings.createBooleanBinding(() -> this.query.get().trim().isEmpty()
+        || !this.allCommandlets.contains(this.query.get().trim()), this.query);
+  }
+
+  private void reevaluateRequiredFields() {
+    boolean missing = false;
+    for (ParameterFieldModel field : this.parameters) {
+      String value = field.valueProperty().get();
+      if (field.isRequired() && (value == null || value.isBlank())) {
+        missing = true;
+        break;
+      }
+    }
+    this.requiredFieldsMissing.set(missing);
   }
 
   /**
@@ -115,9 +139,11 @@ public class CommandletViewModel extends TabViewModel {
         versionField = field;
       }
 
+      field.valueProperty().addListener((_, _, _) -> reevaluateRequiredFields());
       this.parameters.add(field);
     }
     wireVersionField(toolField, versionField);
+    reevaluateRequiredFields();
   }
 
   void updateSuggestions(String text) {
