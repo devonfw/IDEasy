@@ -37,6 +37,7 @@ image::../images/AccessToken3_1.png["Organization tab"]
 This is required by `.github/workflows/issue-pr-observer.yml` to read members of the `ide` team.
 . In `Organization permissions` select `Read and write` for `Projects`.
 This is required by `.github/workflows/pr-assignee-reconcile.yml`: it reads the org's project boards and writes the board's `Team Reviewer` field.
+The `.github/workflows/stale-board-digest.yml` workflow also requires `Read` access to `Projects` to identify inactive issues and pull requests on the IDEasy board.
 Without it the built-in `GITHUB_TOKEN` (which is scoped to the repository and cannot see org boards) would be needed and the board lookup would fail on every scheduled run.
 +
 image::../images/AccessToken4.png["Organization permissions"]
