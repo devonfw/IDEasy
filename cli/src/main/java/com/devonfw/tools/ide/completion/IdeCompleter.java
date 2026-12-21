@@ -42,7 +42,11 @@ public class IdeCompleter implements Completer {
       candidates.add(new Candidate(EXIT_COMMAND));
     }
 
+    // drop the prepopulated "ide " prefix (see ShellCommandlet): it is not a commandlet and must not reach the completion logic
     List<String> words = commandLine.words();
+    if ("ide".equals(words.get(0))) {
+      words = words.subList(1, words.size());
+    }
     String[] argsArray = words.toArray(String[]::new);
     CliArguments args = CliArguments.ofCompletion(argsArray);
     Set<String> alreadyProvided = new HashSet<>();

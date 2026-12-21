@@ -24,6 +24,7 @@ import java.util.logging.Logger;
 import org.jline.reader.Candidate;
 import org.jline.reader.EndOfFileException;
 import org.jline.reader.LineReader;
+import org.jline.reader.MaskingCallback;
 import org.jline.reader.impl.LineReaderImpl;
 import org.jline.terminal.Size;
 import org.jline.terminal.Terminal;
@@ -95,6 +96,26 @@ public abstract class AutocompletionReaderTestSupport extends AbstractIdeContext
       }
     } catch (EndOfFileException e) {
       // noop
+    }
+
+    assertThat(this.reader.getBuffer().toString()).isEqualTo(expected);
+  }
+
+  /**
+   * Like {@link #assertBuffer(String, TestBuffer)} but prepopulates the buffer with the given prefix before running the test input. This mirrors how
+   * {@code ide shell} prepopulates the {@code "ide "} prefix (which the user can remove via backspace to enter non-IDEasy commands).
+   */
+  protected void assertBufferWithPrefill(final String expected, final TestBuffer buffer, final String prepopulatedString) {
+
+    this.reader.list = false;
+    this.reader.menu = false;
+
+    this.in.setIn(new ByteArrayInputStream(buffer.getBytes()));
+
+    try {
+      this.reader.readLine(null, null, (MaskingCallback) null, prepopulatedString);
+    } catch (EndOfFileException e) {
+      // expected: the test input ends with EOF
     }
 
     assertThat(this.reader.getBuffer().toString()).isEqualTo(expected);
