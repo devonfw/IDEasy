@@ -337,6 +337,22 @@ public class CheckCommandletTest extends AbstractIdeContextTest {
     verify(fileAccess, never()).listChildren(eq(unvisitedDirectory), any());
   }
 
+  /**
+   * Test that ecosystem detection ignores files inside directories recommended for exclusion.
+   */
+  @Test
+  void testEcosystemDetectionIgnoresIgnoredDirectories(@TempDir Path tempDir) throws IOException {
+
+    Path targetDirectory = Files.createDirectories(tempDir.resolve("target/site"));
+    Files.createFile(targetDirectory.resolve("generated.js"));
+    Path hiddenDirectory = Files.createDirectories(tempDir.resolve(".generated"));
+    Files.createFile(hiddenDirectory.resolve("hidden.js"));
+
+    Set<Ecosystem> detected = EcosystemDetector.detect(tempDir, newContext(tempDir).getFileAccess());
+
+    assertThat(detected).extracting(Ecosystem::getName).doesNotContain("JavaScript");
+  }
+
 
   /**
    * Creates a fake git repository at the given directory (i.e. creates the directory along with a {@code .git} sub-directory).
