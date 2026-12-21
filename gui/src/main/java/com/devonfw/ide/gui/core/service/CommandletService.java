@@ -5,7 +5,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.stream.Stream;
-
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.scene.control.Alert.AlertType;
@@ -79,7 +78,7 @@ public class CommandletService {
 
     this.preLaunchAction.run();
 
-    Task<Void> commandletTask = (args.length > 1) ? runCommandletTask(args[0], args) : runCommandletTask(args);
+    Task<Void> commandletTask = runCommandletTask(args);
 
     this.guiLogListener = new IdeGuiLogListener(guiStateManager.getEventBus());
     this.guiOutputListener = new GuiOutputListener(guiStateManager.getEventBus());
@@ -91,44 +90,6 @@ public class CommandletService {
 
   private Task<Void> runCommandletTask(String... args) {
     final String commandlet = args.length > 0 ? args[0] : "";
-
-    try (ProgressBarTask task = (ProgressBarTask) this.guiStateManager.getCurrentContext()
-        .newProgressBarIndeterminate("Starting " + commandlet)) {
-      Task<Void> commandletTask = new Task<>() {
-        @Override
-        protected Void call() {
-
-          try {
-            IdeStartContextImpl startContext = new IdeStartContextImpl(IdeLogLevel.INFO, guiLogListener);
-            Path workspacePath = guiStateManager.getCurrentContext().getWorkspacePath();
-            IdeGuiContext context = new IdeGuiContext(startContext, workspacePath, CommandletService.this.guiStateManager.getTaskManager());
-
-            context.setOutputListener(guiOutputListener);
-
-            LOG.info("Running commandlet {}", commandlet);
-
-            context.getCommandletManager().getCommandlet(commandlet).run();
-
-            LOG.info("Commandlet {} completed successfully.", commandlet);
-          } catch (Exception e) {
-            guiLogListener.flushAndEndBuffering();
-            LOG.error("Failed to run commandlet {}: {}", commandlet, e.getMessage(), e);
-
-          }
-          return null;
-        }
-      };
-
-      commandletTask.setOnFailed(_ -> Platform.runLater(() -> {
-        task.close();
-        new IdeDialog(AlertType.ERROR, "Error occurred while launching " + commandlet).showAndWait();
-      }));
-      commandletTask.setOnSucceeded(_ -> Platform.runLater(task::close));
-      return commandletTask;
-    }
-  }
-
-  private Task<Void> runCommandletTask(String commandlet, String[] args) {
 
     try (ProgressBarTask task = (ProgressBarTask) this.guiStateManager.getCurrentContext()
         .newProgressBarIndeterminate("Starting " + commandlet)) {
