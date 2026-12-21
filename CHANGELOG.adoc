@@ -12,6 +12,7 @@ Release with new features and bugfixes:
 * https://github.com/devonfw/IDEasy/issues/2849[#2849]: Fix usability issues with new github bugreport feature
 * https://github.com/devonfw/IDEasy/issues/2792[#2792]: ide upgrade --mode=snapshot reports successful installation although no newer version is available
 * https://github.com/devonfw/IDEasy/issues/2741[#2741]: Track plugin installation with the real install context
+* https://github.com/devonfw/IDEasy/issues/2786[#2786]: GUI cannot start from the IDE or a plain `java -cp` because the app icon was only copied to the classpath during the Maven `generate-resources` phase
 
 The full list of changes for this release can be found in https://github.com/devonfw/IDEasy/milestone/55?closed=1[milestone 2027.01.001].
 
