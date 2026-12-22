@@ -19,6 +19,8 @@ Typically, this will happen automatically, if you follow our link:commit.adoc[co
 Otherwise, simply edit and adapt the title accordingly (e.g. removing potential `feature/` prefix).
 * Assign yourself to the PR so it will show up on our link:project-board.adoc[project-board].
 * Assign suitable labels to your PR so it gets easier to find it later.
+The labels of the issue linked in the PR description (e.g. `Fixes #123`) are copied to the PR automatically;
+labels you already assigned are kept.
 * After the PR has been created, it should automatically be associated with `IDEasy board`.
 Change the status to `Team Review`.
 In the next daily call ask your teammates who can do such review and ensure the reviewer gets set as additional assignee - not (only) as reviewer, since only then the PR will appear on the board also for the reviewer.

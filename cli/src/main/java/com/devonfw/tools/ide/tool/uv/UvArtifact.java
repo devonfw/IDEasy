@@ -3,6 +3,7 @@ package com.devonfw.tools.ide.tool.uv;
 import java.util.Objects;
 
 import com.devonfw.tools.ide.tool.repository.SoftwareArtifact;
+import com.devonfw.tools.ide.version.VersionParseMode;
 
 /**
  * Simple type representing a uv tool artifact resolved from PyPI.
@@ -16,9 +17,10 @@ public final class UvArtifact extends SoftwareArtifact {
    *
    * @param name the {@link #getName() name}.
    * @param version the {@link #getVersion() version}.
+   * @param versionParseMode the {@link #getVersionParseMode() version parse mode}.
    */
-  public UvArtifact(String name, String version) {
-    super(version);
+  public UvArtifact(String name, String version, VersionParseMode versionParseMode) {
+    super(version, versionParseMode);
     this.name = requireNotEmpty(name, "name");
   }
 
