@@ -16,7 +16,8 @@ https://github.com/devonfw/ide-settings.
 
 - `/cli`: Source code for the IDEasy CLI
 - `/documentation`: Source code for the AsciiDoc documentation
-- `/gui`: Source code for the UI of IDEasy. All GUI colors must come from `gui/src/main/resources/COLOR_PALETTE.md`.
+- `/gui`: Source code for the UI of IDEasy. All GUI colors, fonts, sizes and component styles must follow
+  `gui/src/main/resources/DESIGN.md`.
 - `/url-updater`: Source code of the URL updater that refreshes all files in
   https://github.com/devonfw/ide-urls with fresh URLs crawled from the web for all supported
   software packages
