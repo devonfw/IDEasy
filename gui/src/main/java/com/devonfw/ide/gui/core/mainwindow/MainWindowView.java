@@ -138,6 +138,7 @@ public class MainWindowView extends BorderPane {
     bindConsole();
     bindStatusBar();
 
+    this.viewModel.openHomeTab();
   }
 
   private void handleTab(Tab tab) {

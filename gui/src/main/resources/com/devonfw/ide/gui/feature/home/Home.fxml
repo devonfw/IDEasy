@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+<?import java.net.URL?>
+<fx:root type="ScrollPane" fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" xmlns="http://javafx.com/javafx/25.0.0" xmlns:fx="http://javafx.com/fxml/1">
+  <content>
+    <StackPane styleClass="welcomePane">
+      <stylesheets><URL value="@../../style/center.css"/></stylesheets>
+      <!-- Logo watermark in the bottom right corner -->
+      <ImageView fitWidth="460.0"
+        preserveRatio="true"
+        mouseTransparent="true"
+        StackPane.alignment="BOTTOM_RIGHT">
+        <Image url="@../../assets/logo.png"/>
+        <StackPane.margin>
+          <Insets right="16.0" bottom="16.0"/>
+        </StackPane.margin>
+      </ImageView>
+      <VBox alignment="TOP_LEFT"
+        spacing="8.0"
+        styleClass="welcomeContent">
+        <Label fx:id="homeWelcomeLabel" text="%welcome_title" styleClass="welcomeTitle"/>
+        <Label fx:id="homeWelcomeSubtitle" text="%welcome_subtitle" styleClass="welcomeSubtitle">
+          <VBox.margin>
+            <Insets bottom="8.0"/>
+          </VBox.margin>
+        </Label>
+        <Button fx:id="homeOpenLauncherButton"
+          text="%welcome_open_launcher"
+          styleClass="welcomeButton">
+          <graphic>
+            <Region styleClass="welcomeButtonIcon"/>
+          </graphic>
+        </Button>
+        <Button fx:id="homeOpenToolConfigButton"
+          text="%welcome_open_tool_config"
+          styleClass="welcomeButton">
+          <graphic>
+            <Region styleClass="welcomeToolConfigIcon"/>
+          </graphic>
+        </Button>
+      </VBox>
+    </StackPane>
+  </content>
+</fx:root>

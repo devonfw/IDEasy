@@ -7,6 +7,7 @@ import javafx.scene.control.TabPane;
 import com.devonfw.ide.gui.core.context.GuiStateManager;
 import com.devonfw.ide.gui.core.service.CommandletService;
 import com.devonfw.ide.gui.core.tab.TabComponent;
+import com.devonfw.ide.gui.feature.home.HomeTab;
 import com.devonfw.ide.gui.feature.ide.launcher.IdeLauncherTab;
 import com.devonfw.ide.gui.feature.tool.config.ToolConfigTab;
 
@@ -44,6 +45,13 @@ public class TabFactory {
     this.commandletService.setPreLaunchAction(preLaunchAction);
   }
 
+
+  /**
+   * Opens the home tab.
+   */
+  public void openHomeTab() {
+    open(new HomeTab(this.guiStateManager));
+  }
 
   /**
    * Opens (or focuses) the IDE launcher tab.

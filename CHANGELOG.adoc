@@ -12,6 +12,7 @@ Release with new features and bugfixes:
 * https://github.com/devonfw/IDEasy/issues/2849[#2849]: Fix usability issues with new github bugreport feature
 * https://github.com/devonfw/IDEasy/issues/2792[#2792]: ide upgrade --mode=snapshot reports successful installation although no newer version is available
 * https://github.com/devonfw/IDEasy/issues/2741[#2741]: Track plugin installation with the real install context
+* https://github.com/devonfw/IDEasy/issues/3007[#3007]: Add a permanent Home tab with the navigation buttons to the GU
 
 The full list of changes for this release can be found in https://github.com/devonfw/IDEasy/milestone/55?closed=1[milestone 2027.01.001].
 
