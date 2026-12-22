@@ -6,13 +6,16 @@ import static org.testfx.util.WaitForAsyncUtils.waitForFxEvents;
 import java.nio.file.Path;
 import java.util.Locale;
 
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.SplitPane.Divider;
+import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.MouseEvent;
@@ -56,7 +59,6 @@ public class AppBaseTest extends UIBasedApplicationTest {
   private StackPane welcomePane;
   private Label welcomeLabel;
   private Label welcomeSubtitle;
-  private Button openLauncherButton;
 
   /**
    * Both are recreated for every test in {@link #start(Stage)}: a shared GuiStateManager leaks the project selection into the next test, and a shared
@@ -107,7 +109,6 @@ public class AppBaseTest extends UIBasedApplicationTest {
     welcomePane = FxHelper.lookup(mainWindow, "#welcomePane");
     welcomeLabel = FxHelper.lookup(mainWindow, "#welcomeLabel");
     welcomeSubtitle = FxHelper.lookup(mainWindow, "#welcomeSubtitle");
-    openLauncherButton = FxHelper.lookup(mainWindow, "#openLauncherButton");
   }
 
   @BeforeEach
@@ -118,8 +119,7 @@ public class AppBaseTest extends UIBasedApplicationTest {
   }
 
   /**
-   * The application starts on the welcome pane without any open tab. The IDE open buttons live in the launcher tab, so it has to be opened before they can be
-   * looked up.
+   * The application starts on the home tab. The IDE open buttons live in the launcher tab, so it has to be opened before they can be looked up.
    */
   private void openLauncherTab() {
 
@@ -363,16 +363,16 @@ public class AppBaseTest extends UIBasedApplicationTest {
   //===Welcome pane tests===
 
   /**
-   * The application starts without any open tab, so the welcome pane must be visible and the empty tab pane hidden.
+   * The application starts on the permanent home tab, so the welcome pane must be hidden.
    */
   @Test
-  void testWelcomePaneShownOnStartup() {
+  void testHomeTabShownOnStartup() {
 
-    assertThat(tabPane.getTabs()).as("No tab should be open on startup").isEmpty();
-    assertThat(welcomePane.isVisible()).as("The welcome pane should be visible on startup").isTrue();
-    assertThat(tabPane.isVisible()).as("The empty tab pane should be hidden on startup").isFalse();
-    assertThat(welcomeLabel.getText()).isEqualTo("Welcome to IDEasy");
-    assertThat(welcomeSubtitle.getText()).isEqualTo("Select where you want to start:");
+    assertThat(tabPane.getTabs()).extracting(Tab::getUserData).containsExactly("tab.home");
+    assertThat(tabPane.getSelectionModel().getSelectedItem()).isSameAs(tabPane.getTabs().getFirst());
+    assertThat(tabPane.getTabs().getFirst().isClosable()).isFalse();
+    assertThat(tabPane.isVisible()).isTrue();
+    assertThat(welcomePane.isVisible()).isFalse();
   }
 
   /**
@@ -383,7 +383,7 @@ public class AppBaseTest extends UIBasedApplicationTest {
 
     openLauncherTab();
 
-    assertThat(tabPane.getTabs()).as("The launcher tab should be open").hasSize(1);
+    assertThat(tabPane.getTabs()).as("The launcher tab should be open").hasSize(2);
     assertThat(welcomePane.isVisible()).as("The welcome pane should be hidden while a tab is open").isFalse();
     assertThat(tabPane.isVisible()).as("The tab pane should be visible while a tab is open").isTrue();
   }
@@ -401,20 +401,70 @@ public class AppBaseTest extends UIBasedApplicationTest {
     assertThat(welcomePane.isVisible()).as("The welcome pane should be visible when no tab is open").isTrue();
     assertThat(tabPane.isVisible()).as("The empty tab pane should be hidden").isFalse();
     assertThat(welcomeLabel.getText()).isEqualTo("Welcome to IDEasy");
+    assertThat(welcomeSubtitle.getText()).isEqualTo("Select where you want to start:");
+  }
+
+  //===Home tab tests===
+
+  /**
+   * The button on the home tab must open the IDE launcher tab next to it and select it.
+   */
+  @Test
+  void testHomeButtonOpensLauncherTab() {
+
+    Button openLauncher = FxHelper.lookup(this.mainWindow, "#homeOpenLauncherButton");
+
+    interact(() -> openLauncher.fire());
+    waitForFxEvents();
+
+    assertThat(tabPane.getTabs()).extracting(Tab::getUserData).containsExactly("tab.home", "tab.ide_launcher");
+    assertThat(tabPane.getSelectionModel().getSelectedItem().getUserData()).isEqualTo("tab.ide_launcher");
   }
 
   /**
-   * The button on the welcome pane must open the IDE launcher tab and hide the welcome pane again.
+   * Once the user has closed every other tab, they are back on the home tab.
    */
   @Test
-  void testWelcomeButtonOpensLauncherTab() {
+  void testHomeTabRemainsWhenOtherTabsAreClosed() {
 
-    interact(() -> openLauncherButton.fire());
+    openLauncherTab();
+
+    interact(() -> tabPane.getTabs().removeIf(Tab::isClosable));
     waitForFxEvents();
 
-    assertThat(tabPane.getTabs()).as("The welcome button should open exactly one tab").hasSize(1);
-    assertThat(tabPane.getTabs().getFirst().getUserData()).as("The opened tab should be the IDE launcher").isEqualTo("tab.ide_launcher");
-    assertThat(welcomePane.isVisible()).as("The welcome pane should be hidden again once a tab is open").isFalse();
+    assertThat(tabPane.getSelectionModel().getSelectedItem().getUserData()).isEqualTo("tab.home");
+    assertThat(welcomePane.isVisible()).isFalse();
+  }
 
+  /**
+   * A project picked while the home tab is already showing must enable the tool configuration button.
+   */
+  @Test
+  void testSelectingAProjectEnablesConfigureToolsOnHome() {
+
+    Button configureTools = FxHelper.lookup(this.mainWindow, "#homeOpenToolConfigButton");
+    assertThat(configureTools.isDisabled()).isTrue();
+
+    interact(() -> selectedProject.getSelectionModel().select("project-1"));
+    waitForFxEvents();
+
+    assertThat(configureTools.isDisabled()).isFalse();
+  }
+
+  /**
+   * With the console dragged far up, the content of the home tab must still cover both buttons, so they can be reached by scrolling.
+   */
+  @Test
+  void testHomeButtonsStayReachableWithALargeConsole() {
+
+    Button configureTools = FxHelper.lookup(this.mainWindow, "#homeOpenToolConfigButton");
+    ScrollPane home = (ScrollPane) tabPane.getTabs().getFirst().getContent();
+
+    interact(() -> centerSplitPane.setDividerPosition(0, 0.2));
+    waitForFxEvents();
+
+    Node content = home.getContent();
+    double buttonBottom = content.sceneToLocal(configureTools.localToScene(configureTools.getLayoutBounds())).getMaxY();
+    assertThat(content.getLayoutBounds().getMaxY()).isGreaterThanOrEqualTo(buttonBottom);
   }
 }

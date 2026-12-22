@@ -153,6 +153,14 @@ public class MainWindowViewModel {
   }
 
   /**
+   * Opens the permanent home tab.
+   */
+  public void openHomeTab() {
+
+    this.tabFactory.openHomeTab();
+  }
+
+  /**
    * Opens (or focuses) the IDE launcher tab.
    */
   public void openLauncherTab() {

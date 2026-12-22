@@ -85,14 +85,14 @@ class GuiScreenshotTest extends UIBasedApplicationTest {
   }
 
   @Test
-  void welcome() throws Exception {
+  void home() throws Exception {
 
     showMainWindow(Locale.ENGLISH);
-    takeScreenshot("01-welcome-en");
+    takeScreenshot("01-home-en");
   }
 
   @Test
-  void welcomeWithConsole() throws Exception {
+  void homeWithConsole() throws Exception {
 
     showMainWindow(Locale.ENGLISH);
     interact(() -> {
@@ -105,7 +105,7 @@ class GuiScreenshotTest extends UIBasedApplicationTest {
       log(IdeLogLevel.ERROR, "Failed to download maven: connection timed out");
       log(IdeLogLevel.SUCCESS, "Successfully installed intellij in version 2026.3");
     });
-    takeScreenshot("02-welcome-console-en");
+    takeScreenshot("02-home-console-en");
   }
 
   @Test
@@ -148,10 +148,10 @@ class GuiScreenshotTest extends UIBasedApplicationTest {
   }
 
   @Test
-  void welcomeGerman() throws Exception {
+  void homeGerman() throws Exception {
 
     showMainWindow(Locale.GERMAN);
-    takeScreenshot("07-welcome-de");
+    takeScreenshot("07-home-de");
   }
 
   @Test
