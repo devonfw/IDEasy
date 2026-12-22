@@ -95,7 +95,7 @@ public enum IdeLogExceptionDetails {
   abstract void format(Throwable error, StringWriter sw);
 
   /**
-   * @param level the {@link IdeLogLevel} of the {@link IdeSubLogger}.
+   * @param level the {@link IdeLogLevel} for the console.
    * @param minLogLevel the minimum {@link IdeLogLevel} (threshold).
    * @return the {@link IdeLogExceptionDetails}.
    */
