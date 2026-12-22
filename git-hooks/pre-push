@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+source "$SCRIPT_DIR/harness.sh"
+harness_init
+
+CHECKED=' '
+while read -r local_ref local_oid remote_ref remote_oid; do
+  [[ $local_oid != *[!0]* ]] && continue
+  if ! revision=$(git rev-parse --verify "$local_oid^{commit}" 2>/dev/null); then
+    echo "[pre-push] Skipping non-commit ref: $local_ref"
+    continue
+  fi
+  if [[ $remote_ref == refs/heads/main ]] \
+    && git rev-parse --verify --quiet 'refs/remotes/upstream/main^{commit}' >/dev/null; then
+    if git merge-base --is-ancestor "$revision" refs/remotes/upstream/main; then
+      echo "[pre-push] Skipping $local_ref ($revision): already in upstream/main."
+      continue
+    else
+      status=$?
+      if ((status != 1)); then
+        echo "[pre-push] Cannot compare $revision with upstream/main; running QA." >&2
+      fi
+    fi
+  fi
+  [[ $CHECKED == *" $revision "* ]] && continue
+  CHECKED+="$revision "
+  echo "[pre-push] Checking $local_ref ($revision) before publishing."
+  SNAPSHOT="$HARNESS_DIR/$revision"
+  harness_snapshot "$revision"
+  harness_check
+done
+echo "[pre-push] OK."

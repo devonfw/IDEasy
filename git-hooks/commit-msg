@@ -1,4 +1,5 @@
 #!/bin/sh
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+set -e
 
-"$SCRIPT_DIR/check-ai-author.sh" "$1"
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec "$SCRIPT_DIR/check-ai-author.sh" "$1"
