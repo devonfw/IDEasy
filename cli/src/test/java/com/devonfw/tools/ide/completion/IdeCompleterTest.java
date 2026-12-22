@@ -11,13 +11,13 @@ import com.devonfw.tools.ide.context.IdeTestContext;
 class IdeCompleterTest extends AutocompletionReaderTestSupport {
 
   /**
-   * Test of 1st level auto-completion (commandlet name). As suggestions are sorted alphabetically "helm" will be the first match.
+   * Test of 1st level auto-completion (commandlet name). As suggestions are sorted alphabetically "helidon" will be the first match.
    */
   @Test
   void testIdeCompleterHelp() {
 
     this.reader.setCompleter(newCompleter());
-    assertBuffer("helm", new TestBuffer("he").tab().tab());
+    assertBuffer("helidon", new TestBuffer("he").tab().tab());
   }
 
   /**

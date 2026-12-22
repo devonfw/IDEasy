@@ -24,7 +24,7 @@ class CommandletPropertyTest {
 
     // arrange
     IdeContext context = new IdeTestContext();
-    String[] expectedCandidates = { "help", "helm" };
+    String[] expectedCandidates = { "help", "helm", "helidon" };
     String input = "he";
     CompletionCandidateCollector collector = new CompletionCandidateCollectorDefault(context);
     CommandletProperty cmdProp = new CommandletProperty("", false, "");
