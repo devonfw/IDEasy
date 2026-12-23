@@ -2,6 +2,7 @@ package com.devonfw.ide.gui.feature.commandlet;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -54,12 +55,12 @@ public class CommandletView extends TabView {
     this.commandlet.setEditable(true);
     this.commandlet.setItems(this.viewModel.getSuggestions());
 
-    this.commandlet.getEditor().textProperty().addListener((_, _, text) -> {
+    this.commandlet.getEditor().textProperty().addListener((_, _, text) -> Platform.runLater(() -> {
       this.viewModel.updateSuggestions(text);
       if (!this.commandlet.getItems().isEmpty()) {
         this.commandlet.show();
       }
-    });
+    }));
     this.commandlet.valueProperty().addListener((_, _, selected) -> {
       if (selected != null) {
         this.viewModel.selectSuggestion(selected);
@@ -163,6 +164,11 @@ public class CommandletView extends TabView {
       if (cwd != null && Files.isDirectory(cwd)) {
         return cwd;
       }
+    }
+
+    Path cwd = this.viewModel.getWorkingDirectory();
+    if (cwd != null && Files.isDirectory(cwd)) {
+      return cwd;
     }
     return null;
   }

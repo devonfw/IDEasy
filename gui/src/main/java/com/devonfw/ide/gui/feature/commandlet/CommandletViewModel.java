@@ -53,6 +53,8 @@ public class CommandletViewModel extends TabViewModel {
 
   private final BooleanProperty requiredFieldsMissing = new SimpleBooleanProperty(false);
 
+  private final javafx.beans.value.ChangeListener<String> queryListener = (_, _, newText) -> loadPropertiesForm(newText);
+
   /**
    * Creates the view model and loads the commandlets of the currently selected project.
    *
@@ -62,6 +64,8 @@ public class CommandletViewModel extends TabViewModel {
     super(guiStateManager);
     this.commandletService = guiStateManager.getCommandletService();
     this.toolConfigurationService = this.guiStateManager.getToolConfigurationService();
+
+    this.query.addListener(this.queryListener);
 
     // The execute button stays disabled until a project/workspace is selected, mirroring the IDE launcher.
     this.isExecuteButtonDisabled.bind(
@@ -110,7 +114,7 @@ public class CommandletViewModel extends TabViewModel {
 
   private void loadPropertiesForm(String commandlet) {
     commandlet = (commandlet == null) ? "" : commandlet.trim();
-    if (commandlet == null || commandlet.equals(this.loadedCommandlet)) {
+    if (commandlet.equals(this.loadedCommandlet)) {
       return;
     }
     this.loadedCommandlet = commandlet;
@@ -162,6 +166,12 @@ public class CommandletViewModel extends TabViewModel {
         matches.add(commandlet);
       }
     }
+
+    matches.sort((a, b) -> {
+      boolean aExact = a.equalsIgnoreCase(text.trim());
+      boolean bExact = b.equalsIgnoreCase(text.trim());
+      return Boolean.compare(bExact, aExact);
+    });
     return matches;
   }
 
@@ -170,6 +180,7 @@ public class CommandletViewModel extends TabViewModel {
    */
   public void dispose() {
     this.guiStateManager.removeGuiContextChangeListener(this.contextChangeListener);
+    this.query.removeListener(this.queryListener);
   }
 
   @Override
@@ -190,6 +201,22 @@ public class CommandletViewModel extends TabViewModel {
   public String[] buildArguments(String commandlet) {
     List<String> arguments = new ArrayList<>();
     arguments.add(commandlet);
+    IdeGuiContext context = this.guiStateManager.getCurrentContext();
+
+    if (context != null) {
+      AbstractCommandlet commandletObj = context.getCommandletManager().getCommandlet(commandlet);
+      if (commandletObj != null) {
+        boolean firstKeyword = true;
+        for (Property<?> property : commandletObj.getProperties()) {
+          if (property instanceof KeywordProperty) {
+            if (!firstKeyword) {
+              arguments.add(((KeywordProperty) property).getOptionName());
+            }
+            firstKeyword = false;
+          }
+        }
+      }
+    }
     for (ParameterFieldModel field : this.parameters) {
       arguments.addAll(field.toCliArguments());
     }
@@ -213,15 +240,10 @@ public class CommandletViewModel extends TabViewModel {
 
   public void selectSuggestion(String commandlet) {
     this.query.set(commandlet);
-    loadPropertiesForm(commandlet);
   }
 
   public ObservableList<ParameterFieldModel> getParameters() {
     return this.parameters;
-  }
-
-  public StringProperty queryProperty() {
-    return this.query;
   }
 
   public Path getWorkingDirectory() {
