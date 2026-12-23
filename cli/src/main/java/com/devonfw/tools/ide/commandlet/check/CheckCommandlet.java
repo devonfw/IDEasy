@@ -19,6 +19,8 @@ import org.slf4j.LoggerFactory;
 
 import com.devonfw.tools.ide.cli.CliException;
 import com.devonfw.tools.ide.commandlet.AbstractCommandlet;
+import com.devonfw.tools.ide.commandlet.check.ecosystem.Ecosystem;
+import com.devonfw.tools.ide.commandlet.check.ecosystem.EcosystemDetector;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.git.GitContext;
 import com.devonfw.tools.ide.log.IdeLogLevel;
@@ -79,7 +81,13 @@ public class CheckCommandlet extends AbstractCommandlet {
    * Checks the repository for issues.
    */
   private void checkRepository(Path path, List<CheckIssue> issues) {
-    checkGitIgnore(path, issues);
+    Set<Ecosystem> ecosystems = EcosystemDetector.detect(path, this.context.getFileAccess());
+    Set<String> patterns = new LinkedHashSet<>();
+    for (Ecosystem ecosystem : ecosystems) {
+      LOG.info("Detected ecosystem {}.", ecosystem.getName());
+      patterns.addAll(ecosystem.getGitignorePatterns());
+    }
+    checkGitIgnore(path, patterns, issues);
   }
 
   /**
@@ -187,11 +195,11 @@ public class CheckCommandlet extends AbstractCommandlet {
     return this.context.getGitContext().isGitRepo(dir);
   }
 
-  private void checkGitIgnore(Path repositoryRoot, List<CheckIssue> issues) {
+  private void checkGitIgnore(Path repositoryRoot, Set<String> ecosystemPatterns, List<CheckIssue> issues) {
 
     Path gitignore = repositoryRoot.resolve(MissingGitignoreIssue.GITIGNORE);
     if (!context.getFileAccess().isFile(gitignore)) {
-      issues.add(new MissingGitignoreIssue(repositoryRoot));
+      issues.add(new MissingGitignoreIssue(repositoryRoot, ecosystemPatterns));
       return;
     }
 
@@ -205,6 +213,11 @@ public class CheckCommandlet extends AbstractCommandlet {
 
     if (!containsRule(lines, RULE_UNIGNORE_GITIGNORE)) {
       issues.add(new MissingGitignoreRuleIssue(gitignore, RULE_UNIGNORE_GITIGNORE));
+    }
+    for (String pattern : ecosystemPatterns) {
+      if (!containsRule(lines, pattern)) {
+        issues.add(new MissingGitignoreRuleIssue(gitignore, pattern));
+      }
     }
   }
 
