@@ -2,10 +2,10 @@ package com.devonfw.ide.gui.core.modal;
 
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
-import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 import com.devonfw.ide.gui.App;
+import com.devonfw.ide.gui.core.helper.FxHelper;
 
 /**
  * Custom Alert class for IDEasy to allow interaction via the CLIs questions/modals/selections.
@@ -38,7 +38,8 @@ public class IdeDialog extends Alert {
 
     setOnShowing(event -> {
       Stage stage = (Stage) getDialogPane().getScene().getWindow();
-      stage.getIcons().add(new Image(App.ICON_PATH));
+      // the shared helper guards against a missing icon on the classpath, so showing a dialog can never crash the app
+      FxHelper.addIconToStage(stage, App.ICON_PATH);
     });
   }
 }

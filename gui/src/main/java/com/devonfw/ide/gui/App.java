@@ -9,7 +9,6 @@ import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonType;
-import javafx.scene.image.Image;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
@@ -17,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.devonfw.ide.gui.core.context.GuiStateManager;
+import com.devonfw.ide.gui.core.helper.FxHelper;
 import com.devonfw.ide.gui.core.mainwindow.MainWindowView;
 import com.devonfw.ide.gui.core.mainwindow.MainWindowViewModel;
 import com.devonfw.ide.gui.core.modal.IdeDialog;
@@ -117,17 +117,13 @@ public class App extends Application {
   }
 
   /**
-   * Adds the app icon to the stage. The icon is a declared resource of this module, so it is normally on the classpath. The guard only keeps startup from
-   * aborting if a classpath is used that does not carry it (e.g. a hand-crafted one); in that case a warning is logged and the app starts without an icon.
+   * Adds the app icon to the stage. The icon is a declared resource of this module, so it is normally on the classpath. The guard in {@link FxHelper} only
+   * keeps startup from aborting if a classpath is used that does not carry it (e.g. a hand-crafted one); in that case a warning is logged and the app starts
+   * without an icon.
    */
   private void addStageIcon() {
 
-    if (getClass().getClassLoader().getResource(ICON_PATH) == null) {
-      LOG.warn("App icon {} not found on the classpath, starting without an icon", ICON_PATH);
-      return;
-    }
-    Image icon = new Image(ICON_PATH);
-    primaryStage.getIcons().add(icon);
+    FxHelper.addIconToStage(primaryStage, ICON_PATH);
   }
 
   private void exitApplication() {
