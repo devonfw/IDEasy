@@ -285,11 +285,11 @@ public class IdeContextTest extends AbstractIdeContextTest {
   }
 
   /**
-   * Tests that a missing bash on a fresh Windows machine is only logged on debug level, as every caller of {@code findBash()} reports it in its own context if
-   * it is relevant.
+   * Tests that {@code findBash()} returns {@code null} on a fresh Windows machine without git or bash, logging the missing bash on error level and without
+   * spamming the log on info and warning level.
    */
   @Test
-  void testFindBashDoesNotSpamLogOnFreshWindowsMachine() {
+  void testFindBashReturnsNullOnFreshWindowsMachineWithoutGitAndBash() {
 
     // arrange
     IdeTestContext context = newWindowsContextWithoutGitAndBash();
@@ -299,10 +299,9 @@ public class IdeContextTest extends AbstractIdeContextTest {
 
     // assert
     assertThat(bash).isNull();
-    assertThat(context).logAtDebug().hasMessageContaining("No bash executable could be found on your system.");
+    assertThat(context).logAtError().hasMessageContaining("No bash executable could be found on your system.");
     assertThat(context).logAtInfo().hasNoMessageContaining("bash");
-    assertThat(context).logAtWarning().hasNoMessageContaining("bash");
-    assertThat(context).logAtError().hasNoMessageContaining("bash");
+    assertThat(context).logAtWarning().hasMessageContaining("No usable bash executable was found in your PATH environment variable");
   }
 
   /**
