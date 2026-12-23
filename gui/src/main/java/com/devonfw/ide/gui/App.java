@@ -58,7 +58,12 @@ public class App extends Application {
   public void start(Stage primaryStage) {
     Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
       LOG.error("Uncaught exception in thread {}: {}", thread.getName(), throwable.getMessage(), throwable);
-      Platform.runLater(() -> new IdeDialog(IdeDialog.AlertType.ERROR, throwable.toString()).showAndWait());
+      try {
+        Platform.runLater(() -> new IdeDialog(IdeDialog.AlertType.ERROR, throwable.toString()).showAndWait());
+      } catch (RuntimeException dialogFailure) {
+        // The dialog itself failed (e.g. an error while setting it up), so reporting it via another dialog would loop endlessly - log only.
+        LOG.error("Failed to show the error dialog for the uncaught exception", dialogFailure);
+      }
     });
     // JavaFX rethrows exceptions from start() only after the toolkit has shut down, so startup failures are reported here while a dialog can still be shown.
     try {
