@@ -98,7 +98,7 @@ class CompleteTest extends AbstractIdeContextTest {
     // act
     List<CompletionCandidate> candidates = context.complete(args, createCollector(context, argsArray), true);
     // assert
-    assertThat(candidates.stream().map(CompletionCandidate::text)).containsExactly("helm", "help");
+    assertThat(candidates.stream().map(CompletionCandidate::text)).containsExactly("helidon", "helm", "help");
   }
 
   /** Test of {@link AbstractIdeContext#complete(CliArguments, CompletionCandidateCollector, boolean) auto-completion} for input "-f". */

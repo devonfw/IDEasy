@@ -47,6 +47,7 @@ import com.devonfw.tools.ide.tool.go.Go;
 import com.devonfw.tools.ide.tool.graalvm.GraalVm;
 import com.devonfw.tools.ide.tool.gradle.Gradle;
 import com.devonfw.tools.ide.tool.gui.Gui;
+import com.devonfw.tools.ide.tool.helidon.Helidon;
 import com.devonfw.tools.ide.tool.helm.Helm;
 import com.devonfw.tools.ide.tool.inso.Inso;
 import com.devonfw.tools.ide.tool.intellij.Intellij;
@@ -153,6 +154,7 @@ public class CommandletManagerImpl implements CommandletManager {
     add(new GraalVm(context));
     add(new Gradle(context));
     add(new Gui(context));
+    add(new Helidon(context));
     add(new Helm(context));
     add(new HelpCommandlet(context));
     add(new IdeasyCommandlet(context));
