@@ -9,20 +9,20 @@ Automatically generated open issue overview for Windows.
 
 link:quality-status.adoc[Back to overview]
 
-*Total Issues:* 209
+*Total Issues:* 205
 
-* OS-specific: 13
+* OS-specific: 12
 
 * Multi-OS: 1
 
-* Cross-platform: 195
+* Cross-platform: 192
 
 == Windows Specific Issues
 
 [%header, cols="^1,7"]
 |===
 | Issue | Summary
-2+^| *0-10 days*
+2+^| *11-30 days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2985[#2985]
 | [IntelliJ] Plugin installation fails when updating IntelliJ while an older vers…
@@ -30,15 +30,13 @@ link:quality-status.adoc[Back to overview]
 | link:https://github.com/devonfw/IDEasy/issues/2967[#2967]
 | Failed plugin purge is never retried
 
-2+^| *11-30 days*
-
 | link:https://github.com/devonfw/IDEasy/issues/2947[#2947]
 | Documentation build fails on Windows with JDK 27 due to outdated JRuby pin
 
+2+^| *31-60 days*
+
 | link:https://github.com/devonfw/IDEasy/issues/2892[#2892]
 | Git Bash window title intermittently fails to update on directory changes
-
-2+^| *31-60 days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2753[#2753]
 | Install script blocked by MS Defender on windows when installing via git bash s…
@@ -56,9 +54,6 @@ link:quality-status.adoc[Back to overview]
 
 | link:https://github.com/devonfw/IDEasy/issues/2405[#2405]
 | Set Up Microsoft Store Developer Account for IDEasy
-
-| link:https://github.com/devonfw/IDEasy/issues/2342[#2342]
-| Display ProgressBar progress in windows taskbar
 
 | link:https://github.com/devonfw/IDEasy/issues/599[#599]
 | Add release for windows-arm architecture
