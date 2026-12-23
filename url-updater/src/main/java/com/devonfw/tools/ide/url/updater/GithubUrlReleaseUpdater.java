@@ -52,6 +52,9 @@ public abstract class GithubUrlReleaseUpdater extends AbstractGithubUrlUpdater<G
   @Override
   protected Collection<GithubRelease> getVersionItems(GithubReleases jsonObject) {
 
+    // Pre-releases are accepted by default and identified by their version name/tag via AbstractUrlUpdater#isAcceptPreVersion;
+    // GitHub's own prerelease flag is intentionally not used. Exceptions exist: Ollama flags pre-releases without a version-name suffix,
+    // so its updater filters on the flag itself (see OllamaUrlUpdater).
     return jsonObject;
   }
 
