@@ -29,6 +29,7 @@ public class ToolConfigTab extends TabComponent<ToolConfigViewModel> {
     this.view = new ToolConfigView(this.viewModel, this.nlsService);
     this.tab = new Tab(this.nlsService.get(tabTitleKey), this.view);
     this.tab.setUserData(tabTitleKey);
+    configureTab(this.tab, this.viewModel);
     this.tab.setOnClosed(_ -> this.viewModel.dispose());
 
     return this.view;
