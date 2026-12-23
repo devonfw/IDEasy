@@ -9,7 +9,6 @@ import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonType;
-import javafx.scene.image.Image;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
@@ -17,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.devonfw.ide.gui.core.context.GuiStateManager;
+import com.devonfw.ide.gui.core.helper.FxHelper;
 import com.devonfw.ide.gui.core.mainwindow.MainWindowView;
 import com.devonfw.ide.gui.core.mainwindow.MainWindowViewModel;
 import com.devonfw.ide.gui.core.modal.IdeDialog;
@@ -52,13 +52,18 @@ public class App extends Application {
 
   GuiStateManager guiStateManager = new GuiStateManager(null);
 
-  private final Logger LOG = LoggerFactory.getLogger(App.class);
+  private static final Logger LOG = LoggerFactory.getLogger(App.class);
 
   @Override
   public void start(Stage primaryStage) {
     Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
       LOG.error("Uncaught exception in thread {}: {}", thread.getName(), throwable.getMessage(), throwable);
-      Platform.runLater(() -> new IdeDialog(IdeDialog.AlertType.ERROR, throwable.toString()).showAndWait());
+      try {
+        Platform.runLater(() -> new IdeDialog(IdeDialog.AlertType.ERROR, throwable.toString()).showAndWait());
+      } catch (RuntimeException dialogFailure) {
+        // The dialog itself failed (e.g. an error while setting it up), so reporting it via another dialog would loop endlessly - log only.
+        LOG.error("Failed to show the error dialog for the uncaught exception", dialogFailure);
+      }
     });
     // JavaFX rethrows exceptions from start() only after the toolkit has shut down, so startup failures are reported here while a dialog can still be shown.
     try {
@@ -100,8 +105,7 @@ public class App extends Application {
       setIconInMacOsDock();
     }
 
-    Image icon = new Image(ICON_PATH);
-    primaryStage.getIcons().add(icon);
+    addStageIcon();
     primaryStage.setTitle("IDEasy - version " + IdeVersion.getVersionString());
     primaryStage.setScene(mainWindowScene);
     primaryStage.show();
@@ -115,6 +119,16 @@ public class App extends Application {
     primaryStage.setWidth(Math.min(MAIN_WINDOW_WIDTH + decorationWidth, bounds.getWidth()));
     primaryStage.setHeight(Math.min(MAIN_WINDOW_HEIGHT + decorationHeight, bounds.getHeight()));
     primaryStage.centerOnScreen();
+  }
+
+  /**
+   * Adds the app icon to the stage. The icon is a declared resource of this module, so it is normally on the classpath. The guard in {@link FxHelper} only
+   * keeps startup from aborting if a classpath is used that does not carry it (e.g. a hand-crafted one); in that case a warning is logged and the app starts
+   * without an icon.
+   */
+  private void addStageIcon() {
+
+    FxHelper.addIconToStage(primaryStage, ICON_PATH);
   }
 
   private void exitApplication() {
