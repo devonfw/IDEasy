@@ -159,11 +159,6 @@ public class CommandletView extends TabView {
       } else if (Files.isRegularFile(currentPath) && currentPath.getParent() != null) {
         return currentPath.getParent();
       }
-
-      Path cwd = this.viewModel.getWorkingDirectory();
-      if (cwd != null && Files.isDirectory(cwd)) {
-        return cwd;
-      }
     }
 
     Path cwd = this.viewModel.getWorkingDirectory();
