@@ -33,6 +33,9 @@ public class App extends Application {
    */
   public static final String ICON_PATH = "com/devonfw/ide/gui/assets/icon.png";
 
+  /** macOS Dock artwork using Apple's classic 824px mask on a 1024px transparent canvas. */
+  static final String MAC_DOCK_ICON_PATH = "com/devonfw/ide/gui/assets/icon-mac.png";
+
   /** Preferred initial width of the main window content in pixels, as given by the UI design (excluding window decorations). */
   private static final double MAIN_WINDOW_WIDTH = 1295.0;
 
@@ -55,35 +58,41 @@ public class App extends Application {
   public void start(Stage primaryStage) {
     Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
       LOG.error("Uncaught exception in thread {}: {}", thread.getName(), throwable.getMessage(), throwable);
-      Platform.runLater(() -> new IdeDialog(IdeDialog.AlertType.ERROR, throwable.getMessage()).showAndWait());
+      Platform.runLater(() -> new IdeDialog(IdeDialog.AlertType.ERROR, throwable.toString()).showAndWait());
     });
+    // JavaFX rethrows exceptions from start() only after the toolkit has shut down, so startup failures are reported here while a dialog can still be shown.
+    try {
+      this.primaryStage = primaryStage;
 
-    this.primaryStage = primaryStage;
+      final MainWindowViewModel mainWindowViewModel = new MainWindowViewModel(guiStateManager);
+      final MainWindowView mainWindow = new MainWindowView(mainWindowViewModel, guiStateManager);
+      //this.nlsService.addLocaleChangeListener(this::reloadMainView);
 
-    final MainWindowViewModel mainWindowViewModel = new MainWindowViewModel(guiStateManager);
-    final MainWindowView mainWindow = new MainWindowView(mainWindowViewModel, guiStateManager);
+      configureMainWindow(new Scene(mainWindow, MAIN_WINDOW_WIDTH, MAIN_WINDOW_HEIGHT));
 
-    //this.nlsService.addLocaleChangeListener(this::reloadMainView);
+      primaryStage.setOnCloseRequest(event -> {
 
-    configureMainWindow(new Scene(mainWindow, MAIN_WINDOW_WIDTH, MAIN_WINDOW_HEIGHT));
-
-    primaryStage.setOnCloseRequest(event -> {
-
-      LOG.info("Closing application");
-      if (!guiStateManager.getTaskManager().isTaskListEmpty()) {
-        IdeDialog closeConfirm = new IdeDialog(IdeDialog.AlertType.CONFIRMATION, "There are still running tasks. Are you sure you want to exit?",
-            ButtonType.CLOSE, ButtonType.CANCEL);
-        closeConfirm.showAndWait().ifPresent(response -> {
-          if (response == ButtonType.CLOSE) {
-            exitApplication();
-          } else {
-            event.consume();
-          }
-        });
-      } else {
-        exitApplication();
-      }
-    });
+        LOG.info("Closing application");
+        if (!guiStateManager.getTaskManager().isTaskListEmpty()) {
+          IdeDialog closeConfirm = new IdeDialog(IdeDialog.AlertType.CONFIRMATION, "There are still running tasks. Are you sure you want to exit?",
+              ButtonType.CLOSE, ButtonType.CANCEL);
+          closeConfirm.showAndWait().ifPresent(response -> {
+            if (response == ButtonType.CLOSE) {
+              exitApplication();
+            } else {
+              event.consume();
+            }
+          });
+        } else {
+          exitApplication();
+        }
+      });
+    } catch (Throwable error) {
+      // Log and show the error before the JavaFX toolkit shuts down.
+      LOG.error("Exception in Application start method: {}", error.toString(), error);
+      new IdeDialog(IdeDialog.AlertType.ERROR, error.toString()).showAndWait();
+      System.exit(1);
+    }
   }
 
   private void configureMainWindow(Scene mainWindowScene) {
@@ -114,16 +123,10 @@ public class App extends Application {
     System.exit(0);
   }
 
-  @Override
-  public void stop() {
-
-    //this.nlsService.removeLocaleChangeListener(this::reloadMainView);
-  }
-
   private void setIconInMacOsDock() {
     try {
       Toolkit defaultToolkit = Toolkit.getDefaultToolkit();
-      URL imageResource = getClass().getClassLoader().getResource(ICON_PATH);
+      URL imageResource = getClass().getClassLoader().getResource(MAC_DOCK_ICON_PATH);
       java.awt.Image image = defaultToolkit.getImage(imageResource);
 
       Taskbar taskbar = Taskbar.getTaskbar();

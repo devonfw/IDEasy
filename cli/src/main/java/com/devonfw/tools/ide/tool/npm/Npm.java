@@ -20,8 +20,8 @@ import com.devonfw.tools.ide.process.ProcessErrorHandling;
 import com.devonfw.tools.ide.process.ProcessMode;
 import com.devonfw.tools.ide.process.ProcessResult;
 import com.devonfw.tools.ide.tool.AbstractLocalToolCommandlet;
-import com.devonfw.tools.ide.tool.BuildTool;
 import com.devonfw.tools.ide.tool.ToolInstallation;
+import com.devonfw.tools.ide.tool.node.NodeBasedBuildTool;
 import com.devonfw.tools.ide.version.VersionIdentifier;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -37,7 +37,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * itself on Windows); in addition {@link #setEnvironment} adds that folder to the PATH explicitly so that packages installed within the same IDEasy run are
  * already resolvable.
  */
-public class Npm extends AbstractLocalToolCommandlet implements BuildTool {
+public class Npm extends AbstractLocalToolCommandlet implements NodeBasedBuildTool {
 
   private static final Logger LOG = LoggerFactory.getLogger(Npm.class);
 
@@ -53,9 +53,6 @@ public class Npm extends AbstractLocalToolCommandlet implements BuildTool {
 
   /** The command name of the {@link com.devonfw.tools.ide.tool.node.Node node.js} runtime to launch. */
   static final String NODE = "node";
-
-  /** File name of the {@link #findBuildDescriptor(Path) build descriptor} of an npm project. */
-  private static final String PACKAGE_JSON = "package.json";
 
   /**
    * The folder name for the per-project global npm packages, located inside the {@link IdeContext#getSoftwarePath() software} folder.
@@ -79,24 +76,6 @@ public class Npm extends AbstractLocalToolCommandlet implements BuildTool {
   public String getToolHelpArguments() {
 
     return "help";
-  }
-
-  /**
-   * Detects an npm project by its {@code package.json} build descriptor so that the {@code build} commandlet (and the
-   * {@link com.devonfw.tools.ide.commandlet.BuildCommandlet BuildCommandlet}) can dispatch it to npm. npm is a standalone tool (not a child of
-   * {@link com.devonfw.tools.ide.tool.node.Node node}) now, so it must declare its build descriptor itself.
-   *
-   * @param directory the {@link Path} to the build directory.
-   * @return the {@code package.json} {@link Path} if it exists, or {@code null} otherwise.
-   */
-  @Override
-  public Path findBuildDescriptor(Path directory) {
-
-    Path buildDescriptor = directory.resolve(PACKAGE_JSON);
-    if (Files.exists(buildDescriptor)) {
-      return buildDescriptor;
-    }
-    return null;
   }
 
   @Override
@@ -160,8 +139,8 @@ public class Npm extends AbstractLocalToolCommandlet implements BuildTool {
   /**
    * @param context the {@link IdeContext}.
    * @return the {@link Path} to the folder where npm places the launchers of global packages in the per-project global npm prefix (see
-   *     {@link #NPM_GLOBAL_FOLDER}), or {@code null} if not running inside a project. npm places them in the prefix root on Windows but in
-   *     {@code <prefix>/bin} on POSIX.
+   *     {@link #NPM_GLOBAL_FOLDER}), or {@code null} if not running inside a project. npm places them in the prefix root on Windows but in {@code <prefix>/bin}
+   *     on POSIX.
    */
   static Path getGlobalNpmBin(IdeContext context) {
 
