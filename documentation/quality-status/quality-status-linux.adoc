@@ -9,13 +9,13 @@ Automatically generated open issue overview for Linux.
 
 link:quality-status.adoc[Back to overview]
 
-*Total Issues:* 201
+*Total Issues:* 198
 
 * OS-specific: 5
 
 * Multi-OS: 1
 
-* Cross-platform: 195
+* Cross-platform: 192
 
 == Linux Specific Issues
 
@@ -26,6 +26,8 @@ link:quality-status.adoc[Back to overview]
 
 | link:https://github.com/devonfw/IDEasy/issues/2991[#2991]
 | Rancher Desktop CLI error does not trigger
+
+2+^| *11-30 days*
 
 | link:https://github.com/devonfw/IDEasy/issues/2988[#2988]
 | Ansible install fails when python is missing
