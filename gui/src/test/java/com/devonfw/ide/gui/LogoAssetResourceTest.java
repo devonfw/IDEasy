@@ -27,8 +27,8 @@ public class LogoAssetResourceTest extends Assertions {
 
   private static final int BANNER_HEIGHT = 156;
 
-  /** The app icon is a square 256x256 master. */
-  private static final int ICON_SIZE = 256;
+  /** The app icon is a square 1024x1024 master. */
+  private static final int ICON_SIZE = 1024;
 
   @Test
   public void bannerLogoIsAvailableOnTheClasspathAndIntact() throws IOException {
