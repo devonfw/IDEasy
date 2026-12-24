@@ -20,6 +20,8 @@ import com.devonfw.ide.gui.core.context.GuiOutputListener;
 import com.devonfw.ide.gui.core.context.GuiStateManager;
 import com.devonfw.ide.gui.core.context.IdeGuiContext;
 import com.devonfw.ide.gui.core.context.IdeGuiLogListener;
+import com.devonfw.ide.gui.core.context.TaskManager;
+import com.devonfw.ide.gui.core.event.CommandletFinishedEvent;
 import com.devonfw.ide.gui.core.event.GuiEventBus;
 import com.devonfw.ide.gui.core.modal.IdeDialog;
 import com.devonfw.ide.gui.core.progress.ProgressBarTask;
@@ -115,6 +117,15 @@ public class CommandletService {
   }
 
   /**
+   * @return the {@link Path} of the selected workspace or {@code null} if nothing is selected yet, what is fine for commandlets that do not need a project.
+   */
+  Path resolveWorkspacePath() {
+
+    IdeGuiContext currentContext = this.guiStateManager.getCurrentContext();
+    return (currentContext == null) ? null : currentContext.getWorkspacePath();
+  }
+
+  /**
    * Creates the background launch task without starting it.
    *
    * @param commandlet the commandlet to launch.
@@ -122,42 +133,47 @@ public class CommandletService {
    */
   protected Task<Void> createCommandletTask(String commandlet) {
 
-    try (ProgressBarTask task = (ProgressBarTask) this.guiStateManager.getCurrentContext()
-        .newProgressBarIndeterminate("Starting " + commandlet)) {
-      Task<Void> commandletTask = new Task<>() {
-        @Override
-        protected Void call() {
+    TaskManager taskManager = CommandletService.this.guiStateManager.getTaskManager();
+    ProgressBarTask task = (ProgressBarTask) this.guiStateManager.getCurrentContext()
+        .newProgressBarIndeterminate("Starting " + commandlet);
 
-          try {
-            IdeStartContextImpl startContext = new IdeStartContextImpl(IdeLogLevel.INFO, guiLogListener);
-            Path workspacePath = guiStateManager.getCurrentContext().getWorkspacePath();
-            IdeGuiContext context = new IdeGuiContext(startContext, workspacePath, CommandletService.this.guiStateManager.getTaskManager());
+    Task<Void> commandletTask = new Task<>() {
+      @Override
+      protected Void call() {
 
-            context.setOutputListener(guiOutputListener);
-
-            LOG.info("Running commandlet {}", commandlet);
-
-            context.getCommandletManager().getCommandlet(commandlet).run();
-
-            LOG.info("Commandlet {} completed successfully.", commandlet);
-          } catch (CliAbortException e) {
-            guiLogListener.flushAndEndBuffering();
-            LOG.warn("Commandlet {} aborted: {}", commandlet, e.getMessage());
-          } catch (Exception e) {
-            guiLogListener.flushAndEndBuffering();
-            LOG.error("Failed to run commandlet {}: {}", commandlet, e.getMessage(), e);
+        boolean success = false;
+        try {
+          IdeStartContextImpl startContext = new IdeStartContextImpl(IdeLogLevel.INFO, guiLogListener);
+          Path workspacePath = guiStateManager.getCurrentContext().getWorkspacePath();
+          IdeGuiContext context;
+          if (workspacePath == null) {
+            context = new IdeGuiContext(startContext, resolveWorkspacePath(), taskManager);
+          } else {
+            context = new IdeGuiContext(startContext, workspacePath, taskManager);
           }
-          return null;
+          context.setOutputListener(guiOutputListener);
+
+          LOG.info("Running commandlet {}", commandlet);
+
+          context.getCommandletManager().getCommandlet(commandlet).run();
+
+          LOG.info("Commandlet {} completed successfully.", commandlet);
+          success = true;
+        } catch (CliAbortException e) {
+          guiLogListener.flushAndEndBuffering();
+          LOG.warn("Commandlet {} aborted: {}", commandlet, e.getMessage());
+        } catch (Exception e) {
+          guiLogListener.flushAndEndBuffering();
+          LOG.error("Failed to run commandlet {}: {}", commandlet, e.getMessage(), e);
+        } finally {
+          task.close();
         }
-      };
+        eventBus.sendEvent(new CommandletFinishedEvent(commandlet, success));
+        return null;
+      }
+    };
 
-      commandletTask.setOnFailed(_ -> Platform.runLater(() -> {
-        task.close();
-        new IdeDialog(AlertType.ERROR, "Error occurred while launching " + commandlet).showAndWait();
-      }));
-      commandletTask.setOnSucceeded(_ -> Platform.runLater(task::close));
-      return commandletTask;
-    }
+    commandletTask.setOnFailed(_ -> Platform.runLater(() -> new IdeDialog(AlertType.ERROR, "Error occurred while launching " + commandlet).showAndWait()));
+    return commandletTask;
   }
-
 }

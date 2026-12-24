@@ -20,6 +20,8 @@ import com.devonfw.ide.gui.core.progress.TaskListViewModel;
 import com.devonfw.ide.gui.core.service.CommandletService;
 import com.devonfw.ide.gui.core.service.NlsService;
 import com.devonfw.ide.gui.core.service.ToolConfigurationService;
+import com.devonfw.ide.gui.core.service.UpdateService;
+import com.devonfw.ide.gui.core.service.UpgradeService;
 import com.devonfw.tools.ide.context.IdeContext;
 import com.devonfw.tools.ide.context.IdeContextConsole;
 import com.devonfw.tools.ide.context.IdeStartContextImpl;
@@ -64,6 +66,10 @@ public class GuiStateManager {
   private final CommandletService commandletService;
 
   private final ToolConfigurationService toolConfigurationService;
+
+  private final UpgradeService upgradeService;
+
+  private final UpdateService updateService;
 
   private final TabFactory tabFactory;
 
@@ -116,7 +122,10 @@ public class GuiStateManager {
     this.nlsService = new NlsService(resolvedNlsContext, null);
     this.commandletService = new CommandletService(this);
     this.toolConfigurationService = new ToolConfigurationService();
+    this.upgradeService = new UpgradeService(resolvedNlsContext);
+    this.updateService = new UpdateService(this);
     this.tabFactory = new TabFactory(this);
+    initializeIdeGuiContext();
   }
 
   /**
@@ -145,6 +154,20 @@ public class GuiStateManager {
     this.currentContext = new IdeGuiContext(startContext, workspacePath, taskManager);
     listeners.forEach(listener -> listener.onContextChange(this.currentContext));
 
+    return this.currentContext;
+  }
+
+  /**
+   * Initializes the context used before any project is selected: it is based on {@link #getIdeRootDir() IDE_ROOT} alone, without any {@code IDE_HOME} or
+   * workspace. Required by commandlets that need neither, e.g. {@code upgrade}.
+   *
+   * @return the initial {@link IdeGuiContext}.
+   */
+  public synchronized IdeGuiContext initializeIdeGuiContext() {
+
+    this.currentContext = new IdeGuiContext(startContext, ideRootDir, taskManager);
+    this.currentContext.setIdeRoot(ideRootDir);
+    listeners.forEach(listener -> listener.onContextChange(this.currentContext));
     return this.currentContext;
   }
 
@@ -286,6 +309,14 @@ public class GuiStateManager {
 
   public ToolConfigurationService getToolConfigurationService() {
     return toolConfigurationService;
+  }
+
+  public UpgradeService getUpgradeService() {
+    return upgradeService;
+  }
+
+  public UpdateService getUpdateService() {
+    return updateService;
   }
 
   public TabFactory getTabFactory() {
