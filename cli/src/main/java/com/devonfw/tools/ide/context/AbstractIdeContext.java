@@ -1476,7 +1476,7 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
             verifyIdeMinVersion(false);
           }
           Path settingsRepository = getSettingsGitRepository();
-          if (settingsRepository != null) {
+          if ((settingsRepository != null) && (getGitContext().findGit() != null)) {
             if (getGitContext().isRepositoryUpdateAvailable(settingsRepository, getSettingsCommitIdPath()) || (
                 getGitContext().fetchIfNeeded(settingsRepository) && getGitContext().isRepositoryUpdateAvailable(
                     settingsRepository, getSettingsCommitIdPath()))) {
@@ -2024,5 +2024,4 @@ public abstract class AbstractIdeContext implements IdeContext, IdeLogArgFormatt
   public String getDefaultWindowsGitPath() {
     return DEFAULT_WINDOWS_GIT_PATH;
   }
-
 }

@@ -13,6 +13,8 @@ import com.devonfw.tools.ide.cli.CliArguments;
 import com.devonfw.tools.ide.common.SystemPath;
 import com.devonfw.tools.ide.environment.EnvironmentVariables;
 import com.devonfw.tools.ide.environment.EnvironmentVariablesType;
+import com.devonfw.tools.ide.git.GitContext;
+import com.devonfw.tools.ide.git.GitContextImpl;
 import com.devonfw.tools.ide.io.FileAccess;
 import com.devonfw.tools.ide.log.IdeLogEntry;
 import com.devonfw.tools.ide.log.IdeLogLevel;
@@ -280,6 +282,44 @@ public class IdeContextTest extends AbstractIdeContextTest {
         .hasMessage("A proper bash executable was found in your PATH environment variable at: " + bashExePath);
 
     assertThat(bash).isEqualTo(bashExePath);
+  }
+
+  /**
+   * Tests that {@code findBash()} returns {@code null} on a fresh Windows machine without git or bash, logging the missing bash on error level and without
+   * spamming the log on info and warning level.
+   */
+  @Test
+  void testFindBashReturnsNullOnFreshWindowsMachineWithoutGitAndBash() {
+
+    // arrange
+    IdeTestContext context = newWindowsContextWithoutGitAndBash();
+
+    // act
+    Path bash = context.findBash();
+
+    // assert
+    assertThat(bash).isNull();
+    assertThat(context).logAtError().hasMessageContaining("No bash executable could be found on your system.");
+    assertThat(context).logAtInfo().hasNoMessageContaining("bash");
+    assertThat(context).logAtWarning().hasMessageContaining("No usable bash executable was found in your PATH environment variable");
+  }
+
+  /**
+   * Tests that {@link GitContextImpl#findGit()} returns {@code null} instead of failing on a fresh Windows machine where neither Git nor bash is available
+   * yet.
+   */
+  @Test
+  void testFindGitReturnsNullOnFreshWindowsMachineWithoutGitAndBash() {
+
+    // arrange
+    IdeTestContext context = newWindowsContextWithoutGitAndBash();
+    GitContext gitContext = new GitContextImpl(context);
+
+    // act
+    Path gitPath = gitContext.findGit();
+
+    // assert
+    assertThat(gitPath).isNull();
   }
 
   @Test
