@@ -3,7 +3,6 @@ package com.devonfw.ide.gui;
 import java.awt.Taskbar;
 import java.awt.Toolkit;
 import java.net.URL;
-
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
@@ -32,9 +31,6 @@ public class App extends Application {
    * Path to icon file used for GUI of IDEasy starting from {@code gui/src/main/resources}
    */
   public static final String ICON_PATH = "com/devonfw/ide/gui/assets/icon.png";
-
-  /** macOS Dock artwork using Apple's classic 824px mask on a 1024px transparent canvas. */
-  static final String MAC_DOCK_ICON_PATH = "images/icon.png";
 
   /** Preferred initial width of the main window content in pixels, as given by the UI design (excluding window decorations). */
   private static final double MAIN_WINDOW_WIDTH = 1295.0;
@@ -126,7 +122,7 @@ public class App extends Application {
   private void setIconInMacOsDock() {
     try {
       Toolkit defaultToolkit = Toolkit.getDefaultToolkit();
-      URL imageResource = getClass().getClassLoader().getResource(MAC_DOCK_ICON_PATH);
+      URL imageResource = getClass().getClassLoader().getResource(ICON_PATH);
       java.awt.Image image = defaultToolkit.getImage(imageResource);
 
       Taskbar taskbar = Taskbar.getTaskbar();
