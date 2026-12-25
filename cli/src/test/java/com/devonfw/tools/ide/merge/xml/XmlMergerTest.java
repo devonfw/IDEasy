@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xmlunit.assertj3.XmlAssert;
@@ -147,6 +148,28 @@ class XmlMergerTest extends AbstractIdeContextTest {
         "XML merge namespace not found in file " + settingsSetupPath
             + ". If you are working in a legacy devonfw-ide project, please set IDE_XML_MERGE_LEGACY_SUPPORT_ENABLED=true to "
             + "proceed correctly.");
+  }
+
+  /**
+   * Test that upgrading a template that declares the XML merge namespace does not log a warning, no matter if the root element uses it.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "<application xmlns:merge=\"https://github.com/devonfw/IDEasy/merge\"><component merge:id=\"name\" name=\"a\"/></application>",
+      "<application xmlns:merge=\"https://github.com/devonfw/IDEasy/merge\" merge:strategy=\"combine\"/>" })
+  void testUpgradeWithMergeNamespaceLogsNoWarning(String xml, @TempDir Path tempDir) throws Exception {
+
+    // arrange
+    IdeTestContext context = new IdeTestContext();
+    XmlMerger merger = new XmlMerger(context);
+    Path template = tempDir.resolve(SOURCE_XML);
+    Files.writeString(template, xml);
+
+    // act
+    merger.upgrade(template);
+
+    // assert
+    assertThat(context).logAtWarning().hasNoMessageContaining("does not contain the XML merge namespace");
   }
 
   /**
