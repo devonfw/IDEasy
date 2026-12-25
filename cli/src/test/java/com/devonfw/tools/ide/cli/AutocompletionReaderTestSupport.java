@@ -8,6 +8,7 @@
  */
 package com.devonfw.tools.ide.cli;
 
+// CHECKSTYLE:OFF Slf4jLogging (JLine logs via JUL, so the test has to configure the JUL logger)
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -31,6 +32,7 @@ import org.jline.terminal.impl.DumbTerminal;
 import org.junit.jupiter.api.BeforeEach;
 
 import com.devonfw.tools.ide.context.AbstractIdeContextTest;
+// CHECKSTYLE:ON Slf4jLogging
 
 /**
  * Provides support for reader and completion tests. Inspired by jline3
